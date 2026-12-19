@@ -1,4 +1,5 @@
 /target
+/quality/
 **/*.rs.bk
 *.pdb
 **/mutants.out*/
