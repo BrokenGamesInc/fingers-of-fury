@@ -7,7 +7,6 @@ rustc-ice-*.txt
 __pycache__/
 node_modules/
 /.tools/
-.claude/
 *.pyc
 .shim/
 .DS_Store
@@ -16,6 +15,7 @@ node_modules/
 .claude/*
 !.claude/agents/
 !.claude/skills/
+!.claude/skills/**
 /Binaries/
 /Intermediate/
 /Saved/

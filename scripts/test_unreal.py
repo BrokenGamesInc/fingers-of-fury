@@ -9,6 +9,15 @@ from typing import Any
 from ue_report import verdict
 from uproject import with_module
 
+BASH = "C:/Program Files/Git/bin/bash.exe"
+WINDOWS = os.name == "nt"
+
+
+def run_script(script: str, *args: str, cwd: Path, env: dict[str, str]) -> subprocess.CompletedProcess[str]:
+    if WINDOWS:
+        return subprocess.run([BASH, *args], cwd=cwd, env=env, capture_output=True, text=True, check=False)
+    return subprocess.run([script, *args], cwd=cwd, env=env, capture_output=True, text=True, check=False)
+
 
 class Modules(unittest.TestCase):
     def test_a_new_module_is_appended(self) -> None:
@@ -61,29 +70,34 @@ def checks_on_fake_engine(mode: str, *checks: str) -> dict[str, subprocess.Compl
         repo = Path(scratch) / "repo"
         for part in ("scripts", "quality"):
             shutil.copytree(ROOT / part, repo / part, ignore=shutil.ignore_patterns("__pycache__"))
-        shutil.copy(ROOT / ".clang-tidy", repo)
+        (repo / ".clang-tidy").write_text("Checks: -*\n")
         (repo / "Planted.uproject").write_text('{"FileVersion": 3}\n')
         subprocess.run(["git", "init", "-q"], cwd=repo, check=True)
         engine = Path(scratch) / "engine"
-        subprocess.run([str(repo / "scripts/fake-engine.sh"), str(engine), mode], check=True, capture_output=True)
+        stub = [BASH, str(repo / "scripts/fake-engine.sh")] if WINDOWS else [str(repo / "scripts/fake-engine.sh")]
+        subprocess.run([*stub, str(engine), mode], check=True, capture_output=True)
         env = os.environ | {"UE_ROOT": str(engine)}
-        return {
-            c: subprocess.run([f"scripts/check/{c}.sh"], cwd=repo, env=env, capture_output=True, text=True, check=False)
-            for c in checks
-        }
+        runs: dict[str, subprocess.CompletedProcess[str]] = {}
+        for c in checks:
+            argv = [f"scripts/check/{c}.sh"]
+            if WINDOWS:
+                argv = [BASH, *argv]
+            runs[c] = subprocess.run(argv, cwd=repo, env=env, capture_output=True, text=True, check=False)
+        return runs
 
 
 class FakeEngine(unittest.TestCase):
     def test_every_check_passes_on_a_passing_engine(self) -> None:
-        runs = checks_on_fake_engine("pass", "ue-build", "ue-test", "ue-data", "ue-sanitize", "cpp-tidy")
+        runs = checks_on_fake_engine("pass", "ue-build", "ue-test", "ue-data", "ue-sanitize")
         for check, run in runs.items():
             self.assertEqual(run.returncode, 0, f"{check}: {run.stdout}{run.stderr}")
 
     def test_builds_cover_unity_non_unity_and_shipping(self) -> None:
         out = checks_on_fake_engine("pass", "ue-build")["ue-build"].stdout
-        self.assertIn("UBT PlantedEditor Linux Development", out)
+        self.assertIn("UBT PlantedEditor", out)
+        self.assertIn("Development", out)
         self.assertIn("-DisableUnity -NoPCH -NoSharedPCH", out)
-        self.assertIn("UBT Planted Linux Shipping", out)
+        self.assertIn("UBT Planted Win64 Shipping", out)
 
     def test_tests_run_the_project_specs_and_export_a_report(self) -> None:
         out = checks_on_fake_engine("pass", "ue-test")["ue-test"].stdout

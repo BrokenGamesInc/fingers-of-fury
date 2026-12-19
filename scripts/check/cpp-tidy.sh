@@ -10,7 +10,10 @@ if [ ! -f compile_commands.json ]; then
   # shellcheck source=scripts/ue.sh
   source scripts/ue.sh
   ue_ready || { echo "skip: no compile_commands.json"; exit 0; }
-  "$UE_BATCH" -mode=GenerateClangDatabase "-Project=$UE_PROJECT" "$(ue_target Editor)" "$UE_HOST" Development
+  case $(uname -s) in
+    MINGW* | MSYS* | CYGWIN*) bash "$UE_BATCH" -mode=GenerateClangDatabase "-Project=$UE_PROJECT" "$(ue_target Editor)" "$UE_HOST" Development ;;
+    *) "$UE_BATCH" -mode=GenerateClangDatabase "-Project=$UE_PROJECT" "$(ue_target Editor)" "$UE_HOST" Development ;;
+  esac
   cp "$UE_ROOT/compile_commands.json" compile_commands.json
 fi
 need run-clang-tidy.py

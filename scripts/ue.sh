@@ -29,10 +29,16 @@ ue_target() {
 ue_build() {
   local kind=$1 config=$2
   shift 2
-  "$UE_BATCH" "$(ue_target "$kind")" "$UE_HOST" "$config" "-Project=$UE_PROJECT" -WaitMutex -NoHotReloadFromIDE "$@"
+  case $(uname -s) in
+    MINGW* | MSYS* | CYGWIN*) bash "$UE_BATCH" "$(ue_target "$kind")" "$UE_HOST" "$config" "-Project=$UE_PROJECT" -WaitMutex -NoHotReloadFromIDE "$@" ;;
+    *) "$UE_BATCH" "$(ue_target "$kind")" "$UE_HOST" "$config" "-Project=$UE_PROJECT" -WaitMutex -NoHotReloadFromIDE "$@" ;;
+  esac
 }
 ue_editor() {
-  "$UE_EDITOR" "$UE_PROJECT" -unattended -nopause -nullrhi -nosound -nosplash -stdout -FullStdOutLogOutput "$@"
+  case $(uname -s) in
+    MINGW* | MSYS* | CYGWIN*) bash "$UE_EDITOR" "$UE_PROJECT" -unattended -nopause -nullrhi -nosound -nosplash -stdout -FullStdOutLogOutput "$@" ;;
+    *) "$UE_EDITOR" "$UE_PROJECT" -unattended -nopause -nullrhi -nosound -nosplash -stdout -FullStdOutLogOutput "$@" ;;
+  esac
 }
 ue_tests() {
   local report=$PWD/Saved/Automation/$1
