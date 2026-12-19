@@ -1,3 +1,4 @@
+#![doc = "Benchmarks for game-shell."]
 use criterion::{Criterion, criterion_group, criterion_main};
 use game_shell::add;
 use std::hint::black_box;

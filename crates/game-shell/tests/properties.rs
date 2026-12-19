@@ -1,3 +1,4 @@
+#![doc = "Property tests for the arithmetic helpers."]
 use game_shell::add;
 use proptest::prelude::*;
 

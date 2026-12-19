@@ -1,3 +1,4 @@
+#![doc = "Benchmarks for game-core."]
 use criterion::{Criterion, criterion_group, criterion_main};
 use game_core::Player;
 

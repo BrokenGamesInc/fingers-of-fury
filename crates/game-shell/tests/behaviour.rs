@@ -1,3 +1,4 @@
+#![doc = "Behaviour tests for the arithmetic helpers."]
 use cucumber::{World, given, then, when};
 use game_shell::add;
 
