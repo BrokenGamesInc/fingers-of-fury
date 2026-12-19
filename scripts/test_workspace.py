@@ -1,6 +1,7 @@
+import io
 import unittest
 
-from workspace import Crate, Metadata, crates, libs, reaches, roots
+from workspace import Crate, Metadata, crates, emit, libs, reaches, roots
 
 METADATA: Metadata = {
     "workspace_root": "/w",
@@ -109,6 +110,18 @@ RESOLVED: Metadata = {
         ],
     },
 }
+
+
+class Emit(unittest.TestCase):
+    def test_lines_end_with_plain_newlines_on_every_platform(self) -> None:
+        stream = io.BytesIO()
+        emit(["game-core\tcrates/game-core/src/lib.rs"], stream)
+        self.assertEqual(stream.getvalue(), b"game-core\tcrates/game-core/src/lib.rs\n")
+
+    def test_an_empty_listing_emits_nothing(self) -> None:
+        stream = io.BytesIO()
+        emit([], stream)
+        self.assertEqual(stream.getvalue(), b"")
 
 
 class Reaches(unittest.TestCase):

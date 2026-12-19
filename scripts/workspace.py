@@ -3,9 +3,10 @@
 import json
 import subprocess
 import sys
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import PurePath
-from typing import Any
+from typing import Any, BinaryIO
 
 type Metadata = dict[str, Any]
 
@@ -96,33 +97,44 @@ def load(*, resolved: bool = False) -> Metadata:
     return json.loads(subprocess.run(command, check=True, capture_output=True, text=True).stdout)
 
 
-def print_deps() -> None:
-    for crate, deps in sorted(reaches(load(resolved=True)).items()):
-        for dep in deps:
-            print(f"{crate}\t{dep}")
+# WHY: callers read these paths with grep and read, which do not tolerate a CR before the newline
+OUT: BinaryIO = sys.stdout.buffer
 
 
-def print_crates(*, bins: bool) -> None:
-    for crate in crates(load()):
-        if bins:
-            for name in crate.bins:
-                print(name)
-        else:
-            print(f"{crate.name}\t{crate.dir}\t{'yes' if crate.published else 'no'}\t{','.join(crate.dev)}")
+def emit(lines: list[str], out: BinaryIO) -> None:
+    out.writelines(f"{line}\n".encode() for line in lines)
+
+
+def crate_lines() -> list[str]:
+    return [
+        f"{crate.name}\t{crate.dir}\t{'yes' if crate.published else 'no'}\t{','.join(crate.dev)}"
+        for crate in crates(load())
+    ]
+
+
+def root_lines() -> list[str]:
+    return [f"{crate}\t{path}" for crate, path in roots(load())]
+
+
+def dep_lines() -> list[str]:
+    return [f"{crate}\t{dep}" for crate, deps in sorted(reaches(load(resolved=True)).items()) for dep in deps]
+
+
+MODES: dict[str, Callable[[], list[str]]] = {
+    "crates": crate_lines,
+    "bins": lambda: [name for crate in crates(load()) for name in crate.bins],
+    "libs": lambda: libs(load()),
+    "deps": dep_lines,
+    "roots": root_lines,
+}
 
 
 def main(args: list[str]) -> None:
-    if args not in (["crates"], ["bins"], ["libs"], ["deps"], ["roots"]):
+    lines = MODES.get(args[0] if len(args) == 1 else "")
+    if lines is None:
         sys.exit("usage: scripts/workspace.py crates|bins|libs|deps|roots")
-    if args == ["libs"]:
-        print("\n".join(libs(load())))
-    elif args == ["deps"]:
-        print_deps()
-    elif args == ["roots"]:
-        for crate, path in roots(load()):
-            print(f"{crate}\t{path}")
-    else:
-        print_crates(bins=args == ["bins"])
+    emit(lines(), OUT)
+    OUT.flush()
 
 
 if __name__ == "__main__":

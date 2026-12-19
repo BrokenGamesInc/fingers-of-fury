@@ -1,0 +1,17 @@
+[package]
+name = "finger-of-fury"
+edition.workspace = true
+version.workspace = true
+publish.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+game-core = { path = "../game-core" }
+
+[[bin]]
+name = "finger-of-fury"
+path = "src/main.rs"
