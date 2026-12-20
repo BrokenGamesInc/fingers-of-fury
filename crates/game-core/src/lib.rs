@@ -28,7 +28,7 @@ pub use crate::pairs::{other, other_home};
 pub use crate::round::{round_for, round_keys, round_play};
 pub use crate::score::Run;
 pub use crate::stage::Stage;
-pub use crate::step::{learned, step_key};
+pub use crate::step::{learned, step_key, top_step_key};
 pub use crate::teach::{
     Step, drill_sequence, finger_for, home_key_set, home_steps, step_finger, taught_keys,
 };
@@ -82,6 +82,12 @@ impl LessonId {
             Self::TopRow => Some(Self::Last),
             Self::Last => None,
         }
+    }
+
+    #[doc = "True when the lesson teaches the top row rather than the home row."]
+    #[must_use]
+    pub const fn teaches_top_row(&self) -> bool {
+        !matches!(self, Self::HomeKeys)
     }
 }
 
@@ -153,6 +159,8 @@ pub enum Key {
 mod bot_tests;
 #[cfg(test)]
 mod breaker_tests;
+#[cfg(test)]
+mod continuation_tests;
 #[cfg(test)]
 mod lesson_tests;
 #[cfg(test)]

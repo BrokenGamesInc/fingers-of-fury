@@ -225,6 +225,19 @@ fn the_score_stage_names_itself_score() {
 }
 
 #[test]
+fn the_greeting_of_a_top_row_lesson_names_the_top_row() {
+    let lesson = game_core::Lesson { id: game_core::LessonId::TopRow, ..Lesson::new() };
+    let text = drawn(&lesson);
+    assert!(text.contains('q'), "the top row lesson names Q");
+}
+
+#[test]
+fn a_top_row_lesson_asks_for_a_top_row_key() {
+    let lesson = game_core::Lesson { id: game_core::LessonId::TopRow, ..Lesson::new() };
+    assert!(game_core::TOP_KEYS.contains(&frame(&lesson).asked), "the lesson asks a top row key");
+}
+
+#[test]
 fn a_key_of_a_step_is_the_key_of_that_step() {
     assert_eq!(Key::F, step_key(1), "the first step teaches F");
 }

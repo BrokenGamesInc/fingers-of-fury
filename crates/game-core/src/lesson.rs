@@ -2,7 +2,7 @@ use crate::board::Board;
 use crate::round::{round_for, strike, toward};
 use crate::score::Run;
 use crate::stage::Stage;
-use crate::{FIRST, Finger, Key, LAST, LessonId, finger_of, learned, step_key};
+use crate::{FIRST, Finger, Key, LAST, LessonId, finger_of, learned, step_key, top_step_key};
 
 #[doc = "The correct taps one step's drill asks for."]
 pub const STEP_TAPS: usize = 5;
@@ -48,7 +48,7 @@ impl Lesson {
     #[doc = "The key this step teaches."]
     #[must_use]
     pub const fn key(&self) -> Key {
-        step_key(self.step)
+        if self.id.teaches_top_row() { top_step_key(self.step) } else { step_key(self.step) }
     }
 
     #[doc = "The finger that reaches the key this step teaches."]

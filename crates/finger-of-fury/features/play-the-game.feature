@@ -120,3 +120,13 @@ Feature: Playing the game on the console
     Given a fresh console
     When the player taps ffffffffffffffffffffffffffffffff
     Then the game draws the score stage
+
+  Scenario: The game teaches the top row after the home row
+    Given a fresh console
+    When the game is run with the bot
+    Then the game teaches a top row key
+
+  Scenario: The game teaches every home row key
+    Given a fresh console
+    When the game is run with the bot
+    Then the game teaches every home row key

@@ -213,6 +213,19 @@ fn the_game_draws_the_score(world: &mut Console) {
     assert!(world.wrote.contains("score step"), "the lesson draws the score stage");
 }
 
+#[then("the game teaches a top row key")]
+fn the_game_teaches_the_top_row(world: &mut Console) {
+    assert!(world.wrote.contains("tap q"), "the game reaches the Q key of the top row");
+}
+
+#[then("the game teaches every home row key")]
+fn the_game_teaches_the_home_row(world: &mut Console) {
+    for key in ['f', 'j', 'd', 'k', 's', 'l', 'a'] {
+        let line = format!("tap {key}");
+        assert!(world.wrote.contains(&line), "the game reaches the {key} key");
+    }
+}
+
 #[doc = "Every accuracy number the game reported, in the order it reported them."]
 fn scores_of(wrote: &str) -> Vec<u32> {
     wrote

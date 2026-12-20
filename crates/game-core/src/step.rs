@@ -1,4 +1,4 @@
-use crate::keys::keys_of_home;
+use crate::keys::{keys_of_home, keys_of_top};
 use crate::{Key, LAST};
 
 #[doc = "The keys the steps up to `step` teach, rest position skipped."]
@@ -18,6 +18,34 @@ pub fn learned(step: usize) -> Vec<Key> {
 pub const fn step_key(step: usize) -> Key {
     let keys = keys_of_home();
     if step < keys.len() { home_key_at(step) } else { Key::A }
+}
+
+#[doc = "The key one step of the top row lesson teaches, in the order a player meets them."]
+#[must_use]
+pub const fn top_step_key(step: usize) -> Key {
+    let keys = keys_of_top();
+    if step < keys.len() { top_key_at(step) } else { Key::P }
+}
+
+#[doc = "The top row key one step teaches, taken by position."]
+const fn top_key_at(step: usize) -> Key {
+    match step {
+        1 => Key::Q,
+        2 => Key::W,
+        3 => Key::E,
+        4 => Key::R,
+        5 => Key::T,
+        _ => top_key_late(step),
+    }
+}
+
+#[doc = "The top row key one of the later steps teaches."]
+const fn top_key_late(step: usize) -> Key {
+    match step {
+        6 => Key::Y,
+        7 => Key::U,
+        _ => Key::I,
+    }
 }
 
 #[doc = "The home row key one step teaches, taken by position."]
