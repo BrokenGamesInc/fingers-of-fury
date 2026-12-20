@@ -1,5 +1,5 @@
 use crate::keys::{keys_of_bottom, keys_of_home, keys_of_top};
-use crate::{Key, LAST};
+use crate::{Key, LAST, LessonId};
 
 #[doc = "The keys the steps up to `step` teach, rest position skipped."]
 #[must_use]
@@ -50,13 +50,11 @@ const fn top_key_late(step: usize) -> Key {
 
 #[doc = "The key one step of a lesson teaches, in the order a player meets them."]
 #[must_use]
-pub const fn row_step_key(id: crate::LessonId, step: usize) -> Key {
-    if id.teaches_bottom_row() {
-        bottom_step_key(step)
-    } else if id.teaches_top_row() {
-        top_step_key(step)
-    } else {
-        step_key(step)
+pub const fn row_step_key(id: LessonId, step: usize) -> Key {
+    match id {
+        LessonId::Last => bottom_step_key(step),
+        LessonId::TopRow => top_step_key(step),
+        LessonId::HomeKeys => step_key(step),
     }
 }
 
