@@ -28,13 +28,18 @@ fn report_done(out: &mut impl Write, view: &Frame) -> std::io::Result<()> {
     writeln!(out, "lesson passed, score {}", view.accuracy)
 }
 
-#[doc = "Writes the running line: the stage, the score, the streak and the taps left."]
+#[doc = "Writes the running line: the stage, the score, the streak and what the step still needs."]
 fn report_run(out: &mut impl Write, view: &Frame) -> std::io::Result<()> {
-    writeln!(
-        out,
-        "{} score {} streak {} left {}",
-        view.stage, view.accuracy, view.streak, view.left
-    )
+    writeln!(out, "{} score {} streak {} {}", view.stage, view.accuracy, view.streak, left_of(view))
+}
+
+#[doc = "What the step still needs: the letters the catch owes, or the taps the drill owes."]
+fn left_of(view: &Frame) -> String {
+    if view.stage == "catch" {
+        format!("catch {} left", view.words)
+    } else {
+        format!("left {}", view.left)
+    }
 }
 
 #[doc = "Writes the line naming the key to tap and the finger that reaches it."]

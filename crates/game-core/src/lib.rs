@@ -4,22 +4,27 @@
 mod board;
 mod bot;
 mod breaker;
+mod catch;
 mod command;
 mod keys;
 mod lesson;
 mod letters;
 mod pairs;
+mod player;
 mod round;
 mod score;
+mod scoring;
 mod stage;
 mod step;
 mod teach;
+mod words;
 
 pub use crate::board::{
     Ball, Board, clamp, closer, distance, drop_ball, next_column, settle, tap_key, tap_paddle,
 };
 pub use crate::bot::{Bot, GUARD, bot_board, bot_key, bot_play};
 pub use crate::breaker::{COLUMNS, Column, LIVES, MIDDLE, ROWS, Wall, left_of_home};
+pub use crate::catch::{Catch, rows};
 pub use crate::command::{Command, command_of, is_command};
 pub use crate::keys::{
     BOTTOM_KEYS, HOME_KEYS, TOP_KEYS, finger_of, keys_of, keys_of_bottom, keys_of_home,
@@ -28,6 +33,7 @@ pub use crate::keys::{
 pub use crate::lesson::{Lesson, STEP_TAPS};
 pub use crate::letters::{key_of_byte, letter_of};
 pub use crate::pairs::{other, other_home};
+pub use crate::player::Player;
 pub use crate::round::{round_for, round_keys, round_play};
 pub use crate::score::Run;
 pub use crate::stage::Stage;
@@ -35,6 +41,7 @@ pub use crate::step::{bottom_step_key, learned, row_step_key, step_key, top_step
 pub use crate::teach::{
     Step, drill_sequence, finger_for, home_key_set, home_steps, step_finger, taught_keys,
 };
+pub use crate::words::{CATCH, Word, words};
 
 #[doc = "The first step: the resting position is already taken, so it teaches nothing."]
 pub const FIRST: usize = 1;
@@ -100,30 +107,6 @@ impl LessonId {
     }
 }
 
-#[doc = "A player in the system."]
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub struct Player;
-
-impl Player {
-    #[doc = "Creates a new player."]
-    #[must_use]
-    pub const fn new() -> Self {
-        Self
-    }
-
-    #[doc = "Returns the first lesson."]
-    #[must_use]
-    pub const fn first_lesson(&self) -> LessonId {
-        LessonId::HomeKeys
-    }
-
-    #[doc = "Starts a new lesson."]
-    #[must_use]
-    pub const fn start(&self) -> Lesson {
-        Lesson::new()
-    }
-}
-
 #[doc = "A key on the keyboard."]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum Key {
@@ -182,6 +165,10 @@ pub enum Key {
 mod bot_tests;
 #[cfg(test)]
 mod breaker_tests;
+#[cfg(test)]
+mod catch_lesson_tests;
+#[cfg(test)]
+mod catch_tests;
 #[cfg(test)]
 mod continuation_tests;
 #[cfg(test)]

@@ -140,3 +140,23 @@ Feature: Playing the game on the console
     Given a fresh console
     When the game is run with the bot
     Then the game greets three lessons
+
+  Scenario: The last step of a lesson opens the word catch
+    Given a fresh console
+    When the player answers every key the game asks for
+    Then the game opens the catch
+
+  Scenario: The catch counts the letters it still owes
+    Given a fresh console
+    When the player answers every key the game asks for
+    Then the catch counts its letters
+
+  Scenario: A wrong letter in the catch holds the step
+    Given a fresh console
+    When the player answers every key the game asks for
+    Then a wrong catch letter holds the step
+
+  Scenario: The catch asks only keys the lesson teaches
+    Given a fresh console
+    When the game is run with the bot
+    Then the catch asks a learned key

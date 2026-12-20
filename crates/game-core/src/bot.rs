@@ -5,7 +5,7 @@ pub const GUARD: u32 = 400;
 
 #[doc = "The key a bot taps: the key the lesson asks for, so a bot plays by the rules a player is held to and can never tap a key the round would ignore."]
 #[must_use]
-pub const fn bot_key(lesson: &Lesson) -> Key {
+pub fn bot_key(lesson: &Lesson) -> Key {
     lesson.asked()
 }
 

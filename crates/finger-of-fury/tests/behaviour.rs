@@ -53,9 +53,12 @@ fn the_player_taps(world: &mut Console, keys: String) {
     world.wrote = run(&keys);
 }
 
+#[doc = "How many keys a player is allowed to answer before the lesson is assumed stuck."]
+const REACH: usize = 400;
+
 #[when("the player answers every key the game asks for")]
 fn the_player_answers(world: &mut Console) {
-    world.wrote = played_by_asking(200);
+    world.wrote = played_by_asking(REACH);
 }
 
 #[when("the game is run with the bot")]
@@ -158,7 +161,7 @@ fn the_bot_passes(world: &mut Console) {
 
 #[then("the bot draws every stage")]
 fn the_bot_draws_every_stage(world: &mut Console) {
-    for stage in ["teach", "validate", "check", "drill", "game"] {
+    for stage in ["teach", "validate", "check", "drill", "game", "catch"] {
         assert!(world.wrote.contains(stage), "the bot draws the {stage} stage");
     }
 }
@@ -236,6 +239,39 @@ fn the_game_greets_three_lessons(world: &mut Console) {
     let titles = world.wrote.lines().filter(|line| *line == "Finger of Fury").count();
     assert_eq!(titles, 3, "the game greets each of its three lessons");
 }
+
+#[then("the game opens the catch")]
+fn the_game_opens_the_catch(world: &mut Console) {
+    assert!(world.wrote.contains("catch"), "the last step of a lesson plays the catch");
+}
+
+#[then("the catch counts its letters")]
+fn the_catch_counts_its_letters(world: &mut Console) {
+    assert!(world.wrote.contains("catch "), "the catch reports the letters it owes");
+    assert!(
+        world.wrote.lines().any(|line| line.ends_with("catch 1 left")),
+        "the catch counts down"
+    );
+}
+
+#[then("a wrong catch letter holds the step")]
+fn a_wrong_catch_letter_holds(world: &mut Console) {
+    let caught = world.wrote.lines().filter(|line| line.contains("catch step")).count();
+    assert!(caught > 1, "a miss leaves the catch open, drew {caught} catch lines");
+}
+
+#[then("the catch asks a learned key")]
+fn the_catch_asks_a_learned_key(world: &mut Console) {
+    for line in world.wrote.lines().filter(|line| line.contains("catch step")) {
+        let Some(letter) = line.split("tap ").nth(1).and_then(|tail| tail.chars().next()) else {
+            continue;
+        };
+        assert!(HOME_ROW.contains(&letter), "the catch asks {letter} which the lesson teaches");
+    }
+}
+
+#[doc = "The keys of the home row lesson."]
+const HOME_ROW: [char; 7] = ['f', 'j', 'd', 'k', 's', 'l', 'a'];
 
 #[doc = "Every accuracy number the game reported, in the order it reported them."]
 fn scores_of(wrote: &str) -> Vec<u32> {

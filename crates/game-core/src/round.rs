@@ -75,6 +75,30 @@ pub const fn round_play(lesson: Lesson) -> Lesson {
     Lesson { stage: Stage::Game, board: round_for(lesson.step), ..lesson }
 }
 
+#[doc = "Plays one round tap, scores it, and closes the step when the round ends."]
+pub(crate) const fn played(lesson: &mut Lesson, key: Key) {
+    let (board, hit) = strike(&lesson.board, key);
+    lesson.board = board;
+    lesson.run = if hit { lesson.run.hit() } else { lesson.run.miss() };
+    closed(lesson);
+}
+
+#[doc = "Ends the step's round: a clear wall scores the step, a lost ball sends it back to the drill."]
+const fn closed(lesson: &mut Lesson) {
+    if lesson.board.won() {
+        lesson.stage = Stage::Score;
+    } else if lesson.board.lost() {
+        retried(lesson);
+    }
+}
+
+#[doc = "Sends a step whose ball was lost back to its drill, with a fresh round."]
+const fn retried(lesson: &mut Lesson) {
+    lesson.stage = Stage::Verify;
+    lesson.taps = 0;
+    lesson.board = round_for(lesson.step);
+}
+
 #[doc = "The column a paddle starts in, one column left of the ball, so the key that steps it right lands on it."]
 const fn beside(ball: i32) -> i32 {
     if ball > 0 { ball - 1 } else { ball + 1 }
