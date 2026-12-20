@@ -122,18 +122,6 @@ impl Wall {
         wall
     }
 
-    #[doc = "The paddle of a wall with `count` columns standing."]
-    #[must_use]
-    pub const fn paddle_for(count: i32) -> i32 {
-        if count <= 0 {
-            0
-        } else if COLUMNS <= count {
-            COLUMNS - 1
-        } else {
-            count - 1
-        }
-    }
-
     #[doc = "The column cleared of every block."]
     #[must_use]
     pub const fn cleared(&self, column: i32) -> Self {

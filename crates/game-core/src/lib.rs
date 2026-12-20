@@ -11,7 +11,6 @@ mod keys;
 mod lesson;
 mod letters;
 mod pairs;
-mod player;
 mod round;
 mod score;
 mod scoring;
@@ -27,6 +26,7 @@ pub use crate::bot::{Bot, GUARD, bot_board, bot_key, bot_play};
 pub use crate::breaker::{COLUMNS, Column, LIVES, MIDDLE, ROWS, Wall, left_of_home};
 pub use crate::catch::{Catch, rows};
 pub use crate::command::{Command, command_of, is_command};
+pub use crate::fresh::on;
 pub use crate::keys::{
     BOTTOM_KEYS, HOME_KEYS, TOP_KEYS, finger_of, keys_of, keys_of_bottom, keys_of_home,
     keys_of_top, row_has, steps_of,
@@ -34,7 +34,6 @@ pub use crate::keys::{
 pub use crate::lesson::{Lesson, STEP_TAPS};
 pub use crate::letters::{key_of_byte, letter_of};
 pub use crate::pairs::{other, other_home};
-pub use crate::player::Player;
 pub use crate::round::{round_for, round_keys, round_play};
 pub use crate::score::Run;
 pub use crate::stage::Stage;
@@ -172,6 +171,10 @@ mod catch_lesson_tests;
 mod catch_tests;
 #[cfg(test)]
 mod continuation_tests;
+#[cfg(test)]
+mod lesson_keys_tests;
+#[cfg(test)]
+mod lesson_moves_tests;
 #[cfg(test)]
 mod lesson_tests;
 #[cfg(test)]

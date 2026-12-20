@@ -1,4 +1,4 @@
-use game_core::{Bot, GUARD, Lesson, bot_key, bot_play};
+use game_core::{Bot, GUARD, Lesson, bot_key, bot_play, on};
 use std::io::{Read, Write};
 use std::path::Path;
 
@@ -55,7 +55,7 @@ pub(crate) fn loaded() -> Progress {
 #[doc = "The lesson a player opens a run on: the one they saved, or the first one."]
 #[must_use]
 pub(crate) fn resumed() -> Lesson {
-    Lesson { id: loaded().lesson, ..Lesson::new() }
+    on(loaded().lesson)
 }
 
 #[doc = "Runs the lessons the chosen player drives, and draws every frame it reaches."]

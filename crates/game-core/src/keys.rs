@@ -10,10 +10,6 @@ pub const TOP_KEYS: [Key; 10] =
 #[doc = "The bottom row keys, in the order a player meets them."]
 pub const BOTTOM_KEYS: [Key; 7] = [Key::Z, Key::X, Key::C, Key::V, Key::B, Key::N, Key::M];
 
-#[doc = "The home keys padded to ten slots with the rest position."]
-const PADDED: [Key; 10] =
-    [Key::F, Key::J, Key::D, Key::K, Key::S, Key::L, Key::A, Key::A, Key::A, Key::A];
-
 #[doc = "The keys of the home row lesson."]
 #[must_use]
 pub const fn keys_of_home() -> [Key; 7] {
@@ -30,12 +26,6 @@ pub const fn keys_of_top() -> [Key; 10] {
 #[must_use]
 pub const fn keys_of_bottom() -> [Key; 7] {
     BOTTOM_KEYS
-}
-
-#[doc = "The home keys, padded out to the width of the widest lesson."]
-#[must_use]
-pub(crate) const fn padded_home() -> [Key; 10] {
-    PADDED
 }
 
 #[doc = "The number of steps one lesson teaches, which is the number of keys on its row."]
@@ -57,17 +47,23 @@ pub fn row_has(id: LessonId, key: Key) -> bool {
 #[doc = "The keys of a lesson."]
 #[must_use]
 pub const fn keys_of(id: LessonId) -> [Key; 10] {
+    keys_of_row(id)
+}
+
+#[doc = "The keys of a lesson's own row, padded out to the widest row."]
+#[must_use]
+const fn keys_of_row(id: LessonId) -> [Key; 10] {
     match id {
-        LessonId::HomeKeys => padded_home(),
+        LessonId::Last => padded(BOTTOM_KEYS),
         LessonId::TopRow => TOP_KEYS,
-        LessonId::Last => padded_bottom(),
+        LessonId::HomeKeys => padded(HOME_KEYS),
     }
 }
 
-#[doc = "The bottom keys, padded out to the width of the widest lesson."]
+#[doc = "The keys of a row, padded out to the width of the widest row."]
 #[must_use]
-pub(crate) const fn padded_bottom() -> [Key; 10] {
-    [Key::Z, Key::X, Key::C, Key::V, Key::B, Key::N, Key::M, Key::M, Key::M, Key::M]
+const fn padded(keys: [Key; 7]) -> [Key; 10] {
+    [keys[0], keys[1], keys[2], keys[3], keys[4], keys[5], keys[6], keys[6], keys[6], keys[6]]
 }
 
 #[doc = "The finger that reaches a key."]

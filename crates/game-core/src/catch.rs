@@ -1,7 +1,7 @@
 use crate::Key;
 use crate::lesson::Lesson;
 use crate::stage::Stage;
-use crate::words::{CATCH, Word, words};
+use crate::words::{CATCH, Word, words_of};
 
 #[doc = "Plays one letter of the lesson's catch, and closes the step once the catch is caught."]
 pub(crate) fn catching(lesson: &mut Lesson, key: Key) {
@@ -25,19 +25,27 @@ pub struct Catch {
     pub caught: usize,
     #[doc = "How many letters went past."]
     pub missed: usize,
+    #[doc = "The row the catch draws its words from."]
+    pub row: crate::LessonId,
 }
 
 impl Catch {
-    #[doc = "A fresh catch, on the first word."]
+    #[doc = "A fresh catch on one row, on the first word of that row."]
     #[must_use]
-    pub const fn new() -> Self {
-        Self { word: 0, tap: 0, caught: 0, missed: 0 }
+    pub const fn of(id: crate::LessonId) -> Self {
+        Self { word: 0, tap: 0, caught: 0, missed: 0, row: id }
+    }
+
+    #[doc = "The words the catch runs through, drawn from the keys of its own row."]
+    #[must_use]
+    pub const fn words(&self) -> [Word; 4] {
+        words_of(self.row)
     }
 
     #[doc = "The word the catch is on, or a blank word once the run is done."]
     #[must_use]
     pub fn on(&self) -> Word {
-        words().get(self.word).copied().unwrap_or_default()
+        self.words().get(self.word).copied().unwrap_or_default()
     }
 
     #[doc = "The letter the catch asks for now, which is the letter of the word it is on."]
@@ -55,7 +63,7 @@ impl Catch {
     #[doc = "True when every letter of every word has had its tap."]
     #[must_use]
     pub const fn over(&self) -> bool {
-        rows() <= self.tap_of()
+        self.words().len() * CATCH <= self.tap_of()
     }
 
     #[doc = "True when the catch ended with every letter caught."]
@@ -91,8 +99,8 @@ const fn gone(run: Catch) -> Catch {
     }
 }
 
-#[doc = "How many letters the whole catch runs through."]
+#[doc = "How many letters the home row catch runs through."]
 #[must_use]
 pub const fn rows() -> usize {
-    CATCH * words().len()
+    Catch::of(crate::LessonId::HomeKeys).words().len() * CATCH
 }

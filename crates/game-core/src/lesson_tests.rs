@@ -22,53 +22,22 @@ const fn at(step: usize, stage: Stage) -> Lesson {
     Lesson { step, stage, ..Lesson::new() }
 }
 
+#[test]
+fn a_saved_lesson_opens_on_its_own_row() {
+    let lesson = on(LessonId::TopRow);
+    assert_eq!(lesson.id, LessonId::TopRow, "a saved lesson opens on the row it saved");
+    assert_eq!(lesson.catch.row, LessonId::TopRow, "its catch draws the words of that row");
+}
+
 #[doc = "How many steps the lesson scores, as a count."]
 fn steps_scored() -> u32 {
     u32::try_from(LAST).unwrap_or(0)
 }
 
 #[test]
-fn a_new_lesson_teaches_its_first_key() {
-    let lesson = Lesson::new();
-    assert_eq!(lesson.step, FIRST, "the lesson opens on the first step");
-    assert_eq!(lesson.key(), Key::F, "the first key taught is F");
-}
-
-#[test]
 fn a_fresh_lesson_is_not_done() {
     assert_eq!(Lesson::new().stage, Stage::Teach, "a fresh lesson is teaching");
     assert!(!Lesson::new().done(), "a fresh lesson is not finished");
-}
-
-#[test]
-fn every_step_names_a_key_of_the_home_row() {
-    for step in FIRST..=LAST {
-        assert!(keys_of_home().contains(&step_key(step)), "step {step} teaches a home key");
-    }
-}
-
-#[test]
-fn no_two_steps_teach_the_same_key() {
-    let keys = learned(LAST);
-    for (index, key) in keys.iter().enumerate() {
-        assert!(!keys[index + 1..].contains(key), "each step teaches a new key");
-    }
-}
-
-#[test]
-fn the_learned_keys_grow_one_per_step() {
-    assert_eq!(learned(FIRST).len(), 1, "the first step teaches F");
-    assert_eq!(learned(LAST).len(), LAST, "every step adds one key");
-}
-
-#[test]
-fn a_learned_key_is_never_unlearned() {
-    let wide = learned(LAST);
-    for step in FIRST..LAST {
-        for key in learned(step) {
-            assert!(wide.contains(&key), "what is learned stays learned");
-        }
-    }
 }
 
 #[test]
@@ -201,39 +170,6 @@ fn a_round_tap_scores_the_key() {
     let mut lesson = lesson;
     lesson.tap(lesson.asked());
     assert_eq!(lesson.run.correct, 1, "a round tap that lands scores one point");
-}
-
-#[test]
-fn a_passed_lesson_names_the_lesson_after_it() {
-    let lesson = all_done();
-    assert!(lesson.passed(), "the walked lesson has passed");
-    assert_eq!(lesson.next(), Some(LessonId::TopRow), "the top row follows the home row");
-}
-
-#[test]
-fn moving_on_starts_the_next_lesson() {
-    let lesson = all_done().moved_on().unwrap_or_default();
-    assert_eq!(lesson.id, LessonId::TopRow, "moving on opens the top row lesson");
-    assert_eq!(lesson.step, FIRST, "the next lesson opens on its first step");
-    assert_eq!(lesson.stage, Stage::Teach, "the next lesson teaches its first key");
-}
-
-#[test]
-fn moving_on_keeps_nothing_of_the_last_run() {
-    let lesson = all_done().moved_on().unwrap_or_default();
-    assert_eq!(lesson.taps, 0, "a new lesson starts with no drill taps");
-    assert_eq!(lesson.run.correct, 0, "a new lesson scores nothing yet");
-}
-
-#[test]
-fn a_lesson_not_passed_cannot_move_on() {
-    assert_eq!(Lesson::new().moved_on(), None, "a fresh lesson has nothing to move on to");
-}
-
-#[test]
-fn the_last_lesson_has_no_lesson_after_it() {
-    let lesson = Lesson { id: LessonId::Last, ..all_done() };
-    assert_eq!(lesson.moved_on(), None, "the last lesson ends the game");
 }
 
 #[test]

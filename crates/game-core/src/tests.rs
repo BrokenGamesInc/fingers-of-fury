@@ -18,14 +18,13 @@ fn steps_scored() -> u32 {
 }
 
 #[test]
-fn new_player_starts_first_lesson() {
-    let player = Player::new();
-    assert_eq!(player.first_lesson(), LessonId::HomeKeys, "a new player starts with home keys");
+fn a_new_player_starts_first_lesson() {
+    assert_eq!(Lesson::new().id, LessonId::HomeKeys, "a new player starts with home keys");
 }
 
 #[test]
 fn starting_a_lesson_teaches_its_first_key() {
-    let lesson = Player::new().start();
+    let lesson = Lesson::new();
     assert_eq!(lesson.step, FIRST, "the lesson opens on the first step");
     assert_eq!(lesson.key(), Key::F, "the first key is F");
 }

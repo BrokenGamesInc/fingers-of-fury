@@ -35,13 +35,6 @@ fn frame(lesson: &Lesson) -> Frame {
     draw(lesson)
 }
 
-#[doc = "The text the shell writes for one lesson."]
-fn drawn(lesson: &Lesson) -> String {
-    let mut out = Vec::new();
-    report(&mut out, &frame(lesson)).expect("writing to a buffer cannot fail");
-    String::from_utf8(out).expect("the frame is ASCII")
-}
-
 #[test]
 fn a_fresh_lesson_is_teaching() {
     assert_eq!(frame(&fresh()).stage, "teach", "a fresh lesson is teaching");
@@ -139,65 +132,6 @@ fn a_frame_names_the_step_it_is_on() {
 }
 
 #[test]
-fn a_frame_carries_the_score() {
-    assert_eq!(frame(&fresh()).accuracy, 0, "a fresh lesson has no accuracy");
-}
-
-#[test]
-fn a_frame_names_the_finger() {
-    assert_eq!(
-        frame(&fresh()).finger,
-        "LeftIndex",
-        "the first step is reached with the left index"
-    );
-}
-
-#[test]
-fn a_done_lesson_draws_done() {
-    assert_eq!(
-        frame(&Lesson { stage: Stage::Done, ..Lesson::new() }).stage,
-        "done",
-        "a closed lesson says so"
-    );
-}
-
-#[test]
-fn the_greeting_names_every_key() {
-    let mut out = Vec::new();
-    greet(&mut out).expect("writing to a buffer cannot fail");
-    let text = String::from_utf8(out).expect("the greeting is ASCII");
-    assert!(text.contains('f'), "the greeting names F");
-    assert!(text.contains('a'), "the greeting names A");
-    assert!(text.contains("Finger of Fury"), "the greeting opens with the title");
-}
-
-#[test]
-fn a_report_line_names_the_key() {
-    assert!(drawn(&fresh()).contains('f'), "the report names the key to tap");
-}
-
-#[test]
-fn a_report_line_names_the_score() {
-    assert!(drawn(&fresh()).contains("score"), "the report shows the score");
-}
-
-#[test]
-fn a_report_line_names_the_step() {
-    assert!(drawn(&fresh()).contains("step"), "the report shows which step is taught");
-}
-
-#[test]
-fn a_report_line_names_the_finger() {
-    assert!(drawn(&fresh()).contains("LeftIndex"), "the report names the finger");
-}
-
-#[test]
-fn a_done_report_shows_the_score() {
-    let lesson = Lesson { stage: Stage::Done, ..Lesson::new() };
-    assert!(drawn(&lesson).contains("lesson passed"), "a passed lesson says so");
-}
-
-#[test]
 fn the_drill_scores_the_taps_it_counts() {
     let mut lesson = tapped(3);
     tapped_by_asking(&mut lesson, 2);
@@ -229,46 +163,6 @@ fn the_score_stage_names_itself_score() {
         guard += 1;
     }
     assert_eq!(frame(&lesson).stage, "score", "a won round is drawn as the score stage");
-}
-
-#[test]
-fn the_greeting_of_a_top_row_lesson_names_the_top_row() {
-    let lesson = game_core::Lesson { id: game_core::LessonId::TopRow, ..Lesson::new() };
-    let text = drawn(&lesson);
-    assert!(text.contains('q'), "the top row lesson names Q");
-}
-
-#[test]
-fn a_top_row_lesson_asks_for_a_top_row_key() {
-    let lesson = game_core::Lesson { id: game_core::LessonId::TopRow, ..Lesson::new() };
-    assert!(game_core::TOP_KEYS.contains(&frame(&lesson).asked), "the lesson asks a top row key");
-}
-
-#[test]
-fn the_greeting_of_a_top_row_lesson_names_its_own_keys() {
-    let text = greeted(game_core::LessonId::TopRow);
-    assert!(text.contains('q'), "the top row greeting names Q");
-    assert!(text.contains('p'), "the top row greeting names P, the last of its steps");
-}
-
-#[test]
-fn the_greeting_of_a_top_row_lesson_does_not_name_the_home_row() {
-    let text = greeted(game_core::LessonId::TopRow);
-    assert!(!text.contains("tap f"), "the top row greeting does not name the home row");
-}
-
-#[test]
-fn the_greeting_of_the_last_lesson_names_the_bottom_row() {
-    let text = greeted(game_core::LessonId::Last);
-    assert!(text.contains('z'), "the last greeting names Z");
-    assert!(text.contains('m'), "the last greeting names M");
-}
-
-#[doc = "The greeting written for one lesson."]
-fn greeted(id: game_core::LessonId) -> String {
-    let mut out = Vec::new();
-    greet_row(&mut out, id).expect("writing to a buffer cannot fail");
-    String::from_utf8(out).expect("the greeting is ASCII")
 }
 
 #[test]

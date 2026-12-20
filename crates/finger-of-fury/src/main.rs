@@ -16,6 +16,10 @@ fn main() -> std::io::Result<()> {
 }
 
 #[cfg(test)]
+mod frame_tests;
+#[cfg(test)]
+mod greet_tests;
+#[cfg(test)]
 mod save_tests;
 #[cfg(test)]
 mod tests;

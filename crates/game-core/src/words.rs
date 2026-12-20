@@ -59,13 +59,49 @@ impl Word {
     }
 }
 
+#[doc = "One word of four letters, all on the row it names."]
+#[must_use]
+const fn word(row: LessonId, letters: [Key; CATCH]) -> Word {
+    let [head, body, tail, end] = letters;
+    Word { head, body, tail, end, row }
+}
+
+#[doc = "The words of the home row catch."]
+const HOME_WORDS: [Word; 4] = [
+    word(LessonId::HomeKeys, [Key::F, Key::A, Key::S, Key::D]),
+    word(LessonId::HomeKeys, [Key::J, Key::K, Key::L, Key::S]),
+    word(LessonId::HomeKeys, [Key::D, Key::S, Key::F, Key::K]),
+    word(LessonId::HomeKeys, [Key::L, Key::A, Key::J, Key::K]),
+];
+
+#[doc = "The words of the top row catch."]
+const TOP_WORDS: [Word; 4] = [
+    word(LessonId::TopRow, [Key::Q, Key::W, Key::E, Key::R]),
+    word(LessonId::TopRow, [Key::T, Key::Y, Key::U, Key::I]),
+    word(LessonId::TopRow, [Key::O, Key::P, Key::Q, Key::R]),
+    word(LessonId::TopRow, [Key::E, Key::R, Key::T, Key::Y]),
+];
+
+#[doc = "The words of the bottom row catch."]
+const BOTTOM_WORDS: [Word; 4] = [
+    word(LessonId::Last, [Key::Z, Key::X, Key::C, Key::V]),
+    word(LessonId::Last, [Key::B, Key::N, Key::M, Key::Z]),
+    word(LessonId::Last, [Key::V, Key::B, Key::C, Key::X]),
+    word(LessonId::Last, [Key::M, Key::N, Key::Z, Key::X]),
+];
+
 #[doc = "The words the catch knows, each drawn from the keys of one row."]
 #[must_use]
 pub const fn words() -> [Word; 4] {
-    [
-        Word { head: Key::F, body: Key::A, tail: Key::S, end: Key::D, row: LessonId::HomeKeys },
-        Word { head: Key::J, body: Key::K, tail: Key::L, end: Key::S, row: LessonId::HomeKeys },
-        Word { head: Key::D, body: Key::S, tail: Key::F, end: Key::K, row: LessonId::HomeKeys },
-        Word { head: Key::L, body: Key::A, tail: Key::J, end: Key::K, row: LessonId::HomeKeys },
-    ]
+    HOME_WORDS
+}
+
+#[doc = "The words one lesson's catch runs through, drawn from the keys of its own row."]
+#[must_use]
+pub(crate) const fn words_of(id: LessonId) -> [Word; 4] {
+    match id {
+        LessonId::TopRow => TOP_WORDS,
+        LessonId::Last => BOTTOM_WORDS,
+        LessonId::HomeKeys => HOME_WORDS,
+    }
 }
