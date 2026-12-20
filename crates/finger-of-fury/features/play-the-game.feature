@@ -1,0 +1,71 @@
+Feature: Playing the game on the console
+
+  Scenario: The game opens with its name
+    Given a fresh console
+    When the game is run on the console
+    Then the game names itself
+
+  Scenario: The opening line names the first key
+    Given a fresh console
+    When the game is run on the console
+    Then the opening line names f
+
+  Scenario: The game asks for a key
+    Given a fresh console
+    When the game is run on the console
+    Then the game asks for a key
+
+  Scenario: The game shows the score
+    Given a fresh console
+    When the player taps f
+    Then the game shows the score
+
+  Scenario: The game shows the taps left
+    Given a fresh console
+    When the player taps f
+    Then the game shows the taps left
+
+  Scenario: The first tap validates the key
+    Given a fresh console
+    When the player taps f
+    Then the key is validated
+
+  Scenario: A second tap checks the key
+    Given a fresh console
+    When the player taps ff
+    Then the key is checked
+
+  Scenario: A third tap opens the drill
+    Given a fresh console
+    When the player taps fff
+    Then the drill is open
+
+  Scenario: A full drill opens the round
+    Given a fresh console
+    When the player taps ffffffff
+    Then the round is open
+
+  Scenario: A key of another step does not teach this one
+    Given a fresh console
+    When the player taps jjjjjjjj
+    Then the drill stays shut
+
+  Scenario: An untaught byte is ignored
+    Given a fresh console
+    When the player taps zzzz
+    Then the step keeps teaching
+
+  Scenario: An upper case byte teaches the same key
+    Given a fresh console
+    When the player taps F
+    Then the key is validated
+
+  Scenario: The same taps draw the same lines
+    Given a fresh console
+    When the player taps fffff
+    Then the game is the same when run again
+
+  Scenario: The whole lesson can be played through
+    Given a fresh console
+    When the player answers every key the game asks for
+    Then the lesson is passed

@@ -13,6 +13,14 @@ workspace = true
 game-core = { path = "../game-core" }
 game-shell = { path = "../game-shell" }
 
+[dev-dependencies]
+cucumber = "0.23.0"
+futures = "0.3.34"
+
 [[bin]]
 name = "finger-of-fury"
 path = "src/main.rs"
+
+[[test]]
+name = "behaviour"
+harness = false

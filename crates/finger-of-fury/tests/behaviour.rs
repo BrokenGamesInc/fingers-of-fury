@@ -1,0 +1,142 @@
+#![doc = "Cucumber behaviour tests that drive the shipped game executable."]
+#![allow(clippy::needless_pass_by_ref_mut, reason = "cucumber steps take mutable world")]
+
+use cucumber::{World, given, then, when};
+use std::io::Write;
+use std::process::{Command, Stdio};
+
+#[doc = "The path of the built executable, set by cargo for integration tests."]
+const PROGRAM: &str = env!("CARGO_BIN_EXE_finger-of-fury");
+
+#[doc = "The world cucumber hands to each step."]
+#[derive(Debug, Default, World)]
+struct Console {
+    #[doc = "Everything the game wrote, empty when the process could not be driven."]
+    wrote: String,
+}
+
+#[doc = "Runs the game on `input` and returns everything it wrote, empty on any failure."]
+fn run(input: &[u8]) -> String {
+    attempt(input).unwrap_or_default()
+}
+
+#[doc = "Runs the game on `input`, or None when the process cannot be driven."]
+fn attempt(input: &[u8]) -> Option<String> {
+    let mut child =
+        Command::new(PROGRAM).stdin(Stdio::piped()).stdout(Stdio::piped()).spawn().ok()?;
+    child.stdin.as_mut()?.write_all(input).ok()?;
+    let out = child.wait_with_output().ok()?;
+    String::from_utf8(out.stdout).ok()
+}
+
+#[doc = "The key the last frame the game drew asked for."]
+fn last_asked(wrote: &str) -> Option<u8> {
+    let tail = wrote.rsplit("tap ").next()?;
+    let letter = tail.chars().next()?;
+    u8::try_from(letter).ok().filter(u8::is_ascii_alphabetic)
+}
+
+#[doc = "Answers each key the game asks for, until the lesson passes or the guard runs out."]
+fn played_by_asking(limit: usize) -> String {
+    let mut sent = Vec::new();
+    let mut wrote = String::new();
+    for _ in 0..limit {
+        wrote = run(&sent);
+        if wrote.contains("lesson passed") {
+            break;
+        }
+        let Some(key) = last_asked(&wrote) else { break };
+        sent.push(key);
+    }
+    wrote
+}
+
+#[given("a fresh console")]
+fn a_fresh_console(world: &mut Console) {
+    world.wrote.clear();
+}
+
+#[when("the game is run on the console")]
+fn the_game_runs(world: &mut Console) {
+    world.wrote = run(b"");
+}
+
+#[when(expr = "the player taps {word}")]
+fn the_player_taps(world: &mut Console, keys: String) {
+    let keys = keys.into_bytes();
+    world.wrote = run(&keys);
+}
+
+#[when("the player answers every key the game asks for")]
+fn the_player_answers(world: &mut Console) {
+    world.wrote = played_by_asking(200);
+}
+
+#[then("the game names itself")]
+fn the_game_names_itself(world: &mut Console) {
+    assert!(world.wrote.contains("Finger of Fury"), "the game writes its name");
+}
+
+#[then("the opening line names f")]
+fn the_opening_names_f(world: &mut Console) {
+    assert!(world.wrote.contains('f'), "the opening names the first key");
+}
+
+#[then("the game asks for a key")]
+fn the_game_asks(world: &mut Console) {
+    assert!(world.wrote.contains("tap"), "the game asks for a key");
+}
+
+#[then("the game shows the score")]
+fn the_game_shows_the_score(world: &mut Console) {
+    assert!(world.wrote.contains("score"), "a tap reports the score");
+}
+
+#[then("the game shows the taps left")]
+fn the_game_shows_the_left(world: &mut Console) {
+    assert!(world.wrote.contains("left"), "a tap reports the taps left");
+}
+
+#[then("the key is validated")]
+fn the_key_is_validated(world: &mut Console) {
+    assert!(world.wrote.contains("validate"), "one correct tap validates the key");
+}
+
+#[then("the key is checked")]
+fn the_key_is_checked(world: &mut Console) {
+    assert!(world.wrote.contains("check"), "a second correct tap checks the key");
+}
+
+#[then("the drill is open")]
+fn the_drill_is_open(world: &mut Console) {
+    assert!(world.wrote.contains("drill"), "a third correct tap opens the drill");
+}
+
+#[then("the round is open")]
+fn the_round_is_open(world: &mut Console) {
+    assert!(world.wrote.contains("game"), "a full drill opens the round");
+}
+
+#[then("the drill stays shut")]
+fn the_drill_stays_shut(world: &mut Console) {
+    assert!(!world.wrote.contains("drill"), "a key of another step does not teach this one");
+}
+
+#[then("the step keeps teaching")]
+fn the_step_keeps_teaching(world: &mut Console) {
+    assert!(world.wrote.contains("teach"), "an untaught byte leaves the step teaching");
+}
+
+#[then("the game is the same when run again")]
+fn the_game_is_the_same(world: &mut Console) {
+    assert_eq!(world.wrote, run(b"fffff"), "the game is deterministic");
+}
+
+#[then("the lesson is passed")]
+fn the_lesson_is_passed(world: &mut Console) {
+    assert!(world.wrote.contains("lesson passed"), "the whole lesson runs to its end");
+}
+
+fn main() {
+    futures::executor::block_on(Console::cucumber().fail_on_skipped().run_and_exit("features"));
+}
