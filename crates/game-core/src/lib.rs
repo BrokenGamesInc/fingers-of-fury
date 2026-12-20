@@ -46,8 +46,8 @@ pub use crate::words::{CATCH, Word, words};
 #[doc = "The first step: the resting position is already taken, so it teaches nothing."]
 pub const FIRST: usize = 1;
 
-#[doc = "The last step: the home row ends here."]
-pub const LAST: usize = 7;
+#[doc = "The last step the home row lesson teaches: the two index spread keys close the row."]
+pub const LAST: usize = 9;
 
 #[doc = "A finger of either hand."]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -123,6 +123,10 @@ pub enum Key {
     #[doc = "The F key."]
     #[default]
     F,
+    #[doc = "The G key."]
+    G,
+    #[doc = "The H key."]
+    H,
     #[doc = "The I key."]
     I,
     #[doc = "The J key."]

@@ -2,7 +2,7 @@ use crate::board::{Ball, Board, distance, settle, tap_paddle};
 use crate::breaker::LIVES;
 use crate::keys::{keys_of_home, steer_left, steer_right};
 use crate::stage::Stage;
-use crate::{Key, LAST, Lesson, row_step_key};
+use crate::{Key, Lesson, row_step_key};
 
 #[doc = "The column a round starts at when the wall holds nothing."]
 pub(crate) const OPENING: i32 = 0;
@@ -10,16 +10,6 @@ pub(crate) const OPENING: i32 = 0;
 #[doc = "The columns the round of one step stands: one more than the keys already learned, and all seven at the last step."]
 #[must_use]
 pub(crate) const fn columns_of(step: usize) -> i32 {
-    if LAST <= step { room() } else { held(step) }
-}
-
-#[doc = "The number of columns the whole board holds."]
-const fn room() -> i32 {
-    column_count(LAST)
-}
-
-#[doc = "The number of columns one step's round stands."]
-const fn held(step: usize) -> i32 {
     column_count(step)
 }
 
@@ -106,7 +96,7 @@ const fn beside(ball: i32) -> i32 {
 
 #[doc = "The home row keys a round may use, so a round never asks an unknown key."]
 #[must_use]
-pub const fn round_keys() -> [Key; 7] {
+pub const fn round_keys() -> [Key; 9] {
     keys_of_home()
 }
 

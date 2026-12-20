@@ -1,7 +1,8 @@
 use crate::{Finger, Key, LessonId};
 
 #[doc = "The home row keys, in the order a player meets them."]
-pub const HOME_KEYS: [Key; 7] = [Key::F, Key::J, Key::D, Key::K, Key::S, Key::L, Key::A];
+pub const HOME_KEYS: [Key; 9] =
+    [Key::F, Key::J, Key::D, Key::K, Key::S, Key::L, Key::A, Key::G, Key::H];
 
 #[doc = "The top row keys, in the order a player meets them."]
 pub const TOP_KEYS: [Key; 10] =
@@ -12,7 +13,7 @@ pub const BOTTOM_KEYS: [Key; 7] = [Key::Z, Key::X, Key::C, Key::V, Key::B, Key::
 
 #[doc = "The keys of the home row lesson."]
 #[must_use]
-pub const fn keys_of_home() -> [Key; 7] {
+pub const fn keys_of_home() -> [Key; 9] {
     HOME_KEYS
 }
 
@@ -38,23 +39,23 @@ pub const fn steps_of(id: LessonId) -> usize {
     }
 }
 
-#[doc = "The key that steps the paddle left on one row: the left index anchor of that row."]
+#[doc = "The key that steps the paddle left on one row: a left-of-middle key of that row."]
 #[must_use]
 pub const fn steer_left(id: LessonId) -> Key {
     match id {
-        LessonId::HomeKeys => Key::F,
-        LessonId::TopRow => Key::T,
-        LessonId::Last => Key::B,
+        LessonId::HomeKeys => Key::D,
+        LessonId::TopRow => Key::R,
+        LessonId::Last => Key::C,
     }
 }
 
-#[doc = "The key that steps the paddle right on one row: the right index anchor of that row."]
+#[doc = "The key that steps the paddle right on one row: a right-of-middle key of that row."]
 #[must_use]
 pub const fn steer_right(id: LessonId) -> Key {
     match id {
-        LessonId::HomeKeys => Key::J,
-        LessonId::TopRow => Key::Y,
-        LessonId::Last => Key::N,
+        LessonId::HomeKeys => Key::K,
+        LessonId::TopRow => Key::I,
+        LessonId::Last => Key::M,
     }
 }
 
@@ -76,8 +77,14 @@ const fn keys_of_row(id: LessonId) -> [Key; 10] {
     match id {
         LessonId::Last => padded(BOTTOM_KEYS),
         LessonId::TopRow => TOP_KEYS,
-        LessonId::HomeKeys => padded(HOME_KEYS),
+        LessonId::HomeKeys => padded_home(HOME_KEYS),
     }
+}
+
+#[doc = "The keys of the home row, padded out to the width of the widest row."]
+#[must_use]
+const fn padded_home(keys: [Key; 9]) -> [Key; 10] {
+    [keys[0], keys[1], keys[2], keys[3], keys[4], keys[5], keys[6], keys[7], keys[8], keys[8]]
 }
 
 #[doc = "The keys of a row, padded out to the width of the widest row."]
@@ -101,8 +108,8 @@ pub const fn finger_of(key: Key) -> Finger {
 #[doc = "The finger that reaches one of the keys the first match leaves out."]
 const fn finger_of_rest(key: Key) -> Finger {
     match key {
-        Key::F | Key::R | Key::T => Finger::LeftIndex,
-        Key::J | Key::Y | Key::U | Key::N => Finger::RightIndex,
+        Key::F | Key::R | Key::T | Key::G => Finger::LeftIndex,
+        Key::J | Key::Y | Key::U | Key::N | Key::H => Finger::RightIndex,
         Key::K | Key::I | Key::M => Finger::RightMiddle,
         Key::L | Key::O => Finger::RightRing,
         _ => Finger::RightPinky,

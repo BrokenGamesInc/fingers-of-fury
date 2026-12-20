@@ -23,7 +23,7 @@ const fn step(key: Key, finger: Finger) -> Step {
 }
 
 #[doc = "The key and finger of each home row step, in the order a player meets them."]
-const HOME_STEPS: [Step; 7] = [
+const HOME_STEPS: [Step; 9] = [
     step(Key::F, Finger::LeftIndex),
     step(Key::J, Finger::RightIndex),
     step(Key::D, Finger::LeftMiddle),
@@ -31,16 +31,18 @@ const HOME_STEPS: [Step; 7] = [
     step(Key::S, Finger::LeftRing),
     step(Key::L, Finger::RightRing),
     step(Key::A, Finger::LeftPinky),
+    step(Key::G, Finger::LeftIndex),
+    step(Key::H, Finger::RightIndex),
 ];
 
 #[doc = "The steps of the home row lesson, resting position first."]
 #[must_use]
-pub const fn home_steps() -> [Step; 8] {
+pub const fn home_steps() -> [Step; 10] {
     STEPS
 }
 
-#[doc = "The resting position followed by the seven home row steps."]
-const STEPS: [Step; 8] = [
+#[doc = "The resting position followed by the home row steps."]
+const STEPS: [Step; 10] = [
     rest(),
     HOME_STEPS[0],
     HOME_STEPS[1],
@@ -49,6 +51,8 @@ const STEPS: [Step; 8] = [
     HOME_STEPS[4],
     HOME_STEPS[5],
     HOME_STEPS[6],
+    HOME_STEPS[7],
+    HOME_STEPS[8],
 ];
 
 #[doc = "The keys taught by the first `count` steps."]
@@ -83,7 +87,7 @@ pub const fn finger_for(step: &Step) -> Option<Finger> {
 
 #[doc = "The home keys a lesson of the home row may use."]
 #[must_use]
-pub const fn home_key_set() -> [Key; 7] {
+pub const fn home_key_set() -> [Key; 9] {
     keys_of_home()
 }
 
@@ -109,6 +113,15 @@ const fn finger_of_step_rest(index: usize) -> Finger {
     match index {
         4 => Finger::LeftRing,
         5 => Finger::RightRing,
-        _ => Finger::LeftPinky,
+        6 => Finger::LeftPinky,
+        _ => finger_of_step_last(index),
+    }
+}
+
+#[doc = "The finger that reaches one of the last two steps."]
+const fn finger_of_step_last(index: usize) -> Finger {
+    match index {
+        7 => Finger::LeftIndex,
+        _ => Finger::RightIndex,
     }
 }

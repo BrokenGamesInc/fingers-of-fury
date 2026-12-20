@@ -1,12 +1,12 @@
-use crate::keys::{keys_of_bottom, keys_of_home, keys_of_top};
-use crate::{Key, LAST, LessonId};
+use crate::keys::{keys_of_bottom, keys_of_home, keys_of_top, steps_of};
+use crate::{Key, LessonId};
 
 #[doc = "The keys the steps up to `step` teach, rest position skipped."]
 #[must_use]
 pub fn learned(step: usize) -> Vec<Key> {
     let mut keys = Vec::new();
     let mut index = 1;
-    while index <= step && index <= LAST {
+    while index <= step && index <= steps_of(LessonId::HomeKeys) {
         keys.push(step_key(index));
         index += 1;
     }
@@ -17,7 +17,7 @@ pub fn learned(step: usize) -> Vec<Key> {
 #[must_use]
 pub const fn step_key(step: usize) -> Key {
     let keys = keys_of_home();
-    if step < keys.len() { home_key_at(step) } else { Key::A }
+    if step < keys.len() { home_key_at(step) } else { Key::H }
 }
 
 #[doc = "The key one step of the top row lesson teaches, in the order a player meets them."]
@@ -44,7 +44,9 @@ const fn top_key_late(step: usize) -> Key {
     match step {
         6 => Key::Y,
         7 => Key::U,
-        _ => Key::I,
+        8 => Key::I,
+        9 => Key::O,
+        _ => Key::P,
     }
 }
 
@@ -101,6 +103,8 @@ const fn home_key_at(step: usize) -> Key {
 const fn home_key_late(step: usize) -> Key {
     match step {
         6 => Key::L,
-        _ => Key::A,
+        7 => Key::A,
+        8 => Key::G,
+        _ => Key::H,
     }
 }

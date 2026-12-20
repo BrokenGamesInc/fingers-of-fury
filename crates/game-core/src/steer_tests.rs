@@ -12,16 +12,16 @@ const fn at(id: LessonId) -> Lesson {
 
 #[test]
 fn each_row_stears_with_its_own_left_key() {
-    assert_eq!(steer_left(LessonId::HomeKeys), Key::F, "the home row steers left with F");
-    assert_eq!(steer_left(LessonId::TopRow), Key::T, "the top row steers left with T");
-    assert_eq!(steer_left(LessonId::Last), Key::B, "the bottom row steers left with B");
+    assert_eq!(steer_left(LessonId::HomeKeys), Key::D, "the home row steers left with D");
+    assert_eq!(steer_left(LessonId::TopRow), Key::R, "the top row steers left with R");
+    assert_eq!(steer_left(LessonId::Last), Key::C, "the bottom row steers left with C");
 }
 
 #[test]
 fn each_row_stears_with_its_own_right_key() {
-    assert_eq!(steer_right(LessonId::HomeKeys), Key::J, "the home row steers right with J");
-    assert_eq!(steer_right(LessonId::TopRow), Key::Y, "the top row steers right with Y");
-    assert_eq!(steer_right(LessonId::Last), Key::N, "the bottom row steers right with N");
+    assert_eq!(steer_right(LessonId::HomeKeys), Key::K, "the home row steers right with K");
+    assert_eq!(steer_right(LessonId::TopRow), Key::I, "the top row steers right with I");
+    assert_eq!(steer_right(LessonId::Last), Key::M, "the bottom row steers right with M");
 }
 
 #[test]
@@ -59,7 +59,7 @@ fn a_round_asks_the_key_that_steps_the_paddle_toward_the_ball() {
 
 #[test]
 fn a_bottom_row_key_sits_left_of_the_paddle() {
-    for key in [Key::Z, Key::X, Key::C, Key::V, Key::B] {
+    for key in [Key::Z, Key::X, Key::C, Key::V] {
         assert!(left_of_home(key), "{key:?} steps the paddle left");
     }
 }

@@ -30,15 +30,17 @@ fn the_next_lesson_teaches_a_key_of_its_own_row() {
 
 #[test]
 fn every_step_of_the_next_lesson_teaches_a_top_row_key() {
-    for step in FIRST..=LAST {
+    let steps = steps_of(LessonId::TopRow);
+    for step in FIRST..=steps {
         assert!(TOP_KEYS.contains(&top_step_key(step)), "step {step} teaches a top row key");
     }
 }
 
 #[test]
 fn no_two_steps_of_the_next_lesson_teach_the_same_key() {
+    let steps = steps_of(LessonId::TopRow);
     let mut seen = Vec::new();
-    for step in FIRST..=LAST {
+    for step in FIRST..=steps {
         let key = top_step_key(step);
         assert!(!seen.contains(&key), "step {step} teaches {key:?} a second time");
         seen.push(key);
@@ -94,7 +96,8 @@ fn the_last_lesson_teaches_the_bottom_row() {
 
 #[test]
 fn the_last_lesson_teaches_a_key_the_top_row_does_not() {
-    for step in FIRST..=LAST {
+    let steps = steps_of(LessonId::Last);
+    for step in FIRST..=steps {
         let key = bottom_step_key(step);
         assert!(!TOP_KEYS.contains(&key), "step {step} teaches a key the top row never taught");
     }
@@ -102,8 +105,9 @@ fn the_last_lesson_teaches_a_key_the_top_row_does_not() {
 
 #[test]
 fn no_two_steps_of_the_last_lesson_teach_the_same_key() {
+    let steps = steps_of(LessonId::Last);
     let mut seen = Vec::new();
-    for step in FIRST..=LAST {
+    for step in FIRST..=steps {
         let key = bottom_step_key(step);
         assert!(!seen.contains(&key), "step {step} teaches {key:?} a second time");
         seen.push(key);
@@ -129,8 +133,8 @@ fn the_top_row_lesson_teaches_all_ten_of_its_keys() {
 }
 
 #[test]
-fn the_home_row_lesson_has_seven_steps() {
-    assert_eq!(Lesson::new().steps(), 7, "the home row lesson has seven steps");
+fn the_home_row_lesson_has_nine_steps() {
+    assert_eq!(Lesson::new().steps(), 9, "the home row lesson has nine steps");
 }
 
 #[test]

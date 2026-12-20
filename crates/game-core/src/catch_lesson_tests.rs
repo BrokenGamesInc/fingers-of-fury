@@ -4,7 +4,7 @@ use super::*;
 
 #[doc = "How many taps a lesson needs to reach its catch."]
 fn to_catch() -> usize {
-    100
+    200
 }
 
 #[doc = "How many taps a full catch allows."]

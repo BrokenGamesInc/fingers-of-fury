@@ -18,17 +18,17 @@ pub(crate) fn scores_of(wrote: &str) -> Vec<u32> {
 }
 
 #[doc = "The keys of the home row lesson."]
-pub(crate) const HOME_ROW: [char; 7] = ['f', 'j', 'd', 'k', 's', 'l', 'a'];
+pub(crate) const HOME_ROW: [char; 9] = ['f', 'j', 'd', 'k', 's', 'l', 'a', 'g', 'h'];
 
-#[doc = "Every key any lesson of the game teaches."]
+#[doc = "Every key any lesson of the game teaches, taken from the game itself."]
 #[must_use]
 pub(crate) fn every_key() -> Vec<char> {
     let mut keys: Vec<char> = HOME_ROW.to_vec();
-    for key in ['q', 'w', 'e', 'r', 't', 'y', 'u', 'i', 'o', 'p'] {
-        keys.push(key);
+    for key in game_core::TOP_KEYS {
+        keys.push(game_core::letter_of(key));
     }
-    for key in ['z', 'x', 'c', 'v', 'b', 'n', 'm'] {
-        keys.push(key);
+    for key in game_core::BOTTOM_KEYS {
+        keys.push(game_core::letter_of(key));
     }
     keys
 }

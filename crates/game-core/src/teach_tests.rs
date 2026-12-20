@@ -69,7 +69,7 @@ fn nothing_taught_drills_nothing() {
 
 #[test]
 fn the_home_key_set_is_the_home_row() {
-    assert_eq!(home_key_set().len(), 7, "the home row has seven keys");
+    assert_eq!(home_key_set().len(), 9, "the home row has nine keys");
 }
 
 #[test]

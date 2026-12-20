@@ -70,8 +70,8 @@ const fn word(row: LessonId, letters: [Key; CATCH]) -> Word {
 const HOME_WORDS: [Word; 4] = [
     word(LessonId::HomeKeys, [Key::F, Key::A, Key::S, Key::D]),
     word(LessonId::HomeKeys, [Key::J, Key::K, Key::L, Key::S]),
-    word(LessonId::HomeKeys, [Key::D, Key::S, Key::F, Key::K]),
-    word(LessonId::HomeKeys, [Key::L, Key::A, Key::J, Key::K]),
+    word(LessonId::HomeKeys, [Key::D, Key::S, Key::F, Key::G]),
+    word(LessonId::HomeKeys, [Key::H, Key::A, Key::J, Key::K]),
 ];
 
 #[doc = "The words of the top row catch."]

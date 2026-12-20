@@ -43,14 +43,24 @@ const fn letter_of_home(key: Key) -> char {
         Key::S => 's',
         Key::D => 'd',
         Key::F => 'f',
-        Key::J => 'j',
         _ => letter_of_home_tail(key),
     }
 }
 
-#[doc = "The letter the last two home row keys print."]
+#[doc = "The letter the middle home row keys print."]
 #[must_use]
 const fn letter_of_home_tail(key: Key) -> char {
+    match key {
+        Key::G => 'g',
+        Key::H => 'h',
+        Key::J => 'j',
+        _ => letter_of_home_last(key),
+    }
+}
+
+#[doc = "The letter the last home row keys print."]
+#[must_use]
+const fn letter_of_home_last(key: Key) -> char {
     match key {
         Key::K => 'k',
         _ => letter_of_bottom(key),
@@ -88,14 +98,24 @@ const fn key_of_home_byte(byte: u8) -> Option<Key> {
         b's' => Some(Key::S),
         b'd' => Some(Key::D),
         b'f' => Some(Key::F),
-        b'j' => Some(Key::J),
         _ => key_of_home_tail(byte),
     }
 }
 
-#[doc = "The key the last two home row bytes stand for."]
+#[doc = "The key the middle home row bytes stand for."]
 #[must_use]
 const fn key_of_home_tail(byte: u8) -> Option<Key> {
+    match byte | 0x20 {
+        b'g' => Some(Key::G),
+        b'h' => Some(Key::H),
+        b'j' => Some(Key::J),
+        _ => key_of_home_last(byte),
+    }
+}
+
+#[doc = "The key the last home row bytes stand for."]
+#[must_use]
+const fn key_of_home_last(byte: u8) -> Option<Key> {
     match byte | 0x20 {
         b'k' => Some(Key::K),
         b'l' => Some(Key::L),

@@ -5,6 +5,9 @@ use std::process::{Command, Stdio};
 #[doc = "The path of the built executable, set by cargo for integration tests."]
 const PROGRAM: &str = env!("CARGO_BIN_EXE_finger-of-fury");
 
+#[doc = "How many keys a player is allowed to answer, past the taps a full run of lessons needs."]
+const REACH: usize = 400;
+
 #[doc = "Feeds `input` to the game and returns everything it wrote, empty on any failure."]
 fn played(input: &[u8]) -> String {
     start(input).unwrap_or_default()
@@ -112,7 +115,7 @@ fn a_wrong_key_does_not_open_the_drill() {
 
 #[test]
 fn the_whole_lesson_can_be_played() {
-    assert!(played_by_asking(120).contains("lesson passed"), "the lesson runs to its end");
+    assert!(played_by_asking(REACH).contains("lesson passed"), "the lesson runs to its end");
 }
 
 #[test]
