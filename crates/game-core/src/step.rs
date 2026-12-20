@@ -1,4 +1,4 @@
-use crate::keys::{keys_of_home, keys_of_top};
+use crate::keys::{keys_of_bottom, keys_of_home, keys_of_top};
 use crate::{Key, LAST};
 
 #[doc = "The keys the steps up to `step` teach, rest position skipped."]
@@ -45,6 +45,33 @@ const fn top_key_late(step: usize) -> Key {
         6 => Key::Y,
         7 => Key::U,
         _ => Key::I,
+    }
+}
+
+#[doc = "The key one step of the bottom row lesson teaches, in the order a player meets them."]
+#[must_use]
+pub const fn bottom_step_key(step: usize) -> Key {
+    let keys = keys_of_bottom();
+    if step < keys.len() { bottom_key_at(step) } else { Key::M }
+}
+
+#[doc = "The bottom row key one step teaches, taken by position."]
+const fn bottom_key_at(step: usize) -> Key {
+    match step {
+        1 => Key::Z,
+        2 => Key::X,
+        3 => Key::C,
+        4 => Key::V,
+        5 => Key::B,
+        _ => bottom_key_late(step),
+    }
+}
+
+#[doc = "The bottom row key one of the later steps teaches."]
+const fn bottom_key_late(step: usize) -> Key {
+    match step {
+        6 => Key::N,
+        _ => Key::M,
     }
 }
 

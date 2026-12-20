@@ -90,7 +90,8 @@ fn the_finger_table_names_a_finger_per_key() {
 fn a_letter_names_a_key() {
     assert_eq!(key_of_byte(b'F'), Some(Key::F), "a key byte is read case free");
     assert_eq!(key_of_byte(b'p'), Some(Key::P), "a top row byte is read case free");
-    assert_eq!(key_of_byte(b'z'), None, "a byte outside the lessons is not a key");
+    assert_eq!(key_of_byte(b'Z'), Some(Key::Z), "a bottom row byte is read case free");
+    assert_eq!(key_of_byte(b'1'), None, "a byte no lesson teaches is not a key");
 }
 
 #[test]

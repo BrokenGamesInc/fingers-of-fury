@@ -2,7 +2,9 @@ use crate::board::Board;
 use crate::round::{round_for, strike, toward};
 use crate::score::Run;
 use crate::stage::Stage;
-use crate::{FIRST, Finger, Key, LAST, LessonId, finger_of, learned, step_key, top_step_key};
+use crate::{
+    FIRST, Finger, Key, LAST, LessonId, bottom_step_key, finger_of, learned, step_key, top_step_key,
+};
 
 #[doc = "The correct taps one step's drill asks for."]
 pub const STEP_TAPS: usize = 5;
@@ -48,7 +50,7 @@ impl Lesson {
     #[doc = "The key this step teaches."]
     #[must_use]
     pub const fn key(&self) -> Key {
-        if self.id.teaches_top_row() { top_step_key(self.step) } else { step_key(self.step) }
+        row_key(self.id, self.step)
     }
 
     #[doc = "The finger that reaches the key this step teaches."]
@@ -122,6 +124,18 @@ impl Lesson {
 #[must_use]
 const fn fresh_for(id: LessonId) -> Lesson {
     Lesson { id, ..Lesson::new() }
+}
+
+#[doc = "The key one step of one lesson teaches, taken from the row that lesson works."]
+#[must_use]
+const fn row_key(id: LessonId, step: usize) -> Key {
+    if id.teaches_bottom_row() {
+        bottom_step_key(step)
+    } else if id.teaches_top_row() {
+        top_step_key(step)
+    } else {
+        step_key(step)
+    }
 }
 
 #[doc = "Scores one learning tap: a right key walks the step on, a wrong one counts a miss."]

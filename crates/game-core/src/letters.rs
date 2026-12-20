@@ -53,6 +53,29 @@ const fn letter_of_home(key: Key) -> char {
 const fn letter_of_home_tail(key: Key) -> char {
     match key {
         Key::K => 'k',
+        _ => letter_of_bottom(key),
+    }
+}
+
+#[doc = "The letter a bottom row key prints, or the last home row letter."]
+#[must_use]
+const fn letter_of_bottom(key: Key) -> char {
+    match key {
+        Key::Z => 'z',
+        Key::X => 'x',
+        Key::C => 'c',
+        Key::V => 'v',
+        _ => letter_of_bottom_tail(key),
+    }
+}
+
+#[doc = "The letter one of the later bottom row keys prints."]
+#[must_use]
+const fn letter_of_bottom_tail(key: Key) -> char {
+    match key {
+        Key::B => 'b',
+        Key::N => 'n',
+        Key::M => 'm',
         _ => 'l',
     }
 }
@@ -114,11 +137,37 @@ const fn key_of_top_last(byte: u8) -> Option<Key> {
     }
 }
 
+#[doc = "The key a bottom row byte stands for, ignoring case."]
+#[must_use]
+const fn key_of_bottom_byte(byte: u8) -> Option<Key> {
+    match byte | 0x20 {
+        b'z' => Some(Key::Z),
+        b'x' => Some(Key::X),
+        b'c' => Some(Key::C),
+        b'v' => Some(Key::V),
+        b'b' => Some(Key::B),
+        _ => key_of_bottom_tail(byte),
+    }
+}
+
+#[doc = "The key the last two bottom row bytes stand for."]
+#[must_use]
+const fn key_of_bottom_tail(byte: u8) -> Option<Key> {
+    match byte | 0x20 {
+        b'n' => Some(Key::N),
+        b'm' => Some(Key::M),
+        _ => None,
+    }
+}
+
 #[doc = "The key a byte stands for, ignoring case."]
 #[must_use]
 pub const fn key_of_byte(byte: u8) -> Option<Key> {
     match key_of_home_byte(byte) {
         Some(key) => Some(key),
-        None => key_of_top_byte(byte),
+        None => match key_of_top_byte(byte) {
+            Some(key) => Some(key),
+            None => key_of_bottom_byte(byte),
+        },
     }
 }

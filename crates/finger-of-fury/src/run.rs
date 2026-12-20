@@ -1,7 +1,7 @@
 use game_core::{Bot, GUARD, Lesson, bot_key, bot_play};
 use std::io::{Read, Write};
 
-use crate::game::{Frame, draw, greet, help, report};
+use crate::game::{Frame, draw, greet, greet_row, help, report};
 
 #[doc = "How the game is driven: by a player on the console, or by the built in bot."]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -63,6 +63,7 @@ where
     report(&mut console.out, &drawn(lesson))?;
     let Some(next) = lesson.moved_on() else { return Ok(()) };
     *lesson = next;
+    greet_row(&mut console.out, lesson.id)?;
     taught(player, lesson, console)
 }
 

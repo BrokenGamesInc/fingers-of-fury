@@ -2,7 +2,7 @@ mod frame;
 
 use std::io::Write;
 
-use game_core::{Finger, Key, LAST, letter_of, step_key};
+use game_core::{Finger, Key, LAST, Lesson, letter_of};
 
 pub(crate) use frame::{Frame, draw};
 
@@ -51,16 +51,22 @@ fn report_key(out: &mut impl Write, view: &Frame) -> std::io::Result<()> {
 
 #[doc = "The lines of the greeting: the title and every step of the lesson."]
 pub(crate) fn greet(out: &mut impl Write) -> std::io::Result<()> {
+    greet_row(out, game_core::LessonId::HomeKeys)
+}
+
+#[doc = "The lines of the greeting for one lesson: the title and every step it teaches."]
+pub(crate) fn greet_row(out: &mut impl Write, id: game_core::LessonId) -> std::io::Result<()> {
     writeln!(out, "Finger of Fury")?;
     for step in 1..=LAST {
-        greet_step(out, step)?;
+        greet_step(out, id, step)?;
     }
     Ok(())
 }
 
 #[doc = "One line of the greeting: a key and the finger that reaches it."]
-fn greet_step(out: &mut impl Write, step: usize) -> std::io::Result<()> {
-    writeln!(out, "{} with the {:?}", letter_of(step_key(step)), finger_of(step_key(step)))
+fn greet_step(out: &mut impl Write, id: game_core::LessonId, step: usize) -> std::io::Result<()> {
+    let key = game_core::Lesson { id, step, ..Lesson::new() }.key();
+    writeln!(out, "{} with the {:?}", letter_of(key), finger_of(key))
 }
 
 #[doc = "The finger that reaches a key."]

@@ -48,10 +48,17 @@ fn a_fresh_lesson_is_teaching() {
 }
 
 #[test]
-fn a_non_key_byte_is_ignored() {
+fn a_byte_of_no_lesson_is_ignored() {
+    let mut lesson = fresh();
+    tap(&mut lesson, b'1');
+    assert_eq!(lesson, Lesson::new(), "a byte of no lesson changes nothing");
+}
+
+#[test]
+fn a_bottom_row_byte_is_a_key() {
     let mut lesson = fresh();
     tap(&mut lesson, b'z');
-    assert_eq!(lesson, Lesson::new(), "an untaught byte changes nothing");
+    assert_ne!(lesson, Lesson::new(), "a bottom row byte is a key of the game");
 }
 
 #[test]
@@ -235,6 +242,33 @@ fn the_greeting_of_a_top_row_lesson_names_the_top_row() {
 fn a_top_row_lesson_asks_for_a_top_row_key() {
     let lesson = game_core::Lesson { id: game_core::LessonId::TopRow, ..Lesson::new() };
     assert!(game_core::TOP_KEYS.contains(&frame(&lesson).asked), "the lesson asks a top row key");
+}
+
+#[test]
+fn the_greeting_of_a_top_row_lesson_names_its_own_keys() {
+    let text = greeted(game_core::LessonId::TopRow);
+    assert!(text.contains('q'), "the top row greeting names Q");
+    assert!(text.contains('u'), "the top row greeting names U, the last of its steps");
+}
+
+#[test]
+fn the_greeting_of_a_top_row_lesson_does_not_name_the_home_row() {
+    let text = greeted(game_core::LessonId::TopRow);
+    assert!(!text.contains("tap f"), "the top row greeting does not name the home row");
+}
+
+#[test]
+fn the_greeting_of_the_last_lesson_names_the_bottom_row() {
+    let text = greeted(game_core::LessonId::Last);
+    assert!(text.contains('z'), "the last greeting names Z");
+    assert!(text.contains('m'), "the last greeting names M");
+}
+
+#[doc = "The greeting written for one lesson."]
+fn greeted(id: game_core::LessonId) -> String {
+    let mut out = Vec::new();
+    greet_row(&mut out, id).expect("writing to a buffer cannot fail");
+    String::from_utf8(out).expect("the greeting is ASCII")
 }
 
 #[test]

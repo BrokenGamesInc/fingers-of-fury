@@ -68,3 +68,73 @@ fn the_next_lesson_passes_when_it_is_won() {
     }
     assert!(lesson.passed(), "a walked next lesson is passed");
 }
+
+#[doc = "The lesson two on from the first one."]
+fn last_lesson() -> Lesson {
+    let mut lesson = following();
+    let mut guard = 0;
+    while !lesson.done() && guard < 400 {
+        let key = lesson.asked();
+        lesson.tap(key);
+        guard += 1;
+    }
+    lesson.moved_on().unwrap_or_default()
+}
+
+#[test]
+fn the_top_row_lesson_is_followed_by_one_more() {
+    assert_eq!(following().id.next(), Some(LessonId::Last), "the top row is followed by one more");
+}
+
+#[test]
+fn the_last_lesson_teaches_the_bottom_row() {
+    let key = last_lesson().key();
+    assert!(BOTTOM_KEYS.contains(&key), "the last lesson teaches a bottom row key");
+}
+
+#[test]
+fn the_last_lesson_teaches_a_key_the_top_row_does_not() {
+    for step in FIRST..=LAST {
+        let key = bottom_step_key(step);
+        assert!(!TOP_KEYS.contains(&key), "step {step} teaches a key the top row never taught");
+    }
+}
+
+#[test]
+fn no_two_steps_of_the_last_lesson_teach_the_same_key() {
+    let mut seen = Vec::new();
+    for step in FIRST..=LAST {
+        let key = bottom_step_key(step);
+        assert!(!seen.contains(&key), "step {step} teaches {key:?} a second time");
+        seen.push(key);
+    }
+}
+
+#[test]
+fn the_last_lesson_can_be_walked_to_its_end() {
+    let mut lesson = last_lesson();
+    let mut guard = 0;
+    while !lesson.done() && guard < 400 {
+        let key = lesson.asked();
+        lesson.tap(key);
+        guard += 1;
+    }
+    assert!(lesson.done(), "the last lesson can be played to its end");
+}
+
+#[test]
+fn no_lesson_follows_the_last_one() {
+    assert_eq!(LessonId::Last.next(), None, "nothing follows the last lesson");
+}
+
+#[test]
+fn the_game_ends_after_the_last_lesson() {
+    let mut lesson = last_lesson();
+    let mut guard = 0;
+    while !lesson.done() && guard < 400 {
+        let key = lesson.asked();
+        lesson.tap(key);
+        guard += 1;
+    }
+    assert!(lesson.moved_on().is_none(), "the game stops after the last lesson");
+}

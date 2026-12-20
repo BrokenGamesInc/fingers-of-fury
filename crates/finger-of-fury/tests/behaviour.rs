@@ -226,6 +226,17 @@ fn the_game_teaches_the_home_row(world: &mut Console) {
     }
 }
 
+#[then("the game teaches a bottom row key")]
+fn the_game_teaches_the_bottom_row(world: &mut Console) {
+    assert!(world.wrote.contains("tap z"), "the game reaches the Z key of the bottom row");
+}
+
+#[then("the game greets three lessons")]
+fn the_game_greets_three_lessons(world: &mut Console) {
+    let titles = world.wrote.lines().filter(|line| *line == "Finger of Fury").count();
+    assert_eq!(titles, 3, "the game greets each of its three lessons");
+}
+
 #[doc = "Every accuracy number the game reported, in the order it reported them."]
 fn scores_of(wrote: &str) -> Vec<u32> {
     wrote

@@ -21,14 +21,16 @@ pub use crate::board::{
 pub use crate::bot::{Bot, GUARD, bot_board, bot_key, bot_play};
 pub use crate::breaker::{COLUMNS, Column, LIVES, MIDDLE, ROWS, Wall, left_of_home};
 pub use crate::command::{Command, command_of, is_command};
-pub use crate::keys::{HOME_KEYS, TOP_KEYS, finger_of, keys_of, keys_of_home, keys_of_top};
+pub use crate::keys::{
+    BOTTOM_KEYS, HOME_KEYS, TOP_KEYS, finger_of, keys_of, keys_of_bottom, keys_of_home, keys_of_top,
+};
 pub use crate::lesson::{Lesson, STEP_TAPS};
 pub use crate::letters::{key_of_byte, letter_of};
 pub use crate::pairs::{other, other_home};
 pub use crate::round::{round_for, round_keys, round_play};
 pub use crate::score::Run;
 pub use crate::stage::Stage;
-pub use crate::step::{learned, step_key, top_step_key};
+pub use crate::step::{bottom_step_key, learned, step_key, top_step_key};
 pub use crate::teach::{
     Step, drill_sequence, finger_for, home_key_set, home_steps, step_finger, taught_keys,
 };
@@ -89,6 +91,12 @@ impl LessonId {
     pub const fn teaches_top_row(&self) -> bool {
         !matches!(self, Self::HomeKeys)
     }
+
+    #[doc = "True when the lesson teaches the bottom row."]
+    #[must_use]
+    pub const fn teaches_bottom_row(&self) -> bool {
+        matches!(self, Self::Last)
+    }
 }
 
 #[doc = "A player in the system."]
@@ -120,6 +128,10 @@ impl Player {
 pub enum Key {
     #[doc = "The A key."]
     A,
+    #[doc = "The B key."]
+    B,
+    #[doc = "The C key."]
+    C,
     #[doc = "The D key."]
     D,
     #[doc = "The E key."]
@@ -135,6 +147,10 @@ pub enum Key {
     K,
     #[doc = "The L key."]
     L,
+    #[doc = "The M key."]
+    M,
+    #[doc = "The N key."]
+    N,
     #[doc = "The O key."]
     O,
     #[doc = "The P key."]
@@ -149,10 +165,16 @@ pub enum Key {
     T,
     #[doc = "The U key."]
     U,
+    #[doc = "The V key."]
+    V,
     #[doc = "The W key."]
     W,
+    #[doc = "The X key."]
+    X,
     #[doc = "The Y key."]
     Y,
+    #[doc = "The Z key."]
+    Z,
 }
 
 #[cfg(test)]

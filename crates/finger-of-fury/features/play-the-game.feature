@@ -130,3 +130,13 @@ Feature: Playing the game on the console
     Given a fresh console
     When the game is run with the bot
     Then the game teaches every home row key
+
+  Scenario: The game teaches the bottom row last
+    Given a fresh console
+    When the game is run with the bot
+    Then the game teaches a bottom row key
+
+  Scenario: The game greets each lesson with its own keys
+    Given a fresh console
+    When the game is run with the bot
+    Then the game greets three lessons
