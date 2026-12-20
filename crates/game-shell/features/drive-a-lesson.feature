@@ -49,3 +49,13 @@ Feature: Driving a lesson from the console
     Given a lesson that has moved on
     When the player taps r
     Then the lesson is back at the start
+
+  Scenario: The control byte ends the loop
+    Given a fresh lesson
+    When the player presses the control key
+    Then the loop stops
+
+  Scenario: The control byte stops the loop where the player was
+    Given a lesson that has moved on
+    When the player presses the control key
+    Then the lesson is left where it was

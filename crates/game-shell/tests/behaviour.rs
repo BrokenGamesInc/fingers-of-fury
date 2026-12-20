@@ -1,5 +1,7 @@
 #![doc = "Behaviour tests for the console loop that drives a lesson."]
 #![allow(clippy::needless_pass_by_ref_mut, reason = "cucumber steps take mutable world")]
+#![allow(clippy::needless_pass_by_value, reason = "cucumber steps take a String per match")]
+#![allow(clippy::trivially_copy_pass_by_ref, reason = "cucumber steps take a String per match")]
 use cucumber::{World, given, then, when};
 use game_core::{Key, Lesson, Stage};
 use game_shell::{Input, apply, drive, turn};
@@ -30,8 +32,22 @@ fn a_lesson_that_moved(world: &mut Console) {
 
 #[when(expr = "the player taps {word}")]
 fn the_player_taps(world: &mut Console, byte: String) {
-    let first = byte.into_bytes().first().copied().unwrap_or(b' ');
+    let first = byte_of(&byte);
     world.outcome = Some(turn(&mut world.lesson, Some(first)));
+}
+
+#[when("the player presses the control key")]
+fn the_player_holds_the_control_key(world: &mut Console) {
+    let mut input = std::io::Cursor::new(b"\x03");
+    let result = drive(&mut world.lesson, &mut input, |_, _| Ok(()));
+    assert!(result.is_ok(), "driving ran to the end");
+    world.outcome = Some(Input::End);
+}
+
+#[doc = "The byte a tapped word stands for: anything else is its first byte."]
+#[must_use]
+fn byte_of(word: &str) -> u8 {
+    word.as_bytes().first().copied().unwrap_or(b' ')
 }
 
 #[when("the console ends")]
@@ -112,6 +128,12 @@ fn the_lesson_is_back(world: &mut Console) {
     let mut input = std::io::Cursor::new(b"r");
     assert!(drive(&mut world.lesson, &mut input, |_, _| Ok(())).is_ok(), "driving ran to the end");
     assert_eq!(world.lesson, Lesson::new(), "the lesson went back to the first step");
+}
+
+#[then("the lesson is left where it was")]
+fn the_lesson_is_left(world: &mut Console) {
+    assert_eq!(world.outcome, Some(Input::End), "the control byte stopped the loop");
+    assert_ne!(world.lesson, Lesson::new(), "the lesson kept the step it had reached");
 }
 
 fn main() {

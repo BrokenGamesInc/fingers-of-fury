@@ -33,12 +33,28 @@ pub fn read_byte(input: &mut impl Read) -> std::io::Result<Option<u8>> {
 }
 
 #[doc = "The lines that tell the player which keys do what."]
-pub const HELP: [&str; 4] = [
+pub const HELP: [&str; 5] = [
     "f j d k s l a teach the home row",
     "r starts the lesson again",
     "? shows these lines",
     "x quits",
+    "Ctrl-C quits too",
 ];
+
+#[doc = "The byte the control key sends: the third control character, what Ctrl-C sends."]
+const INTERRUPT: u8 = 0x03;
+
+#[doc = "True when the byte is the one the control key sends."]
+#[must_use]
+pub const fn interrupt(byte: u8) -> bool {
+    byte == INTERRUPT
+}
+
+#[doc = "The byte the control key stands for in place of its own command, so the control byte quits."]
+#[must_use]
+const fn asked_byte(byte: u8) -> u8 {
+    if interrupt(byte) { b'x' } else { byte }
+}
 
 #[doc = "Applies one console byte to the lesson, ignoring bytes that are not lesson keys."]
 pub fn apply(lesson: &mut Lesson, byte: u8) -> Input {
@@ -51,11 +67,21 @@ pub fn apply(lesson: &mut Lesson, byte: u8) -> Input {
 #[doc = "Turns one console byte into the action it stands for: a command, a key, or the end."]
 pub fn turn(lesson: &mut Lesson, byte: Option<u8>) -> Input {
     let Some(byte) = byte else { return Input::End };
-    match command_of(byte) {
-        Some(Command::Quit) => Input::End,
-        Some(Command::Restart) => Input::Restart,
-        Some(Command::Help) => Input::Help,
-        Some(Command::None) | None => apply(lesson, byte),
+    match asked_of(byte) {
+        Some(Input::End) => Input::End,
+        Some(asked) => asked,
+        None => apply(lesson, byte),
+    }
+}
+
+#[doc = "The action a control byte stands for, or None when it is no control byte."]
+#[must_use]
+const fn asked_of(byte: u8) -> Option<Input> {
+    match command_of(asked_byte(byte)) {
+        Some(Command::Quit) => Some(Input::End),
+        Some(Command::Restart) => Some(Input::Restart),
+        Some(Command::Help) => Some(Input::Help),
+        Some(Command::None) | None => None,
     }
 }
 

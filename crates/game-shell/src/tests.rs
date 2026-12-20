@@ -1,4 +1,4 @@
-use super::{Input, apply, drive, read_byte, turn};
+use super::{Input, apply, drive, interrupt, read_byte, turn};
 use game_core::{Key, Lesson, Stage};
 use std::io::Cursor;
 
@@ -81,6 +81,27 @@ fn driving_teaches_every_key_it_reads() -> std::io::Result<()> {
 fn a_quit_byte_ends_the_loop() {
     let mut lesson = Lesson::new();
     assert_eq!(turn(&mut lesson, Some(b'x')), Input::End, "x asks to quit");
+}
+
+#[test]
+fn the_control_byte_ends_the_loop() {
+    let mut lesson = Lesson::new();
+    assert!(interrupt(b'\x03'), "the control byte is recognised");
+    assert_eq!(turn(&mut lesson, Some(b'\x03')), Input::End, "the control byte asks to quit");
+}
+
+#[test]
+fn a_control_byte_stops_the_loop_early() -> std::io::Result<()> {
+    let mut lesson = Lesson::new();
+    let mut input = Cursor::new(b"fjf\x03fx");
+    let mut seen = 0;
+    drive(&mut lesson, &mut input, |_, _| {
+        seen += 1;
+        Ok(())
+    })?;
+    assert_eq!(seen, 4, "the opening frame, one per byte read, and nothing for the control");
+    assert_ne!(lesson, Lesson::new(), "the control byte stops the loop where it was");
+    Ok(())
 }
 
 #[test]
