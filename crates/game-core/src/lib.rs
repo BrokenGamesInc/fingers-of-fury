@@ -2,6 +2,7 @@
 #![forbid(unsafe_code)]
 
 mod board;
+mod bot;
 mod breaker;
 mod keys;
 mod lesson;
@@ -16,6 +17,7 @@ mod teach;
 pub use crate::board::{
     Ball, Board, clamp, closer, distance, drop_ball, next_column, settle, tap_key, tap_paddle,
 };
+pub use crate::bot::{Bot, GUARD, bot_board, bot_key, bot_play};
 pub use crate::breaker::{COLUMNS, Column, LIVES, MIDDLE, ROWS, Wall, left_of_home};
 pub use crate::keys::{HOME_KEYS, TOP_KEYS, finger_of, keys_of, keys_of_home, keys_of_top};
 pub use crate::lesson::{Lesson, STEP_TAPS};
@@ -145,6 +147,8 @@ pub enum Key {
     Y,
 }
 
+#[cfg(test)]
+mod bot_tests;
 #[cfg(test)]
 mod breaker_tests;
 #[cfg(test)]

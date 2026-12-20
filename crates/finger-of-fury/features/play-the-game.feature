@@ -69,3 +69,23 @@ Feature: Playing the game on the console
     Given a fresh console
     When the player answers every key the game asks for
     Then the lesson is passed
+
+  Scenario: The built in bot plays the lesson with no player
+    Given a fresh console
+    When the game is run with the bot
+    Then the bot passes the lesson
+
+  Scenario: The bot walks every stage of a step
+    Given a fresh console
+    When the game is run with the bot
+    Then the bot draws every stage
+
+  Scenario: The bot walks every step of the lesson
+    Given a fresh console
+    When the game is run with the bot
+    Then the bot draws every step
+
+  Scenario: The bot does not run past its guard
+    Given a fresh console
+    When the game is run with the bot
+    Then the bot finishes inside the guard

@@ -15,20 +15,6 @@ struct Console {
     wrote: String,
 }
 
-#[doc = "Runs the game on `input` and returns everything it wrote, empty on any failure."]
-fn run(input: &[u8]) -> String {
-    attempt(input).unwrap_or_default()
-}
-
-#[doc = "Runs the game on `input`, or None when the process cannot be driven."]
-fn attempt(input: &[u8]) -> Option<String> {
-    let mut child =
-        Command::new(PROGRAM).stdin(Stdio::piped()).stdout(Stdio::piped()).spawn().ok()?;
-    child.stdin.as_mut()?.write_all(input).ok()?;
-    let out = child.wait_with_output().ok()?;
-    String::from_utf8(out.stdout).ok()
-}
-
 #[doc = "The key the last frame the game drew asked for."]
 fn last_asked(wrote: &str) -> Option<u8> {
     let tail = wrote.rsplit("tap ").next()?;
@@ -70,6 +56,34 @@ fn the_player_taps(world: &mut Console, keys: String) {
 #[when("the player answers every key the game asks for")]
 fn the_player_answers(world: &mut Console) {
     world.wrote = played_by_asking(200);
+}
+
+#[when("the game is run with the bot")]
+fn the_game_runs_with_the_bot(world: &mut Console) {
+    world.wrote = play("--bot");
+}
+
+#[doc = "Runs the game with the given arguments and returns what it wrote."]
+fn play(flag: &str) -> String {
+    attempt(&[flag.to_string()], b"").unwrap_or_default()
+}
+
+#[doc = "Runs the game on `input`, or None when the process cannot be driven."]
+fn attempt(args: &[String], input: &[u8]) -> Option<String> {
+    let mut child = Command::new(PROGRAM)
+        .args(args)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .spawn()
+        .ok()?;
+    child.stdin.as_mut()?.write_all(input).ok()?;
+    let out = child.wait_with_output().ok()?;
+    String::from_utf8(out.stdout).ok()
+}
+
+#[doc = "Runs the game on `input` and returns everything it wrote, empty on any failure."]
+fn run(input: &[u8]) -> String {
+    attempt(&[], input).unwrap_or_default()
 }
 
 #[then("the game names itself")]
@@ -135,6 +149,32 @@ fn the_game_is_the_same(world: &mut Console) {
 #[then("the lesson is passed")]
 fn the_lesson_is_passed(world: &mut Console) {
     assert!(world.wrote.contains("lesson passed"), "the whole lesson runs to its end");
+}
+
+#[then("the bot passes the lesson")]
+fn the_bot_passes(world: &mut Console) {
+    assert!(world.wrote.contains("lesson passed"), "the bot plays the lesson to its end");
+}
+
+#[then("the bot draws every stage")]
+fn the_bot_draws_every_stage(world: &mut Console) {
+    for stage in ["teach", "validate", "check", "drill", "game"] {
+        assert!(world.wrote.contains(stage), "the bot draws the {stage} stage");
+    }
+}
+
+#[then("the bot draws every step")]
+fn the_bot_draws_every_step(world: &mut Console) {
+    for step in 1..=game_core::LAST {
+        assert!(world.wrote.contains(&format!("step {step}")), "the bot reaches step {step}");
+    }
+}
+
+#[then("the bot finishes inside the guard")]
+fn the_bot_finishes_inside_the_guard(world: &mut Console) {
+    let drawn = world.wrote.lines().filter(|line| line.contains("tap ")).count();
+    let guard = usize::try_from(game_core::GUARD).unwrap_or(0);
+    assert!(drawn < guard, "the bot stops inside the guard, drew {drawn}");
 }
 
 fn main() {

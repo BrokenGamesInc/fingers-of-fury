@@ -2,33 +2,16 @@
 #![forbid(unsafe_code)]
 
 mod game;
+mod run;
 
-use std::io::{self, Read, Write};
-
-use game::{Frame, greet, report};
-use game_core::Lesson;
-
-#[doc = "Runs the lesson loop until the console ends."]
-fn run(input: &mut impl Read, out: &mut impl Write) -> io::Result<()> {
-    greet(out)?;
-    let mut lesson = Lesson::new();
-    report(out, &drawn(&lesson))?;
-    game_shell::drive(&mut lesson, input, |next| report(out, &drawn(next)))?;
-    report(out, &drawn(&lesson))
-}
+use run::Player;
 
 #[doc = "Starts the game on the console."]
-fn main() -> io::Result<()> {
-    let out = io::stdout();
-    let mut input = io::stdin();
+fn main() -> std::io::Result<()> {
+    let out = std::io::stdout();
+    let mut input = std::io::stdin();
     let mut locked = out.lock();
-    run(&mut input, &mut locked)
-}
-
-#[doc = "Draws the state one lesson is in."]
-#[must_use]
-fn drawn(lesson: &Lesson) -> Frame {
-    game::draw(lesson)
+    run::run(Player::from_args(), &mut input, &mut locked).map(|_| ())
 }
 
 #[cfg(test)]
