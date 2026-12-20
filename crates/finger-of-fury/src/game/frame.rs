@@ -50,7 +50,16 @@ pub(crate) const fn stage_of(lesson: &Lesson) -> &'static str {
         Stage::Validate => "validate",
         Stage::Check => "check",
         Stage::Verify => "drill",
+        _ => stage_of_tail(lesson.stage),
+    }
+}
+
+#[doc = "The stage name of the stages the first match leaves out."]
+#[must_use]
+const fn stage_of_tail(stage: Stage) -> &'static str {
+    match stage {
         Stage::Game => "game",
+        Stage::Score => "score",
         _ => "done",
     }
 }

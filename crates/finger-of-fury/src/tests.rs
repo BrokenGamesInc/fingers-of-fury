@@ -191,6 +191,40 @@ fn a_done_report_shows_the_score() {
 }
 
 #[test]
+fn the_drill_scores_the_taps_it_counts() {
+    let mut lesson = tapped(3);
+    tapped_by_asking(&mut lesson, 2);
+    assert!(frame(&lesson).accuracy > 0, "a scored drill tap lifts the accuracy");
+}
+
+#[test]
+fn every_stage_of_the_step_has_a_name() {
+    let mut lesson = fresh();
+    let mut seen = Vec::new();
+    let mut guard = 0;
+    while !lesson.done() && guard < 40 {
+        seen.push(frame(&lesson).stage);
+        tapped_by_asking(&mut lesson, 1);
+        guard += 1;
+    }
+    for stage in ["teach", "validate", "check", "drill", "game", "score"] {
+        assert!(seen.contains(&stage), "the lesson draws the {stage} stage");
+    }
+}
+
+#[test]
+fn the_score_stage_names_itself_score() {
+    let lesson = game_core::round_play(fresh());
+    let mut lesson = lesson;
+    let mut guard = 0;
+    while lesson.stage != Stage::Score && guard < 40 {
+        tapped_by_asking(&mut lesson, 1);
+        guard += 1;
+    }
+    assert_eq!(frame(&lesson).stage, "score", "a won round is drawn as the score stage");
+}
+
+#[test]
 fn a_key_of_a_step_is_the_key_of_that_step() {
     assert_eq!(Key::F, step_key(1), "the first step teaches F");
 }

@@ -58,11 +58,19 @@ fn the_drill_asks_only_for_learned_keys() {
 }
 
 #[test]
-fn a_wrong_tap_never_scores() {
+fn a_wrong_tap_never_scores_a_point() {
     let mut lesson = Lesson::new();
     lesson.tap(other(lesson.key()));
     assert_eq!(lesson.run.correct, 0, "a wrong key scores nothing");
-    assert_eq!(lesson.run.missed, 0, "a wrong key is not a scored miss");
+    assert_eq!(lesson.run.missed, 1, "a wrong key counts as a miss");
+}
+
+#[test]
+fn a_wrong_tap_lowers_the_accuracy() {
+    let mut lesson = Lesson::new();
+    lesson.tap(lesson.key());
+    lesson.tap(other(lesson.key()));
+    assert!(lesson.run.accuracy() < 100, "a wrong tap lowers the accuracy");
 }
 
 #[test]

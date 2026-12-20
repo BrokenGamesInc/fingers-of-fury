@@ -195,6 +195,34 @@ fn the_game_teaches_again(world: &mut Console) {
     assert!(last.contains("step 1"), "the restart put the lesson back on step 1");
 }
 
+#[then("the game shows a score above zero")]
+fn the_game_scores_the_drill(world: &mut Console) {
+    assert!(scores_of(&world.wrote).iter().any(|score| *score > 0), "a scored tap lifts the score");
+}
+
+#[then("the accuracy drops below one hundred")]
+fn the_accuracy_drops(world: &mut Console) {
+    assert!(
+        scores_of(&world.wrote).iter().any(|score| *score < 100),
+        "a wrong tap lowers the accuracy"
+    );
+}
+
+#[then("the game draws the score stage")]
+fn the_game_draws_the_score(world: &mut Console) {
+    assert!(world.wrote.contains("score step"), "the lesson draws the score stage");
+}
+
+#[doc = "Every accuracy number the game reported, in the order it reported them."]
+fn scores_of(wrote: &str) -> Vec<u32> {
+    wrote
+        .lines()
+        .filter_map(|line| line.split("score ").nth(1))
+        .filter_map(|tail| tail.split(' ').next())
+        .filter_map(|word| word.parse::<u32>().ok())
+        .collect()
+}
+
 fn main() {
     futures::executor::block_on(Console::cucumber().fail_on_skipped().run_and_exit("features"));
 }

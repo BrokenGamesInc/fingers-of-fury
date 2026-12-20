@@ -105,3 +105,18 @@ Feature: Playing the game on the console
     When the player taps ff
     And the player taps r
     Then the game teaches the first key again
+
+  Scenario: The drill counts the taps it takes
+    Given a fresh console
+    When the player taps fffffff
+    Then the game shows a score above zero
+
+  Scenario: A wrong key lowers the accuracy
+    Given a fresh console
+    When the player taps fffffjj
+    Then the accuracy drops below one hundred
+
+  Scenario: The game draws every stage of the step
+    Given a fresh console
+    When the player taps ffffffffffffffffffffffffffffffff
+    Then the game draws the score stage

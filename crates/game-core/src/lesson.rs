@@ -105,22 +105,49 @@ impl Lesson {
             drill(self, key);
         } else if self.stage.playing() {
             play(self, key);
-        } else if key == self.key() {
-            next_stage(self);
+        } else {
+            teach(self, key);
         }
     }
 }
 
-#[doc = "Counts one correct drill tap, and opens the round when the count is met."]
-fn drill(lesson: &mut Lesson, key: Key) {
+#[doc = "Scores one learning tap: a right key walks the step on, a wrong one counts a miss."]
+fn teach(lesson: &mut Lesson, key: Key) {
     if key != lesson.key() {
+        wrong(lesson);
         return;
     }
+    lesson.run = lesson.run.hit();
+    next_stage(lesson);
+}
+
+#[doc = "Scores one tap on the wrong key, which breaks the streak and holds the step."]
+const fn wrong(lesson: &mut Lesson) {
+    lesson.run = lesson.run.miss();
+}
+
+#[doc = "Counts one correct drill tap, and opens the round when the count is met."]
+fn drill(lesson: &mut Lesson, key: Key) {
+    if key == lesson.key() {
+        counted(lesson);
+    } else {
+        wrong(lesson);
+    }
+}
+
+#[doc = "Counts one correct drill tap and opens the round once the count is met."]
+const fn counted(lesson: &mut Lesson) {
+    lesson.run = lesson.run.hit();
     lesson.taps += 1;
     if STEP_TAPS <= lesson.taps {
-        lesson.stage = Stage::Game;
-        lesson.board = round_for(lesson.step);
+        open_round(lesson);
     }
+}
+
+#[doc = "Opens the step's round and puts the round's board under the player."]
+const fn open_round(lesson: &mut Lesson) {
+    lesson.stage = Stage::Game;
+    lesson.board = round_for(lesson.step);
 }
 
 #[doc = "Plays one round tap, scores it, and closes the step when the round ends."]

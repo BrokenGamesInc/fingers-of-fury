@@ -173,6 +173,37 @@ fn a_clear_round_alone_does_not_pass_the_lesson() {
 }
 
 #[test]
+fn a_drill_tap_scores_the_key() {
+    let mut lesson = at(FIRST, Stage::Verify);
+    lesson.tap(lesson.key());
+    assert_eq!(lesson.run.correct, 1, "one correct drill tap scores one point");
+}
+
+#[test]
+fn a_wrong_key_in_the_drill_scores_a_miss() {
+    let mut lesson = at(FIRST, Stage::Verify);
+    lesson.tap(other(lesson.key()));
+    assert_eq!(lesson.run.missed, 1, "a wrong key during the drill is a miss");
+    assert_eq!(lesson.run.correct, 0, "a wrong key during the drill scores nothing");
+}
+
+#[test]
+fn a_teaching_tap_scores_the_key() {
+    let mut lesson = at(FIRST, Stage::Teach);
+    lesson.tap(lesson.key());
+    assert_eq!(lesson.run.correct, 1, "one correct teaching tap scores one point");
+}
+
+#[test]
+fn a_round_tap_scores_the_key() {
+    let lesson = round_play(at(FIRST, Stage::Game));
+    assert!(lesson.run.correct == 0, "a fresh round has scored nothing yet");
+    let mut lesson = lesson;
+    lesson.tap(lesson.asked());
+    assert_eq!(lesson.run.correct, 1, "a round tap that lands scores one point");
+}
+
+#[test]
 fn the_round_keys_are_the_home_keys() {
     assert_eq!(round_keys(), keys_of_home(), "the round stays on the learned keys");
 }
