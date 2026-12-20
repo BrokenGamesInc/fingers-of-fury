@@ -6,6 +6,7 @@ mod bot;
 mod breaker;
 mod catch;
 mod command;
+mod fresh;
 mod keys;
 mod lesson;
 mod letters;

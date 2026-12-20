@@ -1,7 +1,9 @@
 use game_core::{Bot, GUARD, Lesson, bot_key, bot_play};
 use std::io::{Read, Write};
+use std::path::Path;
 
 use crate::game::{Frame, draw, greet, greet_row, help, report};
+use crate::save::{Progress, read, write};
 
 #[doc = "How the game is driven: by a player on the console, or by the built in bot."]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -35,6 +37,27 @@ struct Console<R, W> {
     out: W,
 }
 
+#[doc = "Where a player's progress is saved, relative to the directory the game runs in."]
+#[must_use]
+pub(crate) fn save_path() -> &'static Path {
+    Path::new(SAVE)
+}
+
+#[doc = "The name of the file a player's progress is saved in."]
+const SAVE: &str = "save.txt";
+
+#[doc = "The progress a player brings to a run: their saved one, or a fresh one."]
+#[must_use]
+pub(crate) fn loaded() -> Progress {
+    read(save_path()).unwrap_or_default()
+}
+
+#[doc = "The lesson a player opens a run on: the one they saved, or the first one."]
+#[must_use]
+pub(crate) fn resumed() -> Lesson {
+    Lesson { id: loaded().lesson, ..Lesson::new() }
+}
+
 #[doc = "Runs the lessons the chosen player drives, and draws every frame it reaches."]
 pub(crate) fn run(
     player: Player,
@@ -43,9 +66,21 @@ pub(crate) fn run(
 ) -> std::io::Result<Bot> {
     greet(out)?;
     let mut console = Console { input, out };
-    let mut lesson = Lesson::new();
+    let mut lesson = resumed();
     taught(player, &mut lesson, &mut console)?;
-    Ok(bot_play(lesson))
+    let reached = lesson;
+    let bot = bot_play(reached);
+    Ok(bot)
+}
+
+#[doc = "Saves a lesson once the player has passed it, keeping the best score a save held."]
+fn kept(lesson: &Lesson) {
+    if !lesson.passed() {
+        return;
+    }
+    let score = lesson.run.best_streak();
+    let held = loaded().better(score);
+    write(save_path(), Progress { lesson: lesson.id, score: held }).ok();
 }
 
 #[doc = "Drives one lesson, then keeps driving while a passed lesson has one after it."]
@@ -61,6 +96,7 @@ where
     report(&mut console.out, &drawn(lesson))?;
     driven(player, lesson, console)?;
     report(&mut console.out, &drawn(lesson))?;
+    kept(lesson);
     let Some(next) = lesson.moved_on() else { return Ok(()) };
     *lesson = next;
     greet_row(&mut console.out, lesson.id)?;

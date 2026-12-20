@@ -3,6 +3,7 @@
 
 use cucumber::{World, given, then, when};
 use std::io::Write;
+use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
 #[doc = "The path of the built executable, set by cargo for integration tests."]
@@ -68,13 +69,32 @@ fn the_game_runs_with_the_bot(world: &mut Console) {
 
 #[doc = "Runs the game with the given arguments and returns what it wrote."]
 fn play(flag: &str) -> String {
-    attempt(&[flag.to_string()], b"").unwrap_or_default()
+    boxed(&[flag.to_string()], b"")
 }
 
 #[doc = "Runs the game on `input`, or None when the process cannot be driven."]
-fn attempt(args: &[String], input: &[u8]) -> Option<String> {
+fn run(input: &[u8]) -> String {
+    boxed(&[], input)
+}
+
+#[doc = "Runs the game in a directory of its own, so one run's save cannot reach another."]
+fn boxed(args: &[String], input: &[u8]) -> String {
+    attempt_in(&fresh_dir(), args, input).unwrap_or_default()
+}
+
+#[doc = "A directory of its own, made for one run so its save cannot reach another."]
+fn fresh_dir() -> PathBuf {
+    let dir = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("run");
+    std::fs::remove_dir_all(&dir).ok();
+    std::fs::create_dir_all(&dir).ok();
+    dir
+}
+
+#[doc = "Runs the game in `dir` and returns what it wrote, empty when it cannot be driven."]
+fn attempt_in(dir: &Path, args: &[String], input: &[u8]) -> Option<String> {
     let mut child = Command::new(PROGRAM)
         .args(args)
+        .current_dir(dir)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .spawn()
@@ -82,11 +102,6 @@ fn attempt(args: &[String], input: &[u8]) -> Option<String> {
     child.stdin.as_mut()?.write_all(input).ok()?;
     let out = child.wait_with_output().ok()?;
     String::from_utf8(out.stdout).ok()
-}
-
-#[doc = "Runs the game on `input` and returns everything it wrote, empty on any failure."]
-fn run(input: &[u8]) -> String {
-    attempt(&[], input).unwrap_or_default()
 }
 
 #[then("the game names itself")]
@@ -146,7 +161,8 @@ fn the_step_keeps_teaching(world: &mut Console) {
 
 #[then("the game is the same when run again")]
 fn the_game_is_the_same(world: &mut Console) {
-    assert_eq!(world.wrote, run(b"fffff"), "the game is deterministic");
+    let again = run(b"fffff");
+    assert_eq!(world.wrote, again, "the game is deterministic");
 }
 
 #[then("the lesson is passed")]
@@ -272,6 +288,11 @@ fn the_catch_asks_a_learned_key(world: &mut Console) {
 
 #[doc = "The keys of the home row lesson."]
 const HOME_ROW: [char; 7] = ['f', 'j', 'd', 'k', 's', 'l', 'a'];
+
+#[then("the game draws the frame it stopped on")]
+fn the_game_draws_where_it_stopped(world: &mut Console) {
+    assert!(world.wrote.contains("tap"), "a quit byte still draws the frame the game was on");
+}
 
 #[doc = "Every accuracy number the game reported, in the order it reported them."]
 fn scores_of(wrote: &str) -> Vec<u32> {

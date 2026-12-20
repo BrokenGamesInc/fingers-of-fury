@@ -1,9 +1,10 @@
 use crate::board::Board;
 use crate::catch::{Catch, catching};
+use crate::fresh::{blank, fresh, row_key};
 use crate::score::Run;
-use crate::scoring::{blank, stepped};
+use crate::scoring::stepped;
 use crate::stage::Stage;
-use crate::{Finger, Key, LessonId, finger_of, learned, row_has, row_step_key, steps_of};
+use crate::{Finger, Key, LessonId, finger_of, learned, row_has, steps_of};
 
 #[doc = "The correct taps one step's drill asks for."]
 pub const STEP_TAPS: usize = 5;
@@ -93,7 +94,7 @@ impl Lesson {
     #[must_use]
     pub fn moved_on(&self) -> Option<Self> {
         let id = self.next()?;
-        self.passed().then(|| fresh_for(id))
+        self.passed().then(|| fresh(id))
     }
 
     #[doc = "The keys learned by the steps up to and including this one."]
@@ -134,16 +135,4 @@ impl Lesson {
             stepped(self, key);
         }
     }
-}
-
-#[doc = "A fresh lesson of its own, for the lesson that follows a passed one."]
-#[must_use]
-const fn fresh_for(id: LessonId) -> Lesson {
-    Lesson { id, ..Lesson::new() }
-}
-
-#[doc = "The key one step of one lesson teaches, taken from the row that lesson works."]
-#[must_use]
-const fn row_key(id: LessonId, step: usize) -> Key {
-    row_step_key(id, step)
 }

@@ -3,6 +3,7 @@
 
 mod game;
 mod run;
+mod save;
 
 use run::Player;
 
@@ -14,5 +15,7 @@ fn main() -> std::io::Result<()> {
     run::run(Player::from_args(), &mut input, &mut locked).map(|_| ())
 }
 
+#[cfg(test)]
+mod save_tests;
 #[cfg(test)]
 mod tests;

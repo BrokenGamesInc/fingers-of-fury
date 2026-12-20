@@ -1,5 +1,6 @@
 /target
 /quality/
+save.txt
 **/*.rs.bk
 *.pdb
 **/mutants.out*/

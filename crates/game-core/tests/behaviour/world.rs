@@ -39,7 +39,7 @@ pub(crate) struct GameState {
 
 #[doc = "The key the lesson asks for."]
 #[must_use]
-pub(crate) const fn asked_key(lesson: &Lesson) -> Key {
+pub(crate) fn asked_key(lesson: &Lesson) -> Key {
     lesson.asked()
 }
 

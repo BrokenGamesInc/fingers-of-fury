@@ -160,3 +160,8 @@ Feature: Playing the game on the console
     Given a fresh console
     When the game is run with the bot
     Then the catch asks a learned key
+
+  Scenario: A quit byte is drawn before the game stops
+    Given a fresh console
+    When the player taps x
+    Then the game draws the frame it stopped on

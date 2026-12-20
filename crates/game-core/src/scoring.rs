@@ -1,24 +1,7 @@
-use crate::board::Board;
-use crate::catch::Catch;
 use crate::lesson::{Lesson, STEP_TAPS};
 use crate::round::{played, round_for};
-use crate::score::Run;
 use crate::stage::Stage;
-use crate::{FIRST, Key, LessonId, steps_of};
-
-#[doc = "The lesson with no step named yet, which a fresh lesson fills in."]
-#[must_use]
-pub(crate) const fn blank() -> Lesson {
-    Lesson {
-        id: LessonId::HomeKeys,
-        step: FIRST,
-        stage: Stage::Teach,
-        taps: 0,
-        run: Run::new(),
-        board: Board::new(),
-        catch: Catch::new(),
-    }
-}
+use crate::{Board, Key, steps_of};
 
 #[doc = "Scores one learning tap: a right key walks the step on, a wrong one counts a miss."]
 pub(crate) fn teach(lesson: &mut Lesson, key: Key) {
