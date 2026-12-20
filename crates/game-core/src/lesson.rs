@@ -87,6 +87,13 @@ impl Lesson {
         self.id.next()
     }
 
+    #[doc = "The next lesson, when this one has passed and one follows it."]
+    #[must_use]
+    pub fn moved_on(&self) -> Option<Self> {
+        let id = self.next()?;
+        self.passed().then(|| fresh_for(id))
+    }
+
     #[doc = "The keys learned by the steps up to and including this one."]
     #[must_use]
     pub fn learned(&self) -> Vec<Key> {
@@ -109,6 +116,12 @@ impl Lesson {
             teach(self, key);
         }
     }
+}
+
+#[doc = "A fresh lesson of its own, for the lesson that follows a passed one."]
+#[must_use]
+const fn fresh_for(id: LessonId) -> Lesson {
+    Lesson { id, ..Lesson::new() }
 }
 
 #[doc = "Scores one learning tap: a right key walks the step on, a wrong one counts a miss."]

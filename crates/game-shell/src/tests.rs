@@ -127,6 +127,25 @@ fn a_help_byte_stops_the_loop() -> std::io::Result<()> {
 }
 
 #[test]
+fn a_passed_lesson_can_move_on_to_the_next_one() {
+    let lesson = played_through();
+    assert!(lesson.passed(), "the lesson was played to its end");
+    assert!(lesson.moved_on().is_some(), "a passed lesson has a next lesson");
+}
+
+#[doc = "A lesson tapped through to the end, or a fresh one when the taps ran out."]
+fn played_through() -> Lesson {
+    let mut lesson = Lesson::new();
+    let mut guard = 0;
+    while !lesson.done() && guard < 400 {
+        let key = lesson.asked();
+        lesson.tap(key);
+        guard += 1;
+    }
+    lesson
+}
+
+#[test]
 fn a_quit_byte_stops_the_loop_early() -> std::io::Result<()> {
     let mut lesson = Lesson::new();
     let mut input = Cursor::new(b"fjfxx");
