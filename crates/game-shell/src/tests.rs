@@ -1,11 +1,78 @@
-use super::add;
+use super::{Input, apply, drive, read_byte, turn};
+use game_core::{Key, Lesson, Stage};
+use std::io::Cursor;
 
 #[test]
-fn small_counts_add() {
-    assert_eq!(add(2, 3), Some(5), "2 + 3 is 5");
+fn a_lesson_key_reaches_the_lesson() {
+    let mut lesson = Lesson::new();
+    assert_eq!(apply(&mut lesson, b'f'), Input::Key, "f is the key F");
+    assert_eq!(lesson.stage, Stage::Validate, "teaching F moved the step on");
 }
 
 #[test]
-fn a_sum_past_u32_max_is_none() {
-    assert_eq!(add(u32::MAX, 1), None, "u32::MAX + 1 does not fit");
+fn a_byte_that_names_no_key_is_ignored() {
+    let mut lesson = Lesson::new();
+    let before = lesson;
+    assert_eq!(apply(&mut lesson, b'1'), Input::Ignored, "1 names no key");
+    assert_eq!(lesson, before, "an ignored byte leaves the lesson alone");
+}
+
+#[test]
+fn an_upper_case_byte_names_the_same_key() {
+    let mut lesson = Lesson::new();
+    assert_eq!(apply(&mut lesson, b'F'), Input::Key, "F is the key F");
+    assert_eq!(lesson.stage, Stage::Validate, "case does not change the key");
+}
+
+#[test]
+fn the_end_of_input_ends_the_loop() {
+    let mut lesson = Lesson::new();
+    assert_eq!(turn(&mut lesson, None), Input::End, "no byte means the console ended");
+}
+
+#[test]
+fn a_byte_arriving_reads_as_a_key() {
+    let mut lesson = Lesson::new();
+    assert_eq!(turn(&mut lesson, Some(b'j')), Input::Key, "j is the key J");
+}
+
+#[test]
+fn an_empty_console_reads_as_the_end() -> std::io::Result<()> {
+    let mut input = Cursor::new(Vec::new());
+    assert_eq!(read_byte(&mut input)?, None, "an empty console has ended");
+    Ok(())
+}
+
+#[test]
+fn one_byte_reads_as_that_byte() -> std::io::Result<()> {
+    let mut input = Cursor::new(vec![b'f']);
+    assert_eq!(read_byte(&mut input)?, Some(b'f'), "the byte arrives");
+    Ok(())
+}
+
+#[test]
+fn driving_stops_at_the_end_of_the_console() -> std::io::Result<()> {
+    let mut lesson = Lesson::new();
+    let mut input = Cursor::new(b"fjf");
+    let mut seen = 0;
+    drive(&mut lesson, &mut input, |_| {
+        seen += 1;
+        Ok(())
+    })?;
+    assert_eq!(seen, 4, "the opening frame plus one per byte");
+    Ok(())
+}
+
+#[test]
+fn driving_teaches_every_key_it_reads() -> std::io::Result<()> {
+    let mut lesson = Lesson::new();
+    let mut input = Cursor::new(b"fjdk");
+    let mut seen = Vec::new();
+    drive(&mut lesson, &mut input, |frame| {
+        seen.push(frame.asked());
+        Ok(())
+    })?;
+    assert_eq!(seen.first(), Some(&Key::F), "the first key asked is F");
+    assert_eq!(seen.len(), 5, "one frame per byte plus the opening frame");
+    Ok(())
 }

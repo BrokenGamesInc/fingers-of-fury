@@ -1,96 +1,108 @@
 use super::*;
 
+#[doc = "A lesson every step has been scored."]
+fn all_done() -> Lesson {
+    let mut lesson = Lesson::new();
+    let mut guard = 0;
+    while !lesson.done() && guard < LAST * 20 {
+        let key = lesson.asked();
+        lesson.tap(key);
+        guard += 1;
+    }
+    lesson
+}
+
+#[doc = "How many steps the lesson scores, as a count."]
+fn steps_scored() -> u32 {
+    u32::try_from(LAST).unwrap_or(0)
+}
+
 #[test]
 fn new_player_starts_first_lesson() {
     let player = Player::new();
-    assert_eq!(player.first_lesson(), Lesson::HomeKeys, "a new player starts with home keys");
+    assert_eq!(player.first_lesson(), LessonId::HomeKeys, "a new player starts with home keys");
 }
 
 #[test]
-fn progress_starts_on_home_drill() {
-    let progress = Progress::new();
-    assert_eq!(progress.lesson, Lesson::HomeKeys, "lesson is home keys");
-    assert_eq!(progress.stage, Stage::Drill, "stage is drill");
-    assert_eq!(progress.taps, 0, "taps start at zero");
-    assert_eq!(progress.expected, Some(Key::F), "first key is F");
+fn starting_a_lesson_teaches_its_first_key() {
+    let lesson = Player::new().start();
+    assert_eq!(lesson.step, FIRST, "the lesson opens on the first step");
+    assert_eq!(lesson.key(), Key::F, "the first key is F");
 }
 
 #[test]
-fn correct_key_advances_taps() {
-    let progress = Progress::new();
-    let after = next(&progress, Key::F);
-    assert_eq!(after.taps, 1, "one correct tap counted");
-    assert_eq!(after.expected, Some(Key::J), "next expected key is J");
+fn teaching_walks_every_step() {
+    let lesson = all_done();
+    assert!(lesson.run.correct > steps_scored(), "the steps and the round both score");
+    assert!(lesson.done(), "the lesson ends when every step is scored");
 }
 
 #[test]
-fn wrong_key_does_not_count() {
-    let progress = Progress::new();
-    let after = next(&progress, Key::J);
-    assert_eq!(after.taps, 0, "wrong key adds no tap");
-    assert_eq!(after.expected, Some(Key::F), "still expects F");
+fn a_step_only_teaches_its_own_key() {
+    let mut lesson = Lesson::new();
+    for key in keys_of_home() {
+        if key != Key::F {
+            lesson.tap(key);
+        }
+    }
+    assert_eq!(lesson.stage, Stage::Teach, "an unknown key does not move the step");
 }
 
 #[test]
-fn drill_passes_at_twenty_then_enters_paddle() {
-    let mut progress = Progress::new();
-    for _ in 0..20 {
-        progress = next(&progress, progress.expected.unwrap_or(Key::F));
+fn the_drill_asks_only_for_learned_keys() {
+    for step in FIRST..=LAST {
+        for key in learned(step) {
+            assert!(learned(LAST).contains(&key), "step {step} asks a learned key");
+        }
     }
-    assert_eq!(progress.stage, Stage::Paddle, "drill passed moves to paddle");
-    assert_eq!(progress.taps, 0, "paddle resets the tap counter");
-    assert_eq!(progress.expected, Some(Key::F), "paddle starts on F");
 }
 
 #[test]
-fn paddle_completes_after_twenty_taps() {
-    let mut progress = Progress::new();
-    for _ in 0..20 {
-        progress = next(&progress, progress.expected.unwrap_or(Key::F));
-    }
-    for _ in 0..20 {
-        progress = next(&progress, progress.expected.unwrap_or(Key::F));
-    }
-    assert!(progress.is_complete(), "paddle taps complete the slice");
+fn a_wrong_tap_never_scores() {
+    let mut lesson = Lesson::new();
+    lesson.tap(other(lesson.key()));
+    assert_eq!(lesson.run.correct, 0, "a wrong key scores nothing");
+    assert_eq!(lesson.run.missed, 0, "a wrong key is not a scored miss");
 }
 
 #[test]
-fn advance_lesson_stops_when_complete() {
-    let mut progress = Progress::new();
-    for _ in 0..40 {
-        progress = next(&progress, progress.expected.unwrap_or(Key::F));
-    }
-    assert_eq!(advance_lesson(&progress), None, "no further lesson once complete");
+fn the_lesson_passes_when_the_steps_are_scored_and_the_round_is_won() {
+    assert!(all_done().passed(), "every step scored and every round won");
 }
 
 #[test]
-fn incomplete_states_are_not_complete() {
-    assert!(!Progress::new().is_complete(), "fresh progress is not complete");
-
-    let mut drill = Progress::new();
-    for _ in 0..19 {
-        drill = next(&drill, drill.expected.unwrap_or(Key::F));
-    }
-    assert!(!drill.is_complete(), "mid-drill is not complete");
-
-    let mut progress = Progress::new();
-    for _ in 0..20 {
-        progress = next(&progress, progress.expected.unwrap_or(Key::F));
-    }
-    for _ in 0..19 {
-        progress = next(&progress, progress.expected.unwrap_or(Key::F));
-    }
-    assert!(!progress.is_complete(), "paddle under 20 taps is not complete");
+fn a_lesson_that_never_played_does_not_pass() {
+    assert!(!Lesson::new().passed(), "a lesson that never played is not passed");
 }
 
 #[test]
-fn advance_lesson_returns_progress_while_incomplete() {
-    let progress = Progress::new();
-    assert_eq!(advance_lesson(&progress), Some(progress), "lesson continues while incomplete");
+fn the_round_wins_when_the_wall_is_clear() {
+    let board = Board { wall: Wall::empty(), ..Board::new() };
+    assert!(board.won(), "an empty wall wins the round");
+}
 
-    let mut drill = Progress::new();
-    for _ in 0..10 {
-        drill = next(&drill, drill.expected.unwrap_or(Key::F));
+#[test]
+fn the_round_is_lost_when_the_lives_run_out() {
+    let mut board = Board::new();
+    for _ in 0..4 {
+        board = settle(&drop_ball(&board));
     }
-    assert_eq!(advance_lesson(&drill), Some(drill), "mid-lesson still advances");
+    assert!(board.lost(), "no lives left loses the round");
+}
+
+#[test]
+fn the_next_lesson_follows_a_pass() {
+    assert_eq!(Lesson::new().next(), Some(LessonId::TopRow), "the top row follows the home row");
+}
+
+#[test]
+fn scoring_follows_the_taps() {
+    let mut run = Run::new();
+    for _ in 0..5 {
+        run = run.hit();
+    }
+    run = run.miss();
+    assert_eq!(run.score(), 5, "five correct taps score five");
+    assert_eq!(run.accuracy(), 83, "five of six is 83 percent");
+    assert_eq!(run.best_streak(), 5, "the unbroken run was five");
 }

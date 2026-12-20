@@ -1,16 +1,14 @@
-Feature: First lesson teaches home keys
+Feature: The first lesson
 
-  Scenario: New player starts lesson one and learns the home keys
+  Scenario: A new player starts on the first step
     Given a new player with no progress
-    When they start the first lesson
-    Then they see F and J as home keys
+    When the player taps the key of the step
+    Then the step is validated
 
-  Scenario: Completing the home-row drill opens the paddle stage
+  Scenario: The first step teaches F with the left index
     Given a new player with no progress
-    When they complete the home-row drill
-    Then the paddle stage is unlocked
+    Then the step teaches F with the left index
 
-  Scenario: Completing the paddle mini-game finishes the slice
-    Given a player on the paddle stage
-    When they complete the paddle mini-game
-    Then the slice is complete
+  Scenario: The round of the first step stands one column
+    Given the first round is played
+    Then the round stands no unlearned column

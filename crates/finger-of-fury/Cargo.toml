@@ -11,6 +11,7 @@ workspace = true
 
 [dependencies]
 game-core = { path = "../game-core" }
+game-shell = { path = "../game-shell" }
 
 [[bin]]
 name = "finger-of-fury"

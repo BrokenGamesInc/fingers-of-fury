@@ -1,0 +1,61 @@
+mod frame;
+
+use std::io::Write;
+
+use game_core::{Finger, Key, LAST, letter_of, step_key};
+
+pub(crate) use frame::{Frame, draw};
+
+#[doc = "Writes one frame of the lesson."]
+pub(crate) fn report(out: &mut impl Write, view: &Frame) -> std::io::Result<()> {
+    if view.stage == "done" {
+        return report_done(out, view);
+    }
+    report_key(out, view)?;
+    report_run(out, view)
+}
+
+#[doc = "Writes the closing line: the lesson passed and the score it reached."]
+fn report_done(out: &mut impl Write, view: &Frame) -> std::io::Result<()> {
+    writeln!(out, "lesson passed, score {}", view.accuracy)
+}
+
+#[doc = "Writes the running line: the stage, the score, the streak and the taps left."]
+fn report_run(out: &mut impl Write, view: &Frame) -> std::io::Result<()> {
+    writeln!(
+        out,
+        "{} score {} streak {} left {}",
+        view.stage, view.accuracy, view.streak, view.left
+    )
+}
+
+#[doc = "Writes the line naming the key to tap and the finger that reaches it."]
+fn report_key(out: &mut impl Write, view: &Frame) -> std::io::Result<()> {
+    writeln!(
+        out,
+        "{} step {} tap {} ({})",
+        view.stage,
+        view.step,
+        letter_of(view.asked),
+        view.finger
+    )
+}
+
+#[doc = "The lines of the greeting: the title and every step of the lesson."]
+pub(crate) fn greet(out: &mut impl Write) -> std::io::Result<()> {
+    writeln!(out, "Finger of Fury")?;
+    for step in 1..=LAST {
+        greet_step(out, step)?;
+    }
+    Ok(())
+}
+
+#[doc = "One line of the greeting: a key and the finger that reaches it."]
+fn greet_step(out: &mut impl Write, step: usize) -> std::io::Result<()> {
+    writeln!(out, "{} with the {:?}", letter_of(step_key(step)), finger_of(step_key(step)))
+}
+
+#[doc = "The finger that reaches a key."]
+const fn finger_of(key: Key) -> Finger {
+    game_core::finger_of(key)
+}

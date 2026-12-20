@@ -1,5 +1,85 @@
-#![doc = "Pure game logic: player state, lesson progression and teaching sequences. No I/O, no side effects."]
+#![doc = "Pure game logic: player state, lesson progression, teaching sequences, scoring and the block breaker. No I/O, no side effects."]
 #![forbid(unsafe_code)]
+
+mod board;
+mod breaker;
+mod keys;
+mod lesson;
+mod letters;
+mod pairs;
+mod round;
+mod score;
+mod stage;
+mod step;
+mod teach;
+
+pub use crate::board::{
+    Ball, Board, clamp, closer, distance, drop_ball, next_column, settle, tap_key, tap_paddle,
+};
+pub use crate::breaker::{COLUMNS, Column, LIVES, MIDDLE, ROWS, Wall, left_of_home};
+pub use crate::keys::{HOME_KEYS, TOP_KEYS, finger_of, keys_of, keys_of_home, keys_of_top};
+pub use crate::lesson::{Lesson, STEP_TAPS};
+pub use crate::letters::{key_of_byte, letter_of};
+pub use crate::pairs::{other, other_home};
+pub use crate::round::{round_for, round_keys, round_play};
+pub use crate::score::Run;
+pub use crate::stage::Stage;
+pub use crate::step::{learned, step_key};
+pub use crate::teach::{
+    Step, drill_sequence, finger_for, home_key_set, home_steps, step_finger, taught_keys,
+};
+
+#[doc = "The first step: the resting position is already taken, so it teaches nothing."]
+pub const FIRST: usize = 1;
+
+#[doc = "The last step: the home row ends here."]
+pub const LAST: usize = 7;
+
+#[doc = "A finger of either hand."]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum Finger {
+    #[doc = "The left little finger."]
+    #[default]
+    LeftPinky,
+    #[doc = "The left ring finger."]
+    LeftRing,
+    #[doc = "The left middle finger."]
+    LeftMiddle,
+    #[doc = "The left index finger."]
+    LeftIndex,
+    #[doc = "The right index finger."]
+    RightIndex,
+    #[doc = "The right middle finger."]
+    RightMiddle,
+    #[doc = "The right ring finger."]
+    RightRing,
+    #[doc = "The right little finger."]
+    RightPinky,
+}
+
+#[doc = "Which lesson a player is on."]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum LessonId {
+    #[doc = "The home row lesson."]
+    #[default]
+    HomeKeys,
+    #[doc = "The top row lesson."]
+    TopRow,
+    #[doc = "The last lesson in this slice."]
+    Last,
+}
+
+impl LessonId {
+    #[doc = "The lesson that follows, or None past the last one."]
+    #[must_use]
+    pub const fn next(&self) -> Option<Self> {
+        match self {
+            Self::HomeKeys => Some(Self::TopRow),
+            Self::TopRow => Some(Self::Last),
+            Self::Last => None,
+        }
+    }
+}
 
 #[doc = "A player in the system."]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -14,118 +94,64 @@ impl Player {
 
     #[doc = "Returns the first lesson."]
     #[must_use]
-    pub const fn first_lesson(&self) -> Lesson {
-        Lesson::HomeKeys
+    pub const fn first_lesson(&self) -> LessonId {
+        LessonId::HomeKeys
     }
-}
 
-#[doc = "A lesson in the game."]
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-#[non_exhaustive]
-pub enum Lesson {
-    #[doc = "The home keys lesson."]
-    #[default]
-    HomeKeys,
+    #[doc = "Starts a new lesson."]
+    #[must_use]
+    pub const fn start(&self) -> Lesson {
+        Lesson::new()
+    }
 }
 
 #[doc = "A key on the keyboard."]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum Key {
+    #[doc = "The A key."]
+    A,
+    #[doc = "The D key."]
+    D,
+    #[doc = "The E key."]
+    E,
     #[doc = "The F key."]
     #[default]
     F,
+    #[doc = "The I key."]
+    I,
     #[doc = "The J key."]
     J,
+    #[doc = "The K key."]
+    K,
+    #[doc = "The L key."]
+    L,
+    #[doc = "The O key."]
+    O,
+    #[doc = "The P key."]
+    P,
+    #[doc = "The Q key."]
+    Q,
+    #[doc = "The R key."]
+    R,
+    #[doc = "The S key."]
+    S,
+    #[doc = "The T key."]
+    T,
+    #[doc = "The U key."]
+    U,
+    #[doc = "The W key."]
+    W,
+    #[doc = "The Y key."]
+    Y,
 }
 
-#[doc = "A stage in a lesson."]
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub enum Stage {
-    #[doc = "The drill stage."]
-    #[default]
-    Drill,
-    #[doc = "The paddle stage."]
-    Paddle,
-}
-
-#[doc = "Player progress through a lesson."]
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub struct Progress {
-    #[doc = "The current lesson."]
-    pub lesson: Lesson,
-    #[doc = "The current stage."]
-    pub stage: Stage,
-    #[doc = "Tap count."]
-    pub taps: u32,
-    #[doc = "Expected key."]
-    pub expected: Option<Key>,
-}
-
-impl Progress {
-    #[doc = "Creates new progress."]
-    #[must_use]
-    pub const fn new() -> Self {
-        Self { lesson: Lesson::HomeKeys, stage: Stage::Drill, taps: 0, expected: Some(Key::F) }
-    }
-
-    #[doc = "Returns true if the home drill is passed."]
-    #[must_use]
-    pub const fn is_home_drill_passed(&self) -> bool {
-        matches!(self.stage, Stage::Drill) && self.taps >= 20
-    }
-
-    #[doc = "Returns true if the lesson is complete."]
-    #[must_use]
-    pub const fn is_complete(&self) -> bool {
-        matches!(self.stage, Stage::Paddle) && self.taps >= 20
-    }
-}
-
-#[doc = "Returns true if the key is expected."]
-#[must_use]
-pub const fn key_is_expected(expected: Option<Key>, key: Key) -> bool {
-    matches!((expected, key), (Some(Key::F), Key::F) | (Some(Key::J), Key::J))
-}
-
-#[doc = "The other home key of the pair."]
-#[must_use]
-pub const fn other_key(key: Key) -> Key {
-    match key {
-        Key::F => Key::J,
-        Key::J => Key::F,
-    }
-}
-
-#[doc = "Applies one counted tap."]
-#[must_use]
-pub const fn tap(progress: &Progress, key: Key) -> Progress {
-    Progress { taps: progress.taps.saturating_add(1), expected: Some(other_key(key)), ..*progress }
-}
-
-#[doc = "Starts the paddle stage from a passed drill."]
-#[must_use]
-pub const fn enter_paddle(progress: &Progress) -> Progress {
-    Progress { stage: Stage::Paddle, taps: 0, expected: Some(Key::F), ..*progress }
-}
-
-#[doc = "Processes the next key tap."]
-#[must_use]
-pub const fn next(progress: &Progress, key: Key) -> Progress {
-    let tapped = tap(progress, key);
-    if !key_is_expected(progress.expected, key) {
-        return *progress;
-    }
-    if tapped.is_home_drill_passed() {
-        return enter_paddle(progress);
-    }
-    tapped
-}
-
-#[doc = "Advances to the next lesson if possible."]
-#[must_use]
-pub const fn advance_lesson(progress: &Progress) -> Option<Progress> {
-    if progress.is_complete() { None } else { Some(*progress) }
-}
-
+#[cfg(test)]
+mod breaker_tests;
+#[cfg(test)]
+mod lesson_tests;
+#[cfg(test)]
+mod score_tests;
+#[cfg(test)]
+mod teach_tests;
 #[cfg(test)]
 mod tests;
