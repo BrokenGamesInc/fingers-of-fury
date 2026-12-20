@@ -1,8 +1,8 @@
 use crate::board::{Ball, Board, distance, settle, tap_paddle};
 use crate::breaker::LIVES;
-use crate::keys::keys_of_home;
+use crate::keys::{keys_of_home, steer_left, steer_right};
 use crate::stage::Stage;
-use crate::{Key, LAST, Lesson, step_key};
+use crate::{Key, LAST, Lesson, row_step_key};
 
 #[doc = "The column a round starts at when the wall holds nothing."]
 pub(crate) const OPENING: i32 = 0;
@@ -133,21 +133,15 @@ const fn stepped_away(before: &Board, after: &Board) -> bool {
     distance(after) > distance(before) && after.paddle != after.ball.column
 }
 
-#[doc = "The key that steps the paddle right."]
-pub(crate) const RIGHT: Key = Key::J;
-
-#[doc = "The key that steps the paddle left."]
-pub(crate) const LEFT: Key = Key::F;
-
 #[doc = "The key the step asks for while its round runs: the one that steps the paddle onto the ball."]
 #[must_use]
 pub(crate) const fn toward(lesson: &Lesson) -> Key {
     let delta = lesson.board.ball.column - lesson.board.paddle;
     if delta > 0 {
-        RIGHT
+        steer_right(lesson.id)
     } else if delta < 0 {
-        LEFT
+        steer_left(lesson.id)
     } else {
-        step_key(lesson.step)
+        row_step_key(lesson.id, lesson.step)
     }
 }

@@ -29,7 +29,7 @@ pub use crate::command::{Command, command_of, is_command};
 pub use crate::fresh::on;
 pub use crate::keys::{
     BOTTOM_KEYS, HOME_KEYS, TOP_KEYS, finger_of, keys_of, keys_of_bottom, keys_of_home,
-    keys_of_top, row_has, steps_of,
+    keys_of_top, row_has, steer_left, steer_right, steps_of,
 };
 pub use crate::lesson::{Lesson, STEP_TAPS};
 pub use crate::letters::{key_of_byte, letter_of};
@@ -179,6 +179,8 @@ mod lesson_moves_tests;
 mod lesson_tests;
 #[cfg(test)]
 mod score_tests;
+#[cfg(test)]
+mod steer_tests;
 #[cfg(test)]
 mod teach_tests;
 #[cfg(test)]

@@ -1,9 +1,10 @@
 use crate::Key;
 
-#[doc = "True when the key sits left of the home row, so it steps the paddle left."]
+#[doc = "True when the key sits left of the middle of its row, so it steps the paddle left."]
 #[must_use]
 pub const fn left_of_home(key: Key) -> bool {
     matches!(key, Key::A | Key::S | Key::D | Key::F | Key::Q | Key::W | Key::E | Key::R | Key::T)
+        || matches!(key, Key::Z | Key::X | Key::C | Key::V | Key::B)
 }
 
 #[doc = "The number of columns the board is divided into."]

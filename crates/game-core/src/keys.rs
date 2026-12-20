@@ -38,6 +38,26 @@ pub const fn steps_of(id: LessonId) -> usize {
     }
 }
 
+#[doc = "The key that steps the paddle left on one row: the left index anchor of that row."]
+#[must_use]
+pub const fn steer_left(id: LessonId) -> Key {
+    match id {
+        LessonId::HomeKeys => Key::F,
+        LessonId::TopRow => Key::T,
+        LessonId::Last => Key::B,
+    }
+}
+
+#[doc = "The key that steps the paddle right on one row: the right index anchor of that row."]
+#[must_use]
+pub const fn steer_right(id: LessonId) -> Key {
+    match id {
+        LessonId::HomeKeys => Key::J,
+        LessonId::TopRow => Key::Y,
+        LessonId::Last => Key::N,
+    }
+}
+
 #[doc = "True when a key belongs to the row one lesson teaches."]
 #[must_use]
 pub fn row_has(id: LessonId, key: Key) -> bool {
