@@ -1,6 +1,7 @@
 /target
 /quality/
 save.txt
+crates/*/target
 **/*.rs.bk
 *.pdb
 **/mutants.out*/
