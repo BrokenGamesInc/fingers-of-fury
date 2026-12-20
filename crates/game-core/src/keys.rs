@@ -38,6 +38,22 @@ pub(crate) const fn padded_home() -> [Key; 10] {
     PADDED
 }
 
+#[doc = "The number of steps one lesson teaches, which is the number of keys on its row."]
+#[must_use]
+pub const fn steps_of(id: LessonId) -> usize {
+    match id {
+        LessonId::HomeKeys => keys_of_home().len(),
+        LessonId::TopRow => keys_of_top().len(),
+        LessonId::Last => keys_of_bottom().len(),
+    }
+}
+
+#[doc = "True when a key belongs to the row one lesson teaches."]
+#[must_use]
+pub fn row_has(id: LessonId, key: Key) -> bool {
+    keys_of(id).contains(&key)
+}
+
 #[doc = "The keys of a lesson."]
 #[must_use]
 pub const fn keys_of(id: LessonId) -> [Key; 10] {

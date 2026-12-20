@@ -248,7 +248,7 @@ fn a_top_row_lesson_asks_for_a_top_row_key() {
 fn the_greeting_of_a_top_row_lesson_names_its_own_keys() {
     let text = greeted(game_core::LessonId::TopRow);
     assert!(text.contains('q'), "the top row greeting names Q");
-    assert!(text.contains('u'), "the top row greeting names U, the last of its steps");
+    assert!(text.contains('p'), "the top row greeting names P, the last of its steps");
 }
 
 #[test]

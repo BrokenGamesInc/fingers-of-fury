@@ -123,6 +123,43 @@ fn the_last_lesson_can_be_walked_to_its_end() {
 }
 
 #[test]
+fn the_top_row_lesson_teaches_all_ten_of_its_keys() {
+    let lesson = following();
+    assert_eq!(lesson.steps(), 10, "the top row lesson has ten steps");
+}
+
+#[test]
+fn the_home_row_lesson_has_seven_steps() {
+    assert_eq!(Lesson::new().steps(), 7, "the home row lesson has seven steps");
+}
+
+#[test]
+fn the_last_lesson_has_seven_steps() {
+    assert_eq!(last_lesson().steps(), 7, "the bottom row lesson has seven steps");
+}
+
+#[test]
+fn every_key_of_the_top_row_is_taught_by_its_lesson() {
+    let lesson = following();
+    for key in TOP_KEYS {
+        assert!(lesson.learns(key), "the top row lesson teaches {key:?}");
+    }
+}
+
+#[test]
+fn the_top_row_lesson_closes_after_its_last_step() {
+    let mut lesson = following();
+    let mut guard = 0;
+    while !lesson.done() && guard < 400 {
+        let key = lesson.asked();
+        lesson.tap(key);
+        guard += 1;
+    }
+    assert!(lesson.done(), "the top row lesson runs to its end");
+    assert_eq!(lesson.step, 10, "the top row lesson ends on its tenth step");
+}
+
+#[test]
 fn no_lesson_follows_the_last_one() {
     assert_eq!(LessonId::Last.next(), None, "nothing follows the last lesson");
 }

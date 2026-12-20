@@ -2,9 +2,7 @@ use crate::board::Board;
 use crate::round::{round_for, strike, toward};
 use crate::score::Run;
 use crate::stage::Stage;
-use crate::{
-    FIRST, Finger, Key, LAST, LessonId, bottom_step_key, finger_of, learned, step_key, top_step_key,
-};
+use crate::{FIRST, Finger, Key, LessonId, finger_of, learned, row_has, row_step_key, steps_of};
 
 #[doc = "The correct taps one step's drill asks for."]
 pub const STEP_TAPS: usize = 5;
@@ -102,6 +100,18 @@ impl Lesson {
         learned(self.step)
     }
 
+    #[doc = "How many steps this lesson teaches."]
+    #[must_use]
+    pub const fn steps(&self) -> usize {
+        steps_of(self.id)
+    }
+
+    #[doc = "True when the lesson's row holds this key."]
+    #[must_use]
+    pub fn learns(&self, key: Key) -> bool {
+        row_has(self.id, key)
+    }
+
     #[doc = "The column the block still standing is over."]
     #[must_use]
     pub const fn ball_column(&self) -> i32 {
@@ -129,13 +139,7 @@ const fn fresh_for(id: LessonId) -> Lesson {
 #[doc = "The key one step of one lesson teaches, taken from the row that lesson works."]
 #[must_use]
 const fn row_key(id: LessonId, step: usize) -> Key {
-    if id.teaches_bottom_row() {
-        bottom_step_key(step)
-    } else if id.teaches_top_row() {
-        top_step_key(step)
-    } else {
-        step_key(step)
-    }
+    row_step_key(id, step)
 }
 
 #[doc = "Scores one learning tap: a right key walks the step on, a wrong one counts a miss."]
@@ -212,10 +216,21 @@ const fn next_stage(lesson: &mut Lesson) {
 
 #[doc = "Scores the closed step: the round already scored its taps, so this only opens the next step."]
 const fn score_step(lesson: &mut Lesson) {
-    if LAST <= lesson.step {
+    if last_step(lesson) <= lesson.step {
         lesson.stage = Stage::Done;
         return;
     }
+    step_on(lesson);
+}
+
+#[doc = "The last step the lesson teaches, taken from its own row."]
+#[must_use]
+const fn last_step(lesson: &Lesson) -> usize {
+    steps_of(lesson.id)
+}
+
+#[doc = "Opens the step that follows, with a clean drill and a fresh board."]
+const fn step_on(lesson: &mut Lesson) {
     lesson.step += 1;
     lesson.stage = Stage::Teach;
     lesson.taps = 0;

@@ -22,7 +22,8 @@ pub use crate::bot::{Bot, GUARD, bot_board, bot_key, bot_play};
 pub use crate::breaker::{COLUMNS, Column, LIVES, MIDDLE, ROWS, Wall, left_of_home};
 pub use crate::command::{Command, command_of, is_command};
 pub use crate::keys::{
-    BOTTOM_KEYS, HOME_KEYS, TOP_KEYS, finger_of, keys_of, keys_of_bottom, keys_of_home, keys_of_top,
+    BOTTOM_KEYS, HOME_KEYS, TOP_KEYS, finger_of, keys_of, keys_of_bottom, keys_of_home,
+    keys_of_top, row_has, steps_of,
 };
 pub use crate::lesson::{Lesson, STEP_TAPS};
 pub use crate::letters::{key_of_byte, letter_of};
@@ -30,7 +31,7 @@ pub use crate::pairs::{other, other_home};
 pub use crate::round::{round_for, round_keys, round_play};
 pub use crate::score::Run;
 pub use crate::stage::Stage;
-pub use crate::step::{bottom_step_key, learned, step_key, top_step_key};
+pub use crate::step::{bottom_step_key, learned, row_step_key, step_key, top_step_key};
 pub use crate::teach::{
     Step, drill_sequence, finger_for, home_key_set, home_steps, step_finger, taught_keys,
 };

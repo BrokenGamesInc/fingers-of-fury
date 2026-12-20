@@ -48,6 +48,18 @@ const fn top_key_late(step: usize) -> Key {
     }
 }
 
+#[doc = "The key one step of a lesson teaches, in the order a player meets them."]
+#[must_use]
+pub const fn row_step_key(id: crate::LessonId, step: usize) -> Key {
+    if id.teaches_bottom_row() {
+        bottom_step_key(step)
+    } else if id.teaches_top_row() {
+        top_step_key(step)
+    } else {
+        step_key(step)
+    }
+}
+
 #[doc = "The key one step of the bottom row lesson teaches, in the order a player meets them."]
 #[must_use]
 pub const fn bottom_step_key(step: usize) -> Key {
