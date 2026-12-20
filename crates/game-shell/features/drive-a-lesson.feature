@@ -29,3 +29,23 @@ Feature: Driving a lesson from the console
     Given a fresh lesson
     When the console sends f and ends
     Then the frame asks for f
+
+  Scenario: A quit byte ends the loop
+    Given a fresh lesson
+    When the player taps x
+    Then the loop stops
+
+  Scenario: An upper case quit byte ends the loop
+    Given a fresh lesson
+    When the player taps X
+    Then the loop stops
+
+  Scenario: A help byte asks for help
+    Given a fresh lesson
+    When the player taps ?
+    Then the loop asks for help
+
+  Scenario: A restart byte starts the lesson again
+    Given a lesson that has moved on
+    When the player taps r
+    Then the lesson is back at the start

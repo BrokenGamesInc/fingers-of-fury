@@ -18,10 +18,20 @@ const fn a_fresh_lesson(world: &mut Console) {
     world.asked = None;
 }
 
+#[given("a lesson that has moved on")]
+fn a_lesson_that_moved(world: &mut Console) {
+    world.lesson = Lesson::new();
+    for _ in 0..3 {
+        apply(&mut world.lesson, b'f');
+    }
+    world.outcome = None;
+    world.asked = None;
+}
+
 #[when(expr = "the player taps {word}")]
 fn the_player_taps(world: &mut Console, byte: String) {
     let first = byte.into_bytes().first().copied().unwrap_or(b' ');
-    world.outcome = Some(apply(&mut world.lesson, first));
+    world.outcome = Some(turn(&mut world.lesson, Some(first)));
 }
 
 #[when("the console ends")]
@@ -45,7 +55,7 @@ fn the_console_sends_one(world: &mut Console) {
 fn draw_over(bytes: &[u8]) -> Input {
     let mut lesson = Lesson::new();
     let mut input = std::io::Cursor::new(bytes);
-    let result = drive(&mut lesson, &mut input, |_| Ok(()));
+    let result = drive(&mut lesson, &mut input, |_, _| Ok(()));
     if result.is_ok() { Input::End } else { Input::Ignored }
 }
 
@@ -54,7 +64,7 @@ fn draw_until(bytes: &[u8]) -> Option<Key> {
     let mut lesson = Lesson::new();
     let mut input = std::io::Cursor::new(bytes);
     let mut seen = None;
-    if drive(&mut lesson, &mut input, |frame| {
+    if drive(&mut lesson, &mut input, |_, frame| {
         seen = Some(frame.asked());
         Ok(())
     })
@@ -90,6 +100,18 @@ fn five_frames(world: &mut Console) {
 #[then("the frame asks for f")]
 fn the_frame_asks_for_f(world: &mut Console) {
     assert_eq!(world.asked, Some(Key::F), "the step keeps asking for F until it is checked");
+}
+
+#[then("the loop asks for help")]
+fn the_loop_asks_for_help(world: &mut Console) {
+    assert_eq!(world.outcome, Some(Input::Help), "the byte asked for help");
+}
+
+#[then("the lesson is back at the start")]
+fn the_lesson_is_back(world: &mut Console) {
+    let mut input = std::io::Cursor::new(b"r");
+    assert!(drive(&mut world.lesson, &mut input, |_, _| Ok(())).is_ok(), "driving ran to the end");
+    assert_eq!(world.lesson, Lesson::new(), "the lesson went back to the first step");
 }
 
 fn main() {

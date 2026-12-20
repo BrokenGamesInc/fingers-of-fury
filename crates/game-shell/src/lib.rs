@@ -3,7 +3,7 @@
 
 use std::io::Read;
 
-use game_core::{Lesson, key_of_byte};
+use game_core::{Command, Lesson, command_of, key_of_byte};
 
 #[doc = "What the console did with one byte."]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -12,6 +12,10 @@ pub enum Input {
     Key,
     #[doc = "The byte was not a lesson key, so nothing moved."]
     Ignored,
+    #[doc = "The byte asked to start the lesson again."]
+    Restart,
+    #[doc = "The byte asked what the keys do."]
+    Help,
     #[doc = "The console ended, so the loop stops."]
     End,
 }
@@ -28,6 +32,14 @@ pub fn read_byte(input: &mut impl Read) -> std::io::Result<Option<u8>> {
     }
 }
 
+#[doc = "The lines that tell the player which keys do what."]
+pub const HELP: [&str; 4] = [
+    "f j d k s l a teach the home row",
+    "r starts the lesson again",
+    "? shows these lines",
+    "x quits",
+];
+
 #[doc = "Applies one console byte to the lesson, ignoring bytes that are not lesson keys."]
 pub fn apply(lesson: &mut Lesson, byte: u8) -> Input {
     key_of_byte(byte).map_or(Input::Ignored, |key| {
@@ -36,9 +48,15 @@ pub fn apply(lesson: &mut Lesson, byte: u8) -> Input {
     })
 }
 
-#[doc = "Turns one console byte into the lesson action it stands for."]
+#[doc = "Turns one console byte into the action it stands for: a command, a key, or the end."]
 pub fn turn(lesson: &mut Lesson, byte: Option<u8>) -> Input {
-    byte.map_or(Input::End, |first| apply(lesson, first))
+    let Some(byte) = byte else { return Input::End };
+    match command_of(byte) {
+        Some(Command::Quit) => Input::End,
+        Some(Command::Restart) => Input::Restart,
+        Some(Command::Help) => Input::Help,
+        Some(Command::None) | None => apply(lesson, byte),
+    }
 }
 
 #[doc = "Runs the loop over a console until the console ends, and returns the lesson it reached."]
@@ -48,15 +66,64 @@ pub fn turn(lesson: &mut Lesson, byte: Option<u8>) -> Input {
 pub fn drive(
     lesson: &mut Lesson,
     input: &mut impl Read,
-    mut draw: impl FnMut(&Lesson) -> std::io::Result<()>,
+    mut draw: impl FnMut(Input, &Lesson) -> std::io::Result<()>,
 ) -> std::io::Result<()> {
-    draw(lesson)?;
+    opened(&mut draw, lesson)?;
+    running(lesson, input, &mut draw)
+}
+
+#[doc = "Reads bytes until the console ends, drawing each frame the byte asks for."]
+#[doc = ""]
+#[doc = "# Errors"]
+#[doc = "Returns the console error when a read or a draw fails."]
+fn running(
+    lesson: &mut Lesson,
+    input: &mut impl Read,
+    draw: &mut impl FnMut(Input, &Lesson) -> std::io::Result<()>,
+) -> std::io::Result<()> {
     loop {
         match turn(lesson, read_byte(input)?) {
-            Input::Key | Input::Ignored => draw(lesson)?,
+            Input::Key | Input::Ignored => draw(Input::Key, lesson)?,
+            Input::Restart => restarted(lesson, draw)?,
+            Input::Help => return drawn(draw, Input::Help, lesson),
             Input::End => return Ok(()),
         }
     }
+}
+
+#[doc = "Draws the frame the loop starts on."]
+#[doc = ""]
+#[doc = "# Errors"]
+#[doc = "Returns the error the draw failed with."]
+fn opened(
+    draw: &mut impl FnMut(Input, &Lesson) -> std::io::Result<()>,
+    lesson: &Lesson,
+) -> std::io::Result<()> {
+    draw(Input::Key, lesson)
+}
+
+#[doc = "Puts the lesson back to the start and draws it again."]
+#[doc = ""]
+#[doc = "# Errors"]
+#[doc = "Returns the error the draw failed with."]
+fn restarted(
+    lesson: &mut Lesson,
+    draw: &mut impl FnMut(Input, &Lesson) -> std::io::Result<()>,
+) -> std::io::Result<()> {
+    *lesson = Lesson::new();
+    draw(Input::Restart, lesson)
+}
+
+#[doc = "Draws one last frame and stops the loop."]
+#[doc = ""]
+#[doc = "# Errors"]
+#[doc = "Returns the error the draw failed with."]
+fn drawn(
+    mut draw: impl FnMut(Input, &Lesson) -> std::io::Result<()>,
+    asked: Input,
+    lesson: &Lesson,
+) -> std::io::Result<()> {
+    draw(asked, lesson)
 }
 
 #[cfg(test)]

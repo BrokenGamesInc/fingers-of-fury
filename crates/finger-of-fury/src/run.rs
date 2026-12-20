@@ -1,7 +1,7 @@
 use game_core::{Bot, GUARD, Lesson, bot_key, bot_play};
 use std::io::{Read, Write};
 
-use crate::game::{Frame, draw, greet, report};
+use crate::game::{Frame, draw, greet, help, report};
 
 #[doc = "How the game is driven: by a player on the console, or by the built in bot."]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -29,11 +29,19 @@ impl Player {
     #[doc = "Drives one lesson over the console, drawing each frame it reaches."]
     pub(crate) fn drive(self, turn: &mut Turn<impl Read, impl Write>) -> std::io::Result<()> {
         match self {
-            Self::Hands => game_shell::drive(&mut turn.lesson, &mut turn.input, |next| {
-                report(&mut turn.out, &drawn(next))
+            Self::Hands => game_shell::drive(&mut turn.lesson, &mut turn.input, |asked, next| {
+                shown(asked, next, &mut turn.out)
             }),
             Self::Machine => played(&mut turn.lesson, &mut turn.out),
         }
+    }
+}
+
+#[doc = "Draws the help lines when the player asked for them, and the frame otherwise."]
+fn shown(asked: game_shell::Input, next: &Lesson, out: &mut impl Write) -> std::io::Result<()> {
+    match asked {
+        game_shell::Input::Help => help(out),
+        _ => report(out, &drawn(next)),
     }
 }
 

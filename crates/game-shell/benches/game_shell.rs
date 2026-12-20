@@ -18,7 +18,7 @@ fn drive_four_bytes(c: &mut Criterion) {
         b.iter(|| {
             let mut lesson = Lesson::new();
             let mut input = std::io::Cursor::new(b"fjdk");
-            drive(&mut lesson, &mut input, |_| Ok(())).ok();
+            drive(&mut lesson, &mut input, |_, _| Ok(())).ok();
         });
     });
 }

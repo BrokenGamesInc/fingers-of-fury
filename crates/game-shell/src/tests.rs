@@ -55,7 +55,7 @@ fn driving_stops_at_the_end_of_the_console() -> std::io::Result<()> {
     let mut lesson = Lesson::new();
     let mut input = Cursor::new(b"fjf");
     let mut seen = 0;
-    drive(&mut lesson, &mut input, |_| {
+    drive(&mut lesson, &mut input, |_, _| {
         seen += 1;
         Ok(())
     })?;
@@ -68,11 +68,73 @@ fn driving_teaches_every_key_it_reads() -> std::io::Result<()> {
     let mut lesson = Lesson::new();
     let mut input = Cursor::new(b"fjdk");
     let mut seen = Vec::new();
-    drive(&mut lesson, &mut input, |frame| {
+    drive(&mut lesson, &mut input, |_, frame| {
         seen.push(frame.asked());
         Ok(())
     })?;
     assert_eq!(seen.first(), Some(&Key::F), "the first key asked is F");
     assert_eq!(seen.len(), 5, "one frame per byte plus the opening frame");
+    Ok(())
+}
+
+#[test]
+fn a_quit_byte_ends_the_loop() {
+    let mut lesson = Lesson::new();
+    assert_eq!(turn(&mut lesson, Some(b'x')), Input::End, "x asks to quit");
+}
+
+#[test]
+fn a_quit_byte_is_case_insensitive() {
+    let mut lesson = Lesson::new();
+    assert_eq!(turn(&mut lesson, Some(b'X')), Input::End, "X asks to quit too");
+}
+
+#[test]
+fn a_restart_byte_starts_the_lesson_again() {
+    let mut lesson = Lesson::new();
+    assert_eq!(turn(&mut lesson, Some(b'r')), Input::Restart, "r asks to restart");
+}
+
+#[test]
+fn a_help_byte_asks_what_the_keys_do() {
+    let mut lesson = Lesson::new();
+    assert_eq!(turn(&mut lesson, Some(b'?')), Input::Help, "? asks for help");
+}
+
+#[test]
+fn a_restart_starts_a_fresh_lesson() -> std::io::Result<()> {
+    let mut lesson = Lesson::new();
+    let mut input = Cursor::new(b"fff");
+    drive(&mut lesson, &mut input, |_, _| Ok(()))?;
+    assert_ne!(lesson, Lesson::new(), "the lesson moved on before the restart");
+    let mut after = Cursor::new(b"r");
+    drive(&mut lesson, &mut after, |_, _| Ok(()))?;
+    assert_eq!(lesson, Lesson::new(), "the restart put the lesson back to the start");
+    Ok(())
+}
+
+#[test]
+fn a_help_byte_stops_the_loop() -> std::io::Result<()> {
+    let mut lesson = Lesson::new();
+    let mut input = Cursor::new(b"f?");
+    let mut seen = 0;
+    drive(&mut lesson, &mut input, |_, _| {
+        seen += 1;
+        Ok(())
+    })?;
+    assert_eq!(seen, 3, "the opening frame, the frame after the tap, and the help lines");
+    Ok(())
+}
+
+#[test]
+fn a_quit_byte_stops_the_loop_early() -> std::io::Result<()> {
+    let mut lesson = Lesson::new();
+    let mut input = Cursor::new(b"fjfxx");
+    let mut seen = 0;
+    drive(&mut lesson, &mut input, |_, _| {
+        seen += 1;
+        Ok(())
+    })?;
+    assert_eq!(seen, 4, "the opening frame, one per byte read, and nothing for the quit");
     Ok(())
 }

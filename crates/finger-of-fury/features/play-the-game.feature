@@ -89,3 +89,19 @@ Feature: Playing the game on the console
     Given a fresh console
     When the game is run with the bot
     Then the bot finishes inside the guard
+
+  Scenario: The game tells the player which keys do what
+    Given a fresh console
+    When the player taps ?
+    Then the game lists its keys
+
+  Scenario: A quit byte stops the game
+    Given a fresh console
+    When the player taps x
+    Then the game stops
+
+  Scenario: A restart byte starts the lesson again
+    Given a fresh console
+    When the player taps ff
+    And the player taps r
+    Then the game teaches the first key again

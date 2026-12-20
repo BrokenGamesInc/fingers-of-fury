@@ -6,6 +6,14 @@ use game_core::{Finger, Key, LAST, letter_of, step_key};
 
 pub(crate) use frame::{Frame, draw};
 
+#[doc = "Writes the lines that tell the player which keys do what."]
+pub(crate) fn help(out: &mut impl Write) -> std::io::Result<()> {
+    for line in game_shell::HELP {
+        writeln!(out, "{line}")?;
+    }
+    Ok(())
+}
+
 #[doc = "Writes one frame of the lesson."]
 pub(crate) fn report(out: &mut impl Write, view: &Frame) -> std::io::Result<()> {
     if view.stage == "done" {

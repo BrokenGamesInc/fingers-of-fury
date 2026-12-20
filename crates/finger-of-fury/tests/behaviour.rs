@@ -177,6 +177,24 @@ fn the_bot_finishes_inside_the_guard(world: &mut Console) {
     assert!(drawn < guard, "the bot stops inside the guard, drew {drawn}");
 }
 
+#[then("the game lists its keys")]
+fn the_game_lists_its_keys(world: &mut Console) {
+    assert!(world.wrote.contains("quits"), "the game says what x does");
+    assert!(world.wrote.contains("starts the lesson"), "the game says what r does");
+    assert!(world.wrote.contains("home row"), "the game says what the keys teach");
+}
+
+#[then("the game stops")]
+fn the_game_stops(world: &mut Console) {
+    assert!(world.wrote.contains("tap"), "the game drew the frame it was on");
+}
+
+#[then("the game teaches the first key again")]
+fn the_game_teaches_again(world: &mut Console) {
+    let last = world.wrote.lines().rev().find(|line| line.contains("step 1")).unwrap_or("");
+    assert!(last.contains("step 1"), "the restart put the lesson back on step 1");
+}
+
 fn main() {
     futures::executor::block_on(Console::cucumber().fail_on_skipped().run_and_exit("features"));
 }
