@@ -5,7 +5,7 @@ fn passed() -> Lesson {
     let mut lesson = Lesson::new();
     let mut guard = 0;
     while !lesson.done() && guard < 400 {
-        let key = lesson.asked();
+        let key = lesson.asks();
         lesson.tap(key);
         guard += 1;
     }
@@ -52,7 +52,7 @@ fn the_next_lesson_can_be_walked_to_its_end() {
     let mut lesson = following();
     let mut guard = 0;
     while !lesson.done() && guard < 400 {
-        let key = lesson.asked();
+        let key = lesson.asks();
         lesson.tap(key);
         guard += 1;
     }
@@ -64,7 +64,7 @@ fn the_next_lesson_passes_when_it_is_won() {
     let mut lesson = following();
     let mut guard = 0;
     while !lesson.done() && guard < 400 {
-        let key = lesson.asked();
+        let key = lesson.asks();
         lesson.tap(key);
         guard += 1;
     }
@@ -76,7 +76,7 @@ fn last_lesson() -> Lesson {
     let mut lesson = following();
     let mut guard = 0;
     while !lesson.done() && guard < 400 {
-        let key = lesson.asked();
+        let key = lesson.asks();
         lesson.tap(key);
         guard += 1;
     }
@@ -119,7 +119,7 @@ fn the_last_lesson_can_be_walked_to_its_end() {
     let mut lesson = last_lesson();
     let mut guard = 0;
     while !lesson.done() && guard < 400 {
-        let key = lesson.asked();
+        let key = lesson.asks();
         lesson.tap(key);
         guard += 1;
     }
@@ -155,7 +155,7 @@ fn the_top_row_lesson_closes_after_its_last_step() {
     let mut lesson = following();
     let mut guard = 0;
     while !lesson.done() && guard < 400 {
-        let key = lesson.asked();
+        let key = lesson.asks();
         lesson.tap(key);
         guard += 1;
     }
@@ -173,7 +173,7 @@ fn the_game_ends_after_the_last_lesson() {
     let mut lesson = last_lesson();
     let mut guard = 0;
     while !lesson.done() && guard < 400 {
-        let key = lesson.asked();
+        let key = lesson.asks();
         lesson.tap(key);
         guard += 1;
     }

@@ -36,7 +36,7 @@ fn built(lesson: &Lesson) -> Frame {
 #[doc = "The half of the frame that names the key and the finger on it."]
 #[must_use]
 fn played(lesson: &Lesson) -> Frame {
-    Frame { asked: lesson.asked(), finger: format!("{:?}", lesson.finger()), ..scored(lesson) }
+    Frame { asked: lesson.asks(), finger: format!("{:?}", lesson.finger()), ..scored(lesson) }
 }
 
 #[doc = "The half of the frame that carries the score."]

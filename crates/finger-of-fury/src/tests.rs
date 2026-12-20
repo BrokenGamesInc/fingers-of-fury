@@ -24,7 +24,7 @@ fn tapped(count: u32) -> Lesson {
 #[doc = "Taps the byte the lesson asks for, `count` times."]
 fn tapped_by_asking(lesson: &mut Lesson, count: usize) {
     for _ in 0..count {
-        let byte = u8::try_from(letter_of(lesson.asked())).unwrap_or(b'f');
+        let byte = u8::try_from(letter_of(lesson.asks())).unwrap_or(b'f');
         tap(lesson, byte);
     }
 }

@@ -90,15 +90,9 @@ const BOTTOM_WORDS: [Word; 4] = [
     word(LessonId::Last, [Key::M, Key::N, Key::Z, Key::X]),
 ];
 
-#[doc = "The words the catch knows, each drawn from the keys of one row."]
-#[must_use]
-pub const fn words() -> [Word; 4] {
-    HOME_WORDS
-}
-
 #[doc = "The words one lesson's catch runs through, drawn from the keys of its own row."]
 #[must_use]
-pub(crate) const fn words_of(id: LessonId) -> [Word; 4] {
+pub const fn words_of(id: LessonId) -> [Word; 4] {
     match id {
         LessonId::TopRow => TOP_WORDS,
         LessonId::Last => BOTTOM_WORDS,

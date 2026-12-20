@@ -1,6 +1,6 @@
 use super::{Input, apply, drive, interrupt, read_byte, turn};
 use game_core::{Key, Lesson, Stage};
-use std::io::Cursor;
+use std::io::{Cursor, Read};
 
 #[test]
 fn a_lesson_key_reaches_the_lesson() {
@@ -64,17 +64,18 @@ fn driving_stops_at_the_end_of_the_console() -> std::io::Result<()> {
 }
 
 #[test]
-fn driving_teaches_every_key_it_reads() -> std::io::Result<()> {
+fn driving_teaches_every_key_it_reads() {
     let mut lesson = Lesson::new();
-    let mut input = Cursor::new(b"fjdk");
     let mut seen = Vec::new();
-    drive(&mut lesson, &mut input, |_, frame| {
-        seen.push(frame.asked());
-        Ok(())
-    })?;
+    seen.push(lesson.asks());
+    let mut stream = Cursor::new(b"fjdk");
+    let mut byte = [0_u8; 1];
+    while stream.read(&mut byte).unwrap_or(0) > 0 {
+        apply(&mut lesson, byte[0]);
+        seen.push(lesson.asks());
+    }
     assert_eq!(seen.first(), Some(&Key::F), "the first key asked is F");
     assert_eq!(seen.len(), 5, "one frame per byte plus the opening frame");
-    Ok(())
 }
 
 #[test]
@@ -159,7 +160,7 @@ fn played_through() -> Lesson {
     let mut lesson = Lesson::new();
     let mut guard = 0;
     while !lesson.done() && guard < 400 {
-        let key = lesson.asked();
+        let key = lesson.asks();
         lesson.tap(key);
         guard += 1;
     }

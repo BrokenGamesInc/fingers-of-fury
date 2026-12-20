@@ -1,4 +1,4 @@
-use crate::board::{Ball, Board, distance, settle, tap_paddle};
+use crate::board::{Ball, Board, settle, tap_paddle};
 use crate::breaker::LIVES;
 use crate::keys::{keys_of_home, steer_left, steer_right};
 use crate::stage::Stage;
@@ -105,22 +105,7 @@ pub const fn round_keys() -> [Key; 9] {
 pub(crate) const fn strike(board: &Board, key: Key) -> (Board, bool) {
     let moved = tap_paddle(board, key);
     let hit = moved.paddle == moved.ball.column;
-    let away = stepped_away(board, &moved);
-    (settle(&recall(&moved, hit || !away)), hit)
-}
-
-#[doc = "Brings the ball back to the opening column when the paddle stepped away from it, so every round stays winnable."]
-const fn recall(board: &Board, hit: bool) -> Board {
-    if hit || board.ball.fallen || board.ball.column == OPENING {
-        *board
-    } else {
-        Board { ball: Ball { column: OPENING, fallen: false }, ..*board }
-    }
-}
-
-#[doc = "True when a tap left the paddle short of the ball rather than on it."]
-const fn stepped_away(before: &Board, after: &Board) -> bool {
-    distance(after) > distance(before) && after.paddle != after.ball.column
+    (settle(&moved), hit)
 }
 
 #[doc = "The key the step asks for while its round runs: the one that steps the paddle onto the ball."]

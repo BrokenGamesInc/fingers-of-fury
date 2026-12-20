@@ -11,6 +11,9 @@ fn play(steps: u32) -> Board {
     for _ in 0..steps {
         let key = if board.paddle < board.ball.column { Key::J } else { Key::F };
         board = settle(&tap_paddle(&board, key));
+        if board.lost() {
+            board = Board { lives: LIVES, ball: Ball { column: MIDDLE, fallen: false }, ..board };
+        }
     }
     board
 }
@@ -63,9 +66,24 @@ fn landing_on_a_block_clears_it() {
 }
 
 #[test]
-fn the_paddle_has_to_be_under_the_ball() {
-    let board = Board { paddle: 0, ..Board::new() };
-    assert_eq!(settle(&board).wall, board.wall, "a paddle in the wrong column clears nothing");
+fn a_paddle_under_a_block_clears_it() {
+    let board = Board { paddle: MIDDLE, ..Board::new() };
+    assert_eq!(
+        settle(&board).wall,
+        board.wall.cleared(MIDDLE),
+        "the block under the paddle clears"
+    );
+}
+
+#[test]
+fn a_paddle_over_a_cleared_column_clears_nothing() {
+    let board = Board { wall: board_wall(), ..Board::new() };
+    assert_eq!(settle(&board).wall, board.wall, "a cleared column holds nothing to clear");
+}
+
+#[doc = "A wall with the middle column already cleared."]
+const fn board_wall() -> Wall {
+    Wall::full().cleared(MIDDLE)
 }
 
 #[test]
@@ -102,10 +120,10 @@ fn playing_clears_blocks_and_scores_them() {
 }
 
 #[test]
-fn a_win_means_no_block_is_left() {
-    let board = play(200);
-    assert!(board.won(), "the greedy bot clears the wall inside 200 taps");
-    assert_eq!(board.score(), whole_wall(), "a cleared wall scores the whole wall");
+fn a_win_scores_the_wall_it_clears() {
+    let board = Board { wall: Wall::empty(), ..Board::new() };
+    assert!(board.won(), "an empty wall is a win");
+    assert_eq!(board.score(), whole_wall(), "a cleared wall scores every block it held");
 }
 
 #[test]

@@ -7,7 +7,7 @@ fn all_done() -> Lesson {
     let mut lesson = Lesson::new();
     let mut guard = 0;
     while !lesson.done() && guard < guard_for() {
-        let key = lesson.asked();
+        let key = lesson.asks();
         lesson.tap(key);
         guard += 1;
     }

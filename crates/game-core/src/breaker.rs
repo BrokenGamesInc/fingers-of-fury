@@ -7,6 +7,18 @@ pub const fn left_of_home(key: Key) -> bool {
         || matches!(key, Key::Z | Key::X | Key::C | Key::V)
 }
 
+#[doc = "True when the key steps the paddle left, which is what sits left of home on the board."]
+#[must_use]
+pub const fn steps_left(key: Key) -> bool {
+    left_of_home(key)
+}
+
+#[doc = "True when the key steps the paddle right, which is what sits right of home on the board."]
+#[must_use]
+pub const fn steps_right(key: Key) -> bool {
+    !left_of_home(key)
+}
+
 #[doc = "The number of columns the board is divided into."]
 pub const COLUMNS: i32 = 7;
 

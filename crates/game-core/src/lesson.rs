@@ -56,7 +56,7 @@ impl Lesson {
 
     #[doc = "The key to tap now. While the catch runs it is the letter the catch waits for, while the round runs it is the key that steps the paddle onto the ball, otherwise the step's own key."]
     #[must_use]
-    pub fn asked(&self) -> Key {
+    pub fn asks(&self) -> Key {
         if self.catch_open() {
             self.catch.asks()
         } else if self.stage.playing() {

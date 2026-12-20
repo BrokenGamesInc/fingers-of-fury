@@ -17,7 +17,7 @@ fn caught_up() -> Lesson {
     let mut lesson = Lesson::new();
     let mut guard = 0;
     while !lesson.catch_open() && guard < to_catch() {
-        let key = lesson.asked();
+        let key = lesson.asks();
         lesson.tap(key);
         guard += 1;
     }
@@ -40,8 +40,12 @@ fn a_step_before_the_last_one_does_not_open_its_catch() {
 #[test]
 fn the_catch_asks_a_letter_the_lesson_teaches() {
     let lesson = caught_up();
-    let want = words()[0].asks_at(0).unwrap_or(Key::F);
-    assert!(lesson.learns(want), "the catch asks a key the lesson teaches");
+    for word in words_of(LessonId::HomeKeys) {
+        for tap in 0..CATCH {
+            let want = word.asks_at(tap).unwrap_or(Key::F);
+            assert!(lesson.learns(want), "the catch asks {want:?}, which the lesson teaches");
+        }
+    }
 }
 
 #[test]

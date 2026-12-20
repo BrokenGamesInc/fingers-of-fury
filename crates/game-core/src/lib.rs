@@ -22,14 +22,16 @@ mod words;
 pub use crate::board::{
     Ball, Board, clamp, closer, distance, drop_ball, next_column, settle, tap_key, tap_paddle,
 };
-pub use crate::bot::{Bot, GUARD, bot_board, bot_key, bot_play};
-pub use crate::breaker::{COLUMNS, Column, LIVES, MIDDLE, ROWS, Wall, left_of_home};
+pub use crate::bot::{Bot, GUARD, bot_board, bot_key, bot_play, play};
+pub use crate::breaker::{
+    COLUMNS, Column, LIVES, MIDDLE, ROWS, Wall, left_of_home, steps_left, steps_right,
+};
 pub use crate::catch::{Catch, rows};
 pub use crate::command::{Command, command_of, is_command};
 pub use crate::fresh::on;
 pub use crate::keys::{
     BOTTOM_KEYS, HOME_KEYS, TOP_KEYS, finger_of, keys_of, keys_of_bottom, keys_of_home,
-    keys_of_top, row_has, steer_left, steer_right, steps_of,
+    keys_of_top, row_has, row_keys, steer_left, steer_right, steps_of,
 };
 pub use crate::lesson::{Lesson, STEP_TAPS};
 pub use crate::letters::{key_of_byte, letter_of};
@@ -41,7 +43,7 @@ pub use crate::step::{bottom_step_key, learned, row_step_key, step_key, top_step
 pub use crate::teach::{
     Step, drill_sequence, finger_for, home_key_set, home_steps, step_finger, taught_keys,
 };
-pub use crate::words::{CATCH, Word, words};
+pub use crate::words::{CATCH, Word, words_of};
 
 #[doc = "The first step: the resting position is already taken, so it teaches nothing."]
 pub const FIRST: usize = 1;

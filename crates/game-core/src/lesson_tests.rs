@@ -5,7 +5,7 @@ fn all_done() -> Lesson {
     let mut lesson = Lesson::new();
     let mut guard = 0;
     while !lesson.done() && guard < guard_for() {
-        let key = lesson.asked();
+        let key = lesson.asks();
         lesson.tap(key);
         guard += 1;
     }
@@ -68,7 +68,7 @@ fn a_step_walks_teach_validate_check_verify() {
 #[test]
 fn the_verify_stage_asks_for_the_key_of_its_step() {
     let lesson = at(3, Stage::Verify);
-    assert_eq!(lesson.asked(), Key::D, "the drill asks for the key the step teaches");
+    assert_eq!(lesson.asks(), Key::D, "the drill asks for the key the step teaches");
 }
 
 #[test]
@@ -168,7 +168,7 @@ fn a_round_tap_scores_the_key() {
     let lesson = round_play(at(FIRST, Stage::Game));
     assert!(lesson.run.correct == 0, "a fresh round has scored nothing yet");
     let mut lesson = lesson;
-    lesson.tap(lesson.asked());
+    lesson.tap(lesson.asks());
     assert_eq!(lesson.run.correct, 1, "a round tap that lands scores one point");
 }
 

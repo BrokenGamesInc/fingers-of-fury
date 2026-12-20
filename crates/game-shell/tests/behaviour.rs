@@ -79,16 +79,10 @@ fn draw_over(bytes: &[u8]) -> Input {
 fn draw_until(bytes: &[u8]) -> Option<Key> {
     let mut lesson = Lesson::new();
     let mut input = std::io::Cursor::new(bytes);
-    let mut seen = None;
-    if drive(&mut lesson, &mut input, |_, frame| {
-        seen = Some(frame.asked());
-        Ok(())
-    })
-    .is_err()
-    {
+    if drive(&mut lesson, &mut input, |_, _frame| Ok(())).is_err() {
         return None;
     }
-    seen
+    Some(lesson.asks())
 }
 
 #[then("the lesson has taught a key")]

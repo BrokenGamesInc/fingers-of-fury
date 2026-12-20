@@ -40,7 +40,7 @@ pub(crate) struct GameState {
 #[doc = "The key the lesson asks for."]
 #[must_use]
 pub(crate) fn asked_key(lesson: &Lesson) -> Key {
-    lesson.asked()
+    lesson.asks()
 }
 
 #[doc = "The keys the player has learned by the step the lesson is on."]
@@ -55,7 +55,7 @@ pub(crate) fn finished_lesson() -> Lesson {
     let mut lesson = Lesson::new();
     let mut guard = 0;
     while !lesson.done() && guard < LAST * 20 {
-        let key = lesson.asked();
+        let key = lesson.asks();
         lesson.tap(key);
         guard += 1;
     }

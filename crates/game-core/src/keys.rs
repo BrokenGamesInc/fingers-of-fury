@@ -43,9 +43,9 @@ pub const fn steps_of(id: LessonId) -> usize {
 #[must_use]
 pub const fn steer_left(id: LessonId) -> Key {
     match id {
-        LessonId::HomeKeys => Key::D,
-        LessonId::TopRow => Key::R,
-        LessonId::Last => Key::C,
+        LessonId::HomeKeys => Key::F,
+        LessonId::TopRow => Key::Q,
+        LessonId::Last => Key::Z,
     }
 }
 
@@ -53,9 +53,9 @@ pub const fn steer_left(id: LessonId) -> Key {
 #[must_use]
 pub const fn steer_right(id: LessonId) -> Key {
     match id {
-        LessonId::HomeKeys => Key::K,
-        LessonId::TopRow => Key::I,
-        LessonId::Last => Key::M,
+        LessonId::HomeKeys => Key::J,
+        LessonId::TopRow => Key::Y,
+        LessonId::Last => Key::B,
     }
 }
 
@@ -68,6 +68,12 @@ pub fn row_has(id: LessonId, key: Key) -> bool {
 #[doc = "The keys of a lesson."]
 #[must_use]
 pub const fn keys_of(id: LessonId) -> [Key; 10] {
+    keys_of_row(id)
+}
+
+#[doc = "The keys of one row, in the order a player meets them and padded out to the widest row."]
+#[must_use]
+pub const fn row_keys(id: LessonId) -> [Key; 10] {
     keys_of_row(id)
 }
 
@@ -93,6 +99,7 @@ const fn padded(keys: [Key; 7]) -> [Key; 10] {
     [keys[0], keys[1], keys[2], keys[3], keys[4], keys[5], keys[6], keys[6], keys[6], keys[6]]
 }
 
+#[doc = "True when a key belongs to the row one lesson teaches."]
 #[doc = "The finger that reaches a key."]
 #[must_use]
 pub const fn finger_of(key: Key) -> Finger {

@@ -1,10 +1,24 @@
 #![doc = "Tests for the built in bot that plays a lesson with no player."]
 
-use crate::{Bot, HOME_KEYS, LAST, Lesson, Stage, bot_board, bot_key, bot_play};
+use crate::breaker::{steps_left, steps_right};
+use crate::keys::steps_of;
+use crate::round::round_for;
+use crate::{
+    Board, Bot, FIRST, GUARD, HOME_KEYS, Key, LAST, Lesson, LessonId, Stage, bot_board, bot_key,
+    bot_play,
+};
 
-#[doc = "A fresh lesson."]
-const fn fresh() -> Lesson {
-    Lesson::new()
+#[doc = "The three rows the game teaches, in the order a player meets them."]
+const ROWS: [LessonId; 3] = [LessonId::HomeKeys, LessonId::TopRow, LessonId::Last];
+
+#[doc = "A fresh lesson on one row, on one step."]
+fn on(id: LessonId, step: usize) -> Lesson {
+    Lesson { id, step, ..Lesson::new() }
+}
+
+#[doc = "A lesson with its round open on the given board."]
+fn played(lesson: Lesson, board: Board) -> Lesson {
+    Lesson { stage: Stage::Game, board, ..lesson }
 }
 
 #[doc = "The byte the key the bot taps would send on a console."]
@@ -12,55 +26,107 @@ fn tapped(bot: &Bot) -> String {
     format!("{} taps, step {}", bot.taps, bot.lesson.step)
 }
 
-#[test]
-fn the_bot_asks_for_the_key_the_lesson_asks() {
-    assert_eq!(bot_key(&fresh()), fresh().asked(), "a bot taps what the lesson asks for");
-}
-
-#[test]
-fn the_bot_never_taps_a_key_the_round_would_ignore() {
-    let mut lesson = Lesson::new();
+#[doc = "Every key the bot taps over a whole lesson, and the steps it walks through."]
+fn walked(id: LessonId) -> (Vec<Key>, Vec<usize>) {
+    let mut lesson = on(id, FIRST);
+    let (mut keys, mut steps) = (Vec::new(), Vec::new());
     let mut guard = 0;
-    while !lesson.done() && guard < 400 {
+    while !lesson.done() && guard < GUARD {
         let key = bot_key(&lesson);
-        assert_eq!(key, lesson.asked(), "the bot taps the key the lesson asks for");
+        if !keys.contains(&key) {
+            keys.push(key);
+        }
+        if !steps.contains(&lesson.step) {
+            steps.push(lesson.step);
+        }
         lesson.tap(key);
         guard += 1;
     }
-    assert!(lesson.done(), "the bot reaches the end of the lesson");
+    (keys, steps)
 }
 
 #[test]
-fn the_bot_finishes_the_lesson() {
-    assert!(bot_play(fresh()).done(), "the bot plays the whole lesson");
+fn the_bot_of_a_first_step_taps_the_key_it_teaches() {
+    assert_eq!(bot_key(&Lesson::new()), Key::F, "the first step teaches F, so the bot taps F");
+    assert!(HOME_KEYS.contains(&bot_key(&Lesson::new())), "the first tap is a home key");
 }
 
 #[test]
-fn the_bot_passes_the_lesson() {
-    assert!(bot_play(fresh()).passed(), "the bot wins every round on the way");
+fn the_bot_of_a_round_taps_a_key_that_steps_the_paddle() {
+    let key = bot_key(&played(on(LessonId::HomeKeys, FIRST), round_for(FIRST)));
+    assert_eq!(key, Key::F, "the paddle starts right of the ball, so the bot taps a left key");
 }
 
 #[test]
-fn the_bot_walks_every_step() {
-    let mut lesson = fresh();
-    let mut reached = Vec::new();
-    let mut guard = 0;
-    while !lesson.done() && guard < 400 {
-        if !reached.contains(&lesson.step) {
-            reached.push(lesson.step);
+fn the_bot_of_a_round_never_taps_a_key_that_steps_away() {
+    for id in ROWS {
+        for step in [FIRST, 4, LAST] {
+            let played = played(on(id, step), round_for(step));
+            let key = bot_key(&played);
+            let want = if played.board.paddle < played.board.ball.column {
+                steps_right
+            } else {
+                steps_left
+            };
+            assert!(want(key), "the bot of {id:?} step {step} steps toward the ball with {key:?}");
         }
-        lesson.tap(bot_key(&lesson));
-        guard += 1;
     }
-    assert_eq!(reached.len(), LAST, "the bot reaches every step of the lesson");
 }
 
 #[test]
-fn the_bot_walks_every_stage() {
-    let mut lesson = fresh();
+fn the_bot_of_a_closing_gap_taps_the_key_it_teaches() {
+    let mut board = round_for(5);
+    board.ball.column = board.paddle;
+    let lesson = played(on(LessonId::TopRow, 5), board);
+    assert_eq!(bot_key(&lesson), Key::T, "a paddle under the ball taps its own key");
+}
+
+#[test]
+fn the_bot_of_a_catch_taps_the_letter_it_asks() {
+    let lesson = Lesson { step: LAST, ..Lesson::new() };
+    let ask = lesson.catch.asks();
+    assert_eq!(bot_key(&lesson), ask, "the catch waits for a letter, so the bot taps it");
+}
+
+#[test]
+fn the_bot_of_each_round_clears_the_wall() {
+    for id in ROWS {
+        for step in [FIRST, 4, steps_of(id) - 1] {
+            let mut lesson = on(id, step);
+            let mut guard = 0;
+            while !lesson.board.won() && !lesson.board.lost() && guard < GUARD {
+                lesson.tap(bot_key(&lesson));
+                guard += 1;
+            }
+            assert!(lesson.board.won(), "the bot of {id:?} clears the round of step {step}");
+        }
+    }
+}
+
+#[test]
+fn the_bot_of_each_lesson_walks_every_step() {
+    for id in ROWS {
+        let (_, steps) = walked(id);
+        assert_eq!(steps.len(), steps_of(id), "the bot of {id:?} reaches every one of its steps");
+    }
+}
+
+#[test]
+fn the_bot_of_each_lesson_finishes_inside_the_guard() {
+    for id in ROWS {
+        let bot = bot_play(on(id, FIRST));
+        assert!(bot.done(), "the bot of {id:?} plays its lesson to the end");
+        assert!(bot.passed(), "the bot of {id:?} wins every round and catch it opens");
+        assert!(bot.taps < GUARD, "the bot of {id:?} finishes well inside the guard");
+    }
+}
+
+#[test]
+fn the_bot_walks_every_stage_of_a_step() {
+    let mut lesson = Lesson::new();
     let mut seen = Vec::new();
     let mut guard = 0;
-    while !lesson.done() && guard < 400 {
+    while !lesson.done() && guard < GUARD {
         if !seen.contains(&lesson.stage) {
             seen.push(lesson.stage);
         }
@@ -71,41 +137,34 @@ fn the_bot_walks_every_stage() {
 }
 
 #[test]
-fn the_bot_never_runs_past_the_guard() {
-    assert!(bot_play(fresh()).taps < 400, "the bot finishes well inside the guard");
-}
-
-#[test]
 fn the_same_lesson_plays_the_same_way() {
-    assert_eq!(bot_play(fresh()).taps, bot_play(fresh()).taps, "the bot is deterministic");
-}
-
-#[test]
-fn the_board_of_a_step_is_its_round() {
-    assert!(!bot_board(1).won(), "a fresh round has blocks standing");
+    assert_eq!(
+        bot_play(Lesson::new()).taps,
+        bot_play(Lesson::new()).taps,
+        "the bot is deterministic"
+    );
 }
 
 #[test]
 fn the_bot_of_a_done_lesson_stays_done() {
-    let lesson = Lesson { stage: Stage::Done, ..fresh() };
+    let lesson = Lesson { stage: Stage::Done, ..Lesson::new() };
     assert!(bot_play(lesson).done(), "a finished lesson needs no taps");
 }
 
 #[test]
-fn the_tapped_report_names_the_step() {
-    assert!(tapped(&bot_play(fresh())).contains("step"), "the report names the step it reached");
-}
-
-#[test]
-fn the_bot_of_the_last_step_is_the_key_of_that_step() {
-    let lesson = Lesson { step: LAST, ..fresh() };
-    assert_eq!(bot_key(&lesson), lesson.asked(), "the last step asks its own key");
+fn the_report_of_a_bot_names_the_step_it_reached() {
+    assert!(tapped(&bot_play(Lesson::new())).contains("step"), "the report names the step");
 }
 
 #[test]
 fn a_round_of_the_first_step_holds_one_column() {
     let board = bot_board(1);
     assert_eq!(board.wall.0.iter().filter(|column| column.used()).count(), 1, "one column stands");
+    assert_eq!(
+        (board.paddle - board.ball.column).abs(),
+        1,
+        "the paddle starts one column from the ball, so a key lands on it"
+    );
 }
 
 #[test]
@@ -115,19 +174,5 @@ fn a_round_of_the_last_step_holds_every_column() {
         board.wall.0.iter().filter(|column| column.used()).count(),
         7,
         "every column stands"
-    );
-}
-
-#[test]
-fn the_bot_of_a_fresh_lesson_taps_a_home_key() {
-    assert!(HOME_KEYS.contains(&bot_key(&fresh())), "the first tap is a home key");
-}
-
-#[test]
-fn a_round_of_the_first_step_starts_the_paddle_beside_the_ball() {
-    let board = bot_board(1);
-    assert!(
-        (board.paddle - board.ball.column).abs() == 1,
-        "the paddle starts one column from the ball, so a key lands on it"
     );
 }

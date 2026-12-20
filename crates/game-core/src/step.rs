@@ -13,7 +13,7 @@ pub fn learned(step: usize) -> Vec<Key> {
     keys
 }
 
-#[doc = "The key one step teaches, in the order a player meets them."]
+#[doc = "The key one step of the home row lesson teaches, in the order a player meets them."]
 #[must_use]
 pub const fn step_key(step: usize) -> Key {
     let keys = keys_of_home();

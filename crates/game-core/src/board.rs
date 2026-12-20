@@ -84,12 +84,12 @@ pub const fn drop_ball(board: &Board) -> Board {
     Board { ball: Ball { column: board.ball.column, fallen: true }, ..*board }
 }
 
-#[doc = "Resolves one tap: clears a block the paddle landed on, or costs a life when the ball fell."]
+#[doc = "Resolves one tap: clears the block the paddle stands on, or costs a life when the ball fell."]
 #[must_use]
 pub const fn settle(board: &Board) -> Board {
     if board.ball.fallen {
         lose_life(board)
-    } else if board.paddle == board.ball.column && board.wall.used_at(board.ball.column) {
+    } else if board.wall.used_at(board.paddle) {
         clear_under_paddle(board)
     } else {
         *board
@@ -102,12 +102,12 @@ const fn lose_life(board: &Board) -> Board {
     Board { lives: board.lives - 1, ball: Ball { column: MIDDLE, fallen: false }, ..*board }
 }
 
-#[doc = "Clears the block under the paddle and moves the ball on."]
-#[must_use]
+#[doc = "Clears the block under the paddle, sends the ball on, and ends the round when the wall is gone."]
 const fn clear_under_paddle(board: &Board) -> Board {
+    let next = next_column(board.paddle);
     Board {
-        wall: board.wall.cleared(board.ball.column),
-        ball: Ball { column: next_column(board.ball.column), fallen: false },
+        wall: board.wall.cleared(board.paddle),
+        ball: Ball { column: next, fallen: next >= COLUMNS },
         ..*board
     }
 }
