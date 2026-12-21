@@ -21,6 +21,12 @@ fn played(lesson: Lesson, board: Board) -> Lesson {
     Lesson { stage: Stage::Game, board, ..lesson }
 }
 
+#[doc = "The key that steps the paddle toward the ball, or away from it."]
+#[must_use]
+fn toward(lesson: &Lesson) -> fn(Key) -> bool {
+    if lesson.board.paddle < lesson.board.ball.column { steps_right } else { steps_left }
+}
+
 #[doc = "The byte the key the bot taps would send on a console."]
 fn tapped(bot: &Bot) -> String {
     format!("{} taps, step {}", bot.taps, bot.lesson.step)
@@ -63,11 +69,7 @@ fn the_bot_of_a_round_never_taps_a_key_that_steps_away() {
         for step in [FIRST, 4, LAST] {
             let played = played(on(id, step), round_for(step));
             let key = bot_key(&played);
-            let want = if played.board.paddle < played.board.ball.column {
-                steps_right
-            } else {
-                steps_left
-            };
+            let want = toward(&played);
             assert!(want(key), "the bot of {id:?} step {step} steps toward the ball with {key:?}");
         }
     }
@@ -88,17 +90,22 @@ fn the_bot_of_a_catch_taps_the_letter_it_asks() {
     assert_eq!(bot_key(&lesson), ask, "the catch waits for a letter, so the bot taps it");
 }
 
+#[doc = "Clears the round of one step with the bot, up to the guard."]
+fn cleared(step: usize, id: LessonId) -> bool {
+    let mut lesson = on(id, step);
+    let mut guard = 0;
+    while !lesson.board.won() && !lesson.board.lost() && guard < GUARD {
+        lesson.tap(bot_key(&lesson));
+        guard += 1;
+    }
+    lesson.board.won()
+}
+
 #[test]
 fn the_bot_of_each_round_clears_the_wall() {
     for id in ROWS {
         for step in [FIRST, 4, steps_of(id) - 1] {
-            let mut lesson = on(id, step);
-            let mut guard = 0;
-            while !lesson.board.won() && !lesson.board.lost() && guard < GUARD {
-                lesson.tap(bot_key(&lesson));
-                guard += 1;
-            }
-            assert!(lesson.board.won(), "the bot of {id:?} clears the round of step {step}");
+            assert!(cleared(step, id), "the bot of {id:?} clears the round of step {step}");
         }
     }
 }

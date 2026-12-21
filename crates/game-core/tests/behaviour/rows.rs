@@ -16,25 +16,47 @@ const fn open_the_last_lesson(world: &mut GameState) {
 
 #[then("the first step of the home row teaches F")]
 fn the_home_row_opens_on_f(world: &mut GameState) {
-    opens_on(&world.lesson, LessonId::HomeKeys, Key::F, Finger::LeftIndex);
+    opens_on(
+        &world.lesson,
+        &Opens { id: LessonId::HomeKeys, key: Key::F, finger: Finger::LeftIndex },
+    );
 }
 
 #[then("the first step of the top row teaches Q")]
 fn the_top_row_opens_on_q(world: &mut GameState) {
-    opens_on(&world.lesson, LessonId::TopRow, Key::Q, Finger::LeftPinky);
+    opens_on(
+        &world.lesson,
+        &Opens { id: LessonId::TopRow, key: Key::Q, finger: Finger::LeftPinky },
+    );
 }
 
 #[then("the first step of the last row teaches Z")]
 fn the_bottom_row_opens_on_z(world: &mut GameState) {
-    opens_on(&world.lesson, LessonId::Last, Key::Z, Finger::LeftPinky);
+    opens_on(&world.lesson, &Opens { id: LessonId::Last, key: Key::Z, finger: Finger::LeftPinky });
+}
+
+#[doc = "What one row's first step teaches: its key, and the finger that reaches it."]
+struct Opens {
+    #[doc = "The row the lesson is on."]
+    id: LessonId,
+    #[doc = "The key the first step teaches."]
+    key: Key,
+    #[doc = "The finger that reaches the key."]
+    finger: Finger,
 }
 
 #[doc = "The first step of one row teaches one key with one finger."]
-fn opens_on(lesson: &game_core::Lesson, id: LessonId, key: Key, finger: Finger) {
-    assert_eq!(id, lesson.id, "the lesson under test is the row named");
+fn opens_on(lesson: &game_core::Lesson, taught: &Opens) {
+    assert_eq!(taught.id, lesson.id, "the lesson under test is the row named");
     assert_eq!(lesson.step, first_step_of(), "a fresh lesson opens on its first step");
-    assert_eq!(key_on(id, 1), key, "the first step teaches {key:?}");
-    assert_eq!(finger_of(key), finger, "the {finger:?} reaches {key:?}");
+    assert_eq!(key_on(taught.id, 1), taught.key, "the first step teaches {:?}", taught.key);
+    assert_eq!(
+        finger_of(taught.key),
+        taught.finger,
+        "the {0:?} reaches {1:?}",
+        taught.finger,
+        taught.key
+    );
 }
 
 #[then("the lesson is scored on its last step")]

@@ -21,13 +21,20 @@ const fn tapped_and_missed(world: &mut GameState, correct: i32, missed: i32) {
 
 #[given(expr = "a player who tapped {int} correctly then missed {int} then tapped {int} correctly")]
 const fn taps_broken_then_saved(world: &mut GameState, first: i32, missed: i32, second: i32) {
-    let mut run = taps_then_misses(first, missed);
+    let run = taps_then_misses(first, missed);
+    let run = tapped_more(run, second);
+    world.run = run;
+}
+
+#[doc = "The run with `more` more correct taps on the end."]
+const fn tapped_more(run: Run, more: i32) -> Run {
+    let mut run = run;
     let mut index = 0;
-    while index < second {
+    while index < more {
         run = run.hit();
         index += 1;
     }
-    world.run = run;
+    run
 }
 
 #[doc = "The run of `correct` hits, `missed` misses and `correct` more hits."]

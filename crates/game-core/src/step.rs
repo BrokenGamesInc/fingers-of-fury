@@ -1,6 +1,26 @@
 use crate::keys::{keys_of_bottom, keys_of_home, keys_of_top, steps_of};
 use crate::{Key, LessonId};
 
+#[doc = "The lesson a saved name stands for, or the first one when the name is unknown."]
+#[must_use]
+pub fn lesson_of(text: &str) -> LessonId {
+    match text {
+        "TopRow" => LessonId::TopRow,
+        "Last" => LessonId::Last,
+        _ => LessonId::HomeKeys,
+    }
+}
+
+#[doc = "The name a lesson saves under."]
+#[must_use]
+pub const fn name_of(lesson: LessonId) -> &'static str {
+    match lesson {
+        LessonId::HomeKeys => "HomeKeys",
+        LessonId::TopRow => "TopRow",
+        LessonId::Last => "Last",
+    }
+}
+
 #[doc = "The keys the steps up to `step` teach, rest position skipped."]
 #[must_use]
 pub fn learned(step: usize) -> Vec<Key> {

@@ -39,7 +39,10 @@ pub use crate::pairs::other;
 pub use crate::round::{round_for, round_keys, round_play};
 pub use crate::score::Run;
 pub use crate::stage::Stage;
-pub use crate::step::{bottom_step_key, learned, learned_on, row_step_key, step_key, top_step_key};
+pub use crate::step::{
+    bottom_step_key, learned, learned_on, lesson_of, name_of as lesson_name, row_step_key,
+    step_key, top_step_key,
+};
 pub use crate::teach::{
     Step, drill_of, finger_at, keys_taught, step_of, steps_of_lesson, taught_keys,
 };

@@ -55,13 +55,17 @@ fn keys_on(id: LessonId, step: usize) -> Vec<Key> {
     learned_on(id, step)
 }
 
+#[doc = "True when every key one step asks for sits on the row it teaches."]
+fn asks_only_learned(id: LessonId, step: usize) -> bool {
+    let learned = keys_on(id, steps_of(id));
+    keys_on(id, step).iter().all(|key| learned.contains(key))
+}
+
 #[test]
 fn the_drill_asks_only_for_learned_keys() {
     for id in ROWS {
         for step in FIRST..=steps_of(id) {
-            for key in keys_on(id, step) {
-                assert!(keys_on(id, steps_of(id)).contains(&key), "step {step} asks a learned key");
-            }
+            assert!(asks_only_learned(id, step), "step {step} of {id:?} asks a learned key");
         }
     }
 }
