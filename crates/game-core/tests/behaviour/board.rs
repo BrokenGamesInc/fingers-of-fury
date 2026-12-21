@@ -122,3 +122,8 @@ fn life_gone(world: &mut GameState) {
     let state = world;
     assert_eq!(state.board.lives, state.lives - 1, "a missed ball costs one life");
 }
+
+#[then("the board is already lost")]
+fn board_lost(world: &mut GameState) {
+    assert!(world.board.lost(), "a board with no lives left has already lost");
+}

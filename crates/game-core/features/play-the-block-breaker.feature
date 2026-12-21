@@ -31,3 +31,7 @@ Feature: Playing the block breaker
     Given a block breaker with the ball in play
     When the ball falls past the paddle
     Then one life is gone
+
+  Scenario: A board with no lives left is lost
+    Given a block breaker with no lives left
+    Then the board is already lost

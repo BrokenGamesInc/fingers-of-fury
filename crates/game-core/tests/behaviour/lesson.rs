@@ -3,7 +3,7 @@
 use super::world::{GameState, asked_key, at_stage, finished_lesson, step_of, taught_now};
 use cucumber::{given, then, when};
 use game_core::{
-    Board, Finger, Key, Lesson, LessonId, Stage, home_key_set, round_for, round_play, steps_of,
+    Finger, Key, Lesson, LessonId, Stage, home_key_set, round_for, round_play, steps_of,
 };
 
 #[given("a new player with no progress")]
@@ -31,10 +31,12 @@ const fn first_drilled(world: &mut GameState) {
 }
 
 #[given("the first round is played")]
-const fn first_playing(world: &mut GameState) {
+fn first_playing(world: &mut GameState) {
     let lesson = at_stage(Stage::Game);
     world.lesson = round_play(lesson);
     world.stage = world.lesson.stage;
+    world.asked = asked_key(&world.lesson);
+    world.board = world.lesson.board;
 }
 
 #[given("the first step is scored")]
@@ -98,11 +100,12 @@ fn walk_lesson(world: &mut GameState) {
     world.taught = taught_now(&world.lesson);
 }
 
-#[when("the lesson asks for the next key")]
-fn ask_next(world: &mut GameState) {
+#[then("the lesson asks for the next key")]
+fn asks_next(world: &mut GameState) {
     let lesson = world.lesson;
     world.asked = asked_key(&lesson);
     world.taught = taught_now(&lesson);
+    assert!(world.asked == Key::F, "the scored step asks the key of the step it opens");
 }
 
 #[then("the step teaches F with the left index")]
@@ -187,6 +190,6 @@ fn no_unlearned(_world: &mut GameState) {
 }
 
 #[then("the wall is full")]
-fn wall_full(_world: &mut GameState) {
-    assert!(Board::new().wall.used(), "a fresh wall is full");
+fn wall_full(world: &mut GameState) {
+    assert!(world.board.wall.used(), "the round stands a wall");
 }
