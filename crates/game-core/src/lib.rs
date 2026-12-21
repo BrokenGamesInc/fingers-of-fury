@@ -39,17 +39,21 @@ pub use crate::pairs::other;
 pub use crate::round::{round_for, round_keys, round_play};
 pub use crate::score::Run;
 pub use crate::stage::Stage;
-pub use crate::step::{bottom_step_key, learned, row_step_key, step_key, top_step_key};
+pub use crate::step::{bottom_step_key, learned, learned_on, row_step_key, step_key, top_step_key};
 pub use crate::teach::{
-    Step, drill_sequence, finger_for, home_key_set, home_steps, step_finger, taught_keys,
+    Step, drill_of, drill_sequence, finger_at, finger_for, home_key_set, home_steps, keys_taught,
+    step_of, steps_of_lesson, taught_keys,
 };
 pub use crate::words::{CATCH, Word, words_of};
 
 #[doc = "The first step: the resting position is already taken, so it teaches nothing."]
 pub const FIRST: usize = 1;
 
-#[doc = "The last step the home row lesson teaches: the two index spread keys close the row."]
-pub const LAST: usize = 9;
+#[doc = "The most steps one lesson teaches: the top row holds ten keys."]
+pub const LAST: usize = 10;
+
+#[doc = "The slots one lesson's step table holds: the rest position plus the ten steps."]
+pub const SLOTS: usize = 11;
 
 #[doc = "A finger of either hand."]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]

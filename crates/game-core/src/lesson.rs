@@ -4,7 +4,7 @@ use crate::fresh::{blank, fresh, row_key};
 use crate::score::Run;
 use crate::scoring::stepped;
 use crate::stage::Stage;
-use crate::{Finger, Key, LessonId, finger_of, learned, row_has, steps_of};
+use crate::{Finger, Key, LessonId, finger_of, learned_on, row_has, steps_of};
 
 #[doc = "The correct taps one step's drill asks for."]
 pub const STEP_TAPS: usize = 5;
@@ -100,7 +100,7 @@ impl Lesson {
     #[doc = "The keys learned by the steps up to and including this one."]
     #[must_use]
     pub fn learned(&self) -> Vec<Key> {
-        learned(self.step)
+        learned_on(self.id, self.step)
     }
 
     #[doc = "How many steps this lesson teaches."]

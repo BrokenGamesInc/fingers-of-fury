@@ -3,7 +3,7 @@
 use super::world::{GameState, asked_key, at_stage, finished_lesson, step_of, taught_now};
 use cucumber::{given, then, when};
 use game_core::{
-    Board, Finger, Key, LAST, Lesson, LessonId, Stage, home_key_set, round_for, round_play,
+    Board, Finger, Key, Lesson, LessonId, Stage, home_key_set, round_for, round_play, steps_of,
 };
 
 #[given("a new player with no progress")]
@@ -150,7 +150,7 @@ fn held(world: &mut GameState) {
 #[then("every step of the lesson is scored")]
 fn every_step(world: &mut GameState) {
     assert!(world.lesson.done(), "walking the lesson scores every step");
-    assert_eq!(world.step, LAST, "the lesson ends on the last step");
+    assert_eq!(world.step, steps_of(world.lesson.id), "the lesson ends on its last step");
 }
 
 #[then("every learned key is a home key")]

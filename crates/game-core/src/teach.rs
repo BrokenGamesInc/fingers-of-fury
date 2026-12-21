@@ -1,5 +1,5 @@
-use crate::keys::keys_of_home;
-use crate::{Finger, Key};
+use crate::keys::{keys_of_home, steps_of};
+use crate::{Finger, Key, LessonId, SLOTS, finger_of, row_step_key};
 
 #[doc = "One step of teaching: where a key sits and which finger reaches it."]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -91,37 +91,76 @@ pub const fn home_key_set() -> [Key; 9] {
     keys_of_home()
 }
 
-#[doc = "The finger a teaching step names, so the shell can show which finger to use."]
+#[doc = "The key and the finger of one step, read out of the step tables."]
 #[must_use]
-pub const fn step_finger(taught: usize) -> Option<Finger> {
-    Some(finger_of_step(taught.saturating_sub(1)))
+pub const fn step_of(id: LessonId, step: usize) -> Step {
+    let key = row_step_key(id, step);
+    Step { key: Some(key), finger: Some(finger_of(key)) }
 }
 
-#[doc = "The finger that reaches the step at one index."]
-const fn finger_of_step(index: usize) -> Finger {
+#[doc = "The resting position followed by the steps one lesson teaches."]
+#[doc = "The table is fixed at the widest row, so every lesson shares one size."]
+#[must_use]
+pub const fn steps_of_lesson(id: LessonId) -> [Step; SLOTS] {
+    let mut steps = [rest(); SLOTS];
+    let mut index = 1;
+    let count = steps_of(id);
+    while index <= count {
+        steps = placed(steps, id, index);
+        index += 1;
+    }
+    steps
+}
+
+#[doc = "The step table with one more key placed in its next slot."]
+#[must_use]
+const fn placed(mut slots: [Step; SLOTS], id: LessonId, index: usize) -> [Step; SLOTS] {
     match index {
-        0 => Finger::LeftIndex,
-        1 => Finger::RightIndex,
-        2 => Finger::LeftMiddle,
-        3 => Finger::RightMiddle,
-        _ => finger_of_step_rest(index),
+        0 => slots[0] = step_of(id, 0),
+        1 => slots[1] = step_of(id, 1),
+        2 => slots[2] = step_of(id, 2),
+        3 => slots[3] = step_of(id, 3),
+        _ => placed_late(&mut slots, id, index),
+    }
+    slots
+}
+
+#[doc = "The step table with one of the later keys placed in its slot."]
+const fn placed_late(slots: &mut [Step; SLOTS], id: LessonId, index: usize) {
+    match index {
+        4 => slots[4] = step_of(id, 4),
+        5 => slots[5] = step_of(id, 5),
+        6 => slots[6] = step_of(id, 6),
+        7 => slots[7] = step_of(id, 7),
+        _ => placed_last(slots, id, index),
     }
 }
 
-#[doc = "The finger that reaches one of the steps the first match leaves out."]
-const fn finger_of_step_rest(index: usize) -> Finger {
+#[doc = "The step table with one of the last four keys placed in its slot."]
+const fn placed_last(slots: &mut [Step; SLOTS], id: LessonId, index: usize) {
     match index {
-        4 => Finger::LeftRing,
-        5 => Finger::RightRing,
-        6 => Finger::LeftPinky,
-        _ => finger_of_step_last(index),
+        8 => slots[8] = step_of(id, 8),
+        9 => slots[9] = step_of(id, 9),
+        _ => slots[10] = step_of(id, 10),
     }
 }
 
-#[doc = "The finger that reaches one of the last two steps."]
-const fn finger_of_step_last(index: usize) -> Finger {
-    match index {
-        7 => Finger::LeftIndex,
-        _ => Finger::RightIndex,
-    }
+#[doc = "The keys the steps of one lesson teach up to `step`."]
+#[doc = "The count counts the steps, so the resting position sits before them."]
+#[must_use]
+pub fn keys_taught(id: LessonId, step: usize) -> Vec<Key> {
+    let steps = steps_of_lesson(id);
+    taught_keys(&steps, step.saturating_add(1))
+}
+
+#[doc = "The keys one lesson's drill asks for, in the order it teaches them."]
+#[must_use]
+pub fn drill_of(id: LessonId) -> Vec<Key> {
+    keys_taught(id, steps_of(id))
+}
+
+#[doc = "The finger one step of one lesson names, or None for the resting position."]
+#[must_use]
+pub const fn finger_at(id: LessonId, step: usize) -> Option<Finger> {
+    step_of(id, step).finger
 }

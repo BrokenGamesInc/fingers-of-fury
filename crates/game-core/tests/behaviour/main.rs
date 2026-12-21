@@ -2,6 +2,7 @@
 #![allow(clippy::needless_pass_by_ref_mut, reason = "cucumber steps take mutable world")]
 mod board;
 mod lesson;
+mod rows;
 mod score;
 mod world;
 

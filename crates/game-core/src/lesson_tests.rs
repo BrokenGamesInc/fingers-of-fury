@@ -29,9 +29,9 @@ fn a_saved_lesson_opens_on_its_own_row() {
     assert_eq!(lesson.catch.row, LessonId::TopRow, "its catch draws the words of that row");
 }
 
-#[doc = "How many steps the lesson scores, as a count."]
+#[doc = "How many steps the home row lesson scores, as a count."]
 fn steps_scored() -> u32 {
-    u32::try_from(LAST).unwrap_or(0)
+    u32::try_from(steps_of(LessonId::HomeKeys)).unwrap_or(0)
 }
 
 #[test]
@@ -108,7 +108,7 @@ fn a_round_starts_with_the_paddle_short_of_the_ball() {
 fn the_lesson_is_done_when_every_step_is_scored() {
     let lesson = all_done();
     assert!(lesson.done(), "walking every step finishes the lesson");
-    assert_eq!(lesson.step, LAST, "the lesson ends on the last step");
+    assert_eq!(lesson.step, steps_of(lesson.id), "the lesson ends on its last step");
 }
 
 #[test]

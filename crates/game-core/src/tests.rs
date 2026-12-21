@@ -1,5 +1,8 @@
 use super::*;
 
+#[doc = "The three rows the game teaches, in the order a player meets them."]
+const ROWS: [LessonId; 3] = [LessonId::HomeKeys, LessonId::TopRow, LessonId::Last];
+
 #[doc = "A lesson every step has been scored."]
 fn all_done() -> Lesson {
     let mut lesson = Lesson::new();
@@ -12,9 +15,9 @@ fn all_done() -> Lesson {
     lesson
 }
 
-#[doc = "How many steps the lesson scores, as a count."]
+#[doc = "How many steps the home row lesson scores, as a count."]
 fn steps_scored() -> u32 {
-    u32::try_from(LAST).unwrap_or(0)
+    u32::try_from(steps_of(LessonId::HomeKeys)).unwrap_or(0)
 }
 
 #[test]
@@ -47,11 +50,18 @@ fn a_step_only_teaches_its_own_key() {
     assert_eq!(lesson.stage, Stage::Teach, "an unknown key does not move the step");
 }
 
+#[doc = "The keys the steps up to one step teach, on one row."]
+fn keys_on(id: LessonId, step: usize) -> Vec<Key> {
+    learned_on(id, step)
+}
+
 #[test]
 fn the_drill_asks_only_for_learned_keys() {
-    for step in FIRST..=LAST {
-        for key in learned(step) {
-            assert!(learned(LAST).contains(&key), "step {step} asks a learned key");
+    for id in ROWS {
+        for step in FIRST..=steps_of(id) {
+            for key in keys_on(id, step) {
+                assert!(keys_on(id, steps_of(id)).contains(&key), "step {step} asks a learned key");
+            }
         }
     }
 }

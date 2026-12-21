@@ -1,5 +1,9 @@
 use super::*;
-use crate::{key_of_byte, letter_of};
+use crate::keys::{row_has, steps_of};
+use crate::{FIRST, LessonId, key_of_byte, letter_of};
+
+#[doc = "The three rows the game teaches, in the order a player meets them."]
+const ROWS: [LessonId; 3] = [LessonId::HomeKeys, LessonId::TopRow, LessonId::Last];
 
 #[test]
 fn teaching_starts_at_the_rest_position() {
@@ -92,6 +96,64 @@ fn a_letter_names_a_key() {
     assert_eq!(key_of_byte(b'p'), Some(Key::P), "a top row byte is read case free");
     assert_eq!(key_of_byte(b'Z'), Some(Key::Z), "a bottom row byte is read case free");
     assert_eq!(key_of_byte(b'1'), None, "a byte no lesson teaches is not a key");
+}
+
+#[test]
+fn every_step_of_every_row_teaches_its_own_key() {
+    for id in ROWS {
+        for step in FIRST..=steps_of(id) {
+            let key = step_of(id, step).key.unwrap_or(Key::F);
+            assert!(row_has(id, key), "step {step} of {id:?} teaches a key of its row");
+        }
+    }
+}
+
+#[test]
+fn no_two_steps_of_a_row_teach_the_same_key() {
+    for id in ROWS {
+        let taught = drill_of(id);
+        let mut seen = Vec::new();
+        for key in &taught {
+            assert!(!seen.contains(key), "no key is taught twice on {id:?}");
+            seen.push(*key);
+        }
+        assert_eq!(seen.len(), steps_of(id), "every step of {id:?} teaches one key");
+    }
+}
+
+#[test]
+fn every_step_of_a_row_names_the_finger_that_reaches_it() {
+    for id in ROWS {
+        for step in FIRST..=steps_of(id) {
+            assert!(finger_at(id, step).is_some(), "step {step} of {id:?} names a finger");
+        }
+    }
+}
+
+#[test]
+fn the_first_step_of_a_row_names_no_key() {
+    for id in ROWS {
+        let steps = steps_of_lesson(id);
+        assert_eq!(steps[0].key, None, "the resting position teaches no key on {id:?}");
+    }
+}
+
+#[test]
+fn a_lesson_teaches_every_key_of_its_row() {
+    for id in ROWS {
+        for step in FIRST..=steps_of(id) {
+            let key = step_of(id, step).key.unwrap_or(Key::F);
+            assert!(drill_of(id).contains(&key), "{id:?} drills the key of step {step}");
+        }
+    }
+}
+
+#[test]
+fn the_keys_taught_grow_one_per_step() {
+    for id in ROWS {
+        assert_eq!(keys_taught(id, FIRST).len(), 1, "the first step of {id:?} teaches one key");
+        assert_eq!(keys_taught(id, steps_of(id)).len(), steps_of(id), "every step adds one");
+    }
 }
 
 #[test]

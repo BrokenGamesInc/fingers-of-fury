@@ -2,7 +2,10 @@
 #![allow(clippy::needless_pass_by_ref_mut, reason = "cucumber steps take mutable world")]
 
 use cucumber::World;
-use game_core::{Board, Key, LAST, Lesson, Run, Stage, step_key};
+use game_core::{
+    Board, FIRST, Key, Lesson, LessonId, Run, Stage, learned_on, on, row_step_key, step_key,
+    steps_of,
+};
 
 #[doc = "The world cucumber hands to each step; it carries the state under test."]
 #[derive(Debug, Default, World)]
@@ -49,12 +52,55 @@ pub(crate) fn taught_now(lesson: &Lesson) -> Vec<Key> {
     lesson.learned()
 }
 
+#[doc = "The keys the steps up to one step teach on one row."]
+#[must_use]
+pub(crate) fn taught_on(lesson: &Lesson) -> Vec<Key> {
+    learned_on(lesson.id, lesson.step)
+}
+
+#[doc = "The step a fresh lesson opens on."]
+#[must_use]
+pub(crate) const fn first_step_of() -> usize {
+    FIRST
+}
+
+#[doc = "A fresh lesson on one row."]
+#[must_use]
+pub(crate) const fn fresh_on(id: LessonId) -> Lesson {
+    on(id)
+}
+
+#[doc = "The key one step of one row teaches."]
+#[must_use]
+pub(crate) const fn key_on(id: LessonId, step: usize) -> Key {
+    row_step_key(id, step)
+}
+
+#[doc = "How many steps one lesson teaches."]
+#[must_use]
+pub(crate) const fn step_count(lesson: &Lesson) -> usize {
+    steps_of(lesson.id)
+}
+
+#[doc = "A lesson walked through to its end."]
+#[must_use]
+pub(crate) fn walk(lesson: &Lesson) -> Lesson {
+    let mut walked = *lesson;
+    let mut guard = 0;
+    while !walked.done() && guard < steps_of(LessonId::Last) * 40 {
+        let key = walked.asks();
+        walked.tap(key);
+        guard += 1;
+    }
+    walked
+}
+
 #[doc = "A lesson that has worked through every step."]
 #[must_use]
 pub(crate) fn finished_lesson() -> Lesson {
     let mut lesson = Lesson::new();
     let mut guard = 0;
-    while !lesson.done() && guard < LAST * 20 {
+    while !lesson.done() && guard < steps_of(LessonId::Last) * 40 {
         let key = lesson.asks();
         lesson.tap(key);
         guard += 1;

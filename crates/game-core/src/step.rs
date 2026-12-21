@@ -4,10 +4,16 @@ use crate::{Key, LessonId};
 #[doc = "The keys the steps up to `step` teach, rest position skipped."]
 #[must_use]
 pub fn learned(step: usize) -> Vec<Key> {
+    learned_on(LessonId::HomeKeys, step)
+}
+
+#[doc = "The keys the steps up to `step` teach on one row, rest position skipped."]
+#[must_use]
+pub fn learned_on(id: LessonId, step: usize) -> Vec<Key> {
     let mut keys = Vec::new();
     let mut index = 1;
-    while index <= step && index <= steps_of(LessonId::HomeKeys) {
-        keys.push(step_key(index));
+    while index <= step && index <= steps_of(id) {
+        keys.push(row_step_key(id, index));
         index += 1;
     }
     keys
