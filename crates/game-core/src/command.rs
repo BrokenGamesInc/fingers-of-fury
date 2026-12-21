@@ -22,9 +22,3 @@ pub const fn command_of(byte: u8) -> Option<Command> {
         _ => None,
     }
 }
-
-#[doc = "True when the byte names a control command rather than a lesson key."]
-#[must_use]
-pub const fn is_command(byte: u8) -> bool {
-    command_of(byte).is_some()
-}

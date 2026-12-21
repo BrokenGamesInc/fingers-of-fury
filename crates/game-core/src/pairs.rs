@@ -35,15 +35,3 @@ const fn other_tail_top(key: Key) -> Key {
         _ => Key::W,
     }
 }
-
-#[doc = "The wrong-tap key for a home row key."]
-#[must_use]
-pub const fn other_home(key: Key) -> Key {
-    match key {
-        Key::F => Key::J,
-        Key::J => Key::F,
-        Key::K => Key::D,
-        Key::D => Key::K,
-        _ => Key::A,
-    }
-}

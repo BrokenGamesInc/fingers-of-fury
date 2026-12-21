@@ -27,7 +27,7 @@ pub use crate::breaker::{
     COLUMNS, Column, LIVES, MIDDLE, ROWS, Wall, left_of_home, steps_left, steps_right,
 };
 pub use crate::catch::{Catch, rows};
-pub use crate::command::{Command, command_of, is_command};
+pub use crate::command::{Command, command_of};
 pub use crate::fresh::on;
 pub use crate::keys::{
     BOTTOM_KEYS, HOME_KEYS, TOP_KEYS, finger_of, keys_of, keys_of_bottom, keys_of_home,
@@ -35,7 +35,7 @@ pub use crate::keys::{
 };
 pub use crate::lesson::{Lesson, STEP_TAPS};
 pub use crate::letters::{key_of_byte, letter_of};
-pub use crate::pairs::{other, other_home};
+pub use crate::pairs::other;
 pub use crate::round::{round_for, round_keys, round_play};
 pub use crate::score::Run;
 pub use crate::stage::Stage;
@@ -94,18 +94,6 @@ impl LessonId {
             Self::TopRow => Some(Self::Last),
             Self::Last => None,
         }
-    }
-
-    #[doc = "True when the lesson teaches the top row rather than the home row."]
-    #[must_use]
-    pub const fn teaches_top_row(&self) -> bool {
-        !matches!(self, Self::HomeKeys)
-    }
-
-    #[doc = "True when the lesson teaches the bottom row."]
-    #[must_use]
-    pub const fn teaches_bottom_row(&self) -> bool {
-        matches!(self, Self::Last)
     }
 }
 
