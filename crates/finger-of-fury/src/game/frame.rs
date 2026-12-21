@@ -9,7 +9,7 @@ pub(crate) struct Frame {
     pub step: usize,
     #[doc = "The key to tap."]
     pub asked: Key,
-    #[doc = "The finger that reaches the asked key."]
+    #[doc = "The finger that reaches the key the frame asks for."]
     pub finger: String,
     #[doc = "Taps the step's drill still needs."]
     pub left: usize,
@@ -24,19 +24,34 @@ pub(crate) struct Frame {
 #[doc = "The frame one lesson draws as, renamed to the catch while a catch is open."]
 #[must_use]
 pub(crate) fn draw(lesson: &Lesson) -> Frame {
-    if lesson.catch_open() { caught(built(lesson)) } else { built(lesson) }
+    let frame = built(lesson);
+    if lesson.catch_open() { caught(frame) } else { frame }
 }
 
 #[doc = "The frame one lesson draws as."]
 #[must_use]
 fn built(lesson: &Lesson) -> Frame {
-    Frame { stage: stage_of(lesson), step: lesson.step, ..played(lesson) }
+    let base = Frame { stage: stage_of(lesson), step: lesson.step, ..asked(lesson) };
+    named(&base, lesson)
 }
 
-#[doc = "The half of the frame that names the key and the finger on it."]
+#[doc = "The half of the frame that names the key to tap."]
 #[must_use]
-fn played(lesson: &Lesson) -> Frame {
-    Frame { asked: lesson.asks(), finger: format!("{:?}", lesson.finger()), ..scored(lesson) }
+fn asked(lesson: &Lesson) -> Frame {
+    Frame { asked: lesson.asks(), ..scored(lesson) }
+}
+
+#[doc = "The frame with the finger that reaches the key it asks for."]
+#[must_use]
+fn named(base: &Frame, lesson: &Lesson) -> Frame {
+    let finger = reached(lesson);
+    Frame { finger, ..*base }
+}
+
+#[doc = "The finger that reaches the key the frame asks for."]
+#[must_use]
+fn reached(lesson: &Lesson) -> String {
+    format!("{:?}", game_core::finger_of(lesson.asks()))
 }
 
 #[doc = "The half of the frame that carries the score."]

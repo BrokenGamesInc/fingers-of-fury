@@ -65,6 +65,21 @@ fn a_report_line_names_the_finger() {
 }
 
 #[test]
+fn a_report_line_names_the_finger_of_the_key_it_asks() {
+    let line = drawn(&fresh());
+    assert!(line.contains("tap f (LeftIndex)"), "the report names the key and its finger");
+}
+
+#[test]
+fn a_round_of_the_top_row_names_a_top_row_finger() {
+    let lesson = Lesson { id: game_core::LessonId::TopRow, ..Lesson::new() };
+    assert!(
+        drawn(&lesson).contains("tap q (LeftPinky)"),
+        "the Q key of the top row is a pinky key"
+    );
+}
+
+#[test]
 fn a_done_report_shows_the_score() {
     let lesson = Lesson { stage: Stage::Done, ..Lesson::new() };
     assert!(drawn(&lesson).contains("lesson passed"), "a passed lesson says so");
