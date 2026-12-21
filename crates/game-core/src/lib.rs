@@ -41,8 +41,7 @@ pub use crate::score::Run;
 pub use crate::stage::Stage;
 pub use crate::step::{bottom_step_key, learned, learned_on, row_step_key, step_key, top_step_key};
 pub use crate::teach::{
-    Step, drill_of, drill_sequence, finger_at, finger_for, home_key_set, home_steps, keys_taught,
-    step_of, steps_of_lesson, taught_keys,
+    Step, drill_of, finger_at, keys_taught, step_of, steps_of_lesson, taught_keys,
 };
 pub use crate::words::{CATCH, Word, words_of};
 

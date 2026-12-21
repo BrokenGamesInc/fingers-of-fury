@@ -3,7 +3,7 @@
 use super::world::{GameState, asked_key, at_stage, finished_lesson, step_of, taught_now};
 use cucumber::{given, then, when};
 use game_core::{
-    Finger, Key, Lesson, LessonId, Stage, home_key_set, round_for, round_play, steps_of,
+    Finger, Key, Lesson, LessonId, Stage, keys_of_home, round_for, round_play, steps_of,
 };
 
 #[given("a new player with no progress")]
@@ -159,7 +159,7 @@ fn every_step(world: &mut GameState) {
 #[then("every learned key is a home key")]
 fn home_keys(world: &mut GameState) {
     for key in &world.taught {
-        assert!(home_key_set().contains(key), "a learned key is a home key");
+        assert!(keys_of_home().contains(key), "a learned key is a home key");
     }
 }
 
