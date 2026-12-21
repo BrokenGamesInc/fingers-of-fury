@@ -1,6 +1,6 @@
 #![doc = "The frame loop: one draw per frame, and one key press per event."]
 
-use crate::draw::{Draw, frame, lines, opened};
+use crate::draw::{Draw, frame, lines, opened, page};
 use crate::hud::{Show, lesson_lines, menu_lines, play_lines, show_of};
 use crate::save::{Progress, path, read, write};
 use crate::text::{Line, pixels_of};
@@ -138,14 +138,14 @@ impl Screen {
     fn draw_menu(&mut self) {
         let held = pixels_of_lines(menu_lines(self.show()));
         let board = self.drawn();
-        unsafe { lines(board, &held) };
+        unsafe { page(board, &held) };
     }
 
     #[doc = "Draws one frame of the lessons page."]
     fn draw_lessons(&mut self) {
         let held = pixels_of_lines(lesson_lines(self.show()));
         let board = self.drawn();
-        unsafe { lines(board, &held) };
+        unsafe { page(board, &held) };
     }
 
     #[doc = "Draws one frame of the play page."]

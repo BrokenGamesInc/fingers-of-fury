@@ -119,6 +119,14 @@ pub(crate) unsafe fn box_at(board: &Draw, spot: &Spot) {
     unsafe { boxed(board, spot) };
 }
 
+#[doc = "Clears the window to the sky colour, and draws the boxes of one page's text on it."]
+pub(crate) unsafe fn page(board: &Draw, held: &[Spot]) {
+    unsafe {
+        clear();
+        lines(board, held);
+    }
+}
+
 #[doc = "Draws the boxes of one line of text."]
 pub(crate) unsafe fn lines(board: &Draw, held: &[Spot]) {
     let mut spot = 0;
