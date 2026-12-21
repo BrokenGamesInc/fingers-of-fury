@@ -165,3 +165,13 @@ Feature: Playing the game on the console
     Given a fresh console
     When the player taps x
     Then the game draws the frame it stopped on
+
+  Scenario: A saved top row lesson opens on the key it teaches
+    Given a fresh console
+    When a saved TopRow lesson is opened
+    Then the game opens on the key it saved
+
+  Scenario: A saved bottom row lesson opens on the key it teaches
+    Given a fresh console
+    When a saved Last lesson is opened
+    Then the game opens on the key it saved

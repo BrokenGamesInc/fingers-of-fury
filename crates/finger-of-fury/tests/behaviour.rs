@@ -1,5 +1,6 @@
 #![doc = "Cucumber behaviour tests that drive the shipped game executable."]
 #![allow(clippy::needless_pass_by_ref_mut, reason = "cucumber steps take mutable world")]
+#![allow(clippy::needless_pass_by_value, reason = "cucumber steps take a String per match")]
 
 mod steps;
 

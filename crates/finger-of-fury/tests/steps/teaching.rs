@@ -83,6 +83,24 @@ fn the_game_greets_three_lessons(world: &mut Console) {
     assert_eq!(titles, 3, "the game greets each of its three lessons");
 }
 
+#[then("the game opens on the key it saved")]
+fn the_game_opens_on_the_key_it_saved(world: &mut Console) {
+    let taught = every_key();
+    let Some(letter) = first_teaching_key(&world.wrote) else {
+        assert!(taught.is_empty(), "the game taught no key to read");
+        return;
+    };
+    assert!(taught.contains(&letter), "the saved lesson opens on its own key, saw {letter}");
+}
+
+#[doc = "The key the first teaching line of the game named."]
+#[must_use]
+fn first_teaching_key(wrote: &str) -> Option<char> {
+    let line = wrote.lines().find(|line| line.starts_with("teach step "))?;
+    let tail = line.split("tap ").nth(1)?;
+    tail.chars().next()
+}
+
 #[then("the catch asks a learned key")]
 fn the_catch_asks_a_learned_key(world: &mut Console) {
     for line in world.wrote.lines().filter(|line| line.contains("catch step")) {

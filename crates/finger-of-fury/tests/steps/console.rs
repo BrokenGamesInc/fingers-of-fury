@@ -44,6 +44,18 @@ fn the_game_runs_with_the_bot(world: &mut Console) {
     world.wrote = run_with("--bot");
 }
 
+#[when(expr = "a saved {word} lesson is opened")]
+fn a_saved_lesson_is_opened(world: &mut Console, row: String) {
+    let dir = fresh_dir();
+    saved_as(&dir, &row);
+    world.wrote = driven_in(&dir);
+}
+
+#[doc = "Runs the game in `dir` with the bot and returns what it wrote."]
+fn driven_in(dir: &Path) -> String {
+    attempt_in(dir, &["--bot".to_string()], b"").unwrap_or_default()
+}
+
 #[doc = "Runs the game with the given arguments and returns what it wrote."]
 pub(crate) fn run_with(flag: &str) -> String {
     boxed(&[flag.to_string()], b"")
@@ -94,4 +106,9 @@ fn played_by_asking(limit: usize) -> String {
         sent.push(key);
     }
     wrote
+}
+
+#[doc = "Puts one saved lesson in `dir`, so the game opens on that row."]
+fn saved_as(dir: &Path, row: &str) {
+    std::fs::write(dir.join("save.txt"), row).ok();
 }
