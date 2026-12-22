@@ -1,19 +1,19 @@
 #![doc = "The text one frame draws: lines of letters and digits, built from the bitmap font."]
 
-use crate::font::{lit_at, rows_of};
+use crate::font::{TALL, WIDE, lit_at, rows_of};
 use crate::shapes::Spot;
-
-#[doc = "How many pixels one letter of the font holds across."]
-pub(crate) const WIDE: usize = 5;
-
-#[doc = "How many pixels one letter of the font holds up."]
-pub(crate) const TALL: usize = 7;
 
 #[doc = "How many pixels stand between two letters, in pixels."]
 pub(crate) const GAP: usize = 2;
 
 #[doc = "How many board cells one pixel of the font is."]
-pub(crate) const PIXEL: f32 = 0.12;
+pub(crate) const PIXEL: f32 = 0.05;
+
+#[doc = "How tall one line of the font is, in board cells."]
+#[must_use]
+pub(crate) const fn tall_of() -> f32 {
+    cells_of(TALL) * PIXEL
+}
 
 #[doc = "One line of text, drawn in board cells."]
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -49,15 +49,28 @@ pub(crate) const fn place_of(across: f32, high: f32) -> Place {
     Place { across, high }
 }
 
+#[doc = "How wide one text is, in cells, the gap after its last letter left out."]
+#[must_use]
+pub(crate) fn wide_of(text: &str) -> f32 {
+    let step = cells_of(WIDE + GAP) * PIXEL;
+    cells_of(text.len()).mul_add(step, 0.0)
+}
+
 impl Line {
+    #[doc = "Where the line sits on the board, in cells."]
+    #[must_use]
+    pub(crate) const fn place(&self) -> Place {
+        Place { across: self.across, high: self.high }
+    }
+
     #[doc = "The box one pixel of the line's letters sits in, counted row by row from the top."]
     #[must_use]
-    pub(crate) fn at(&self, letter: usize, pixel: usize) -> Spot {
+    pub(crate) const fn at(&self, letter: usize, pixel: usize) -> Spot {
         let row = pixel / WIDE;
-        let step = cells_of(letter * (WIDE + GAP));
-        let across = self.across.mul_add(1.0, step + cells_of(pixel % WIDE));
-        let high = self.high + cells_of(TALL - 1 - row.min(TALL - 1));
-        Spot { across, high, wide: PIXEL, tall: PIXEL, tint: self.tint }
+        let step = cells_of(letter * (WIDE + GAP)).mul_add(PIXEL, self.across);
+        let across = cells_of(pixel % WIDE).mul_add(PIXEL, step);
+        let up = cells_of(TALL - 1 - row).mul_add(PIXEL, self.high);
+        Spot { across, high: up, wide: PIXEL, tall: PIXEL, tint: self.tint }
     }
 }
 

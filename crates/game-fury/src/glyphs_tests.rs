@@ -1,8 +1,7 @@
 #![doc = "Tests for the bitmap font the front end draws text in."]
 
-use crate::font::{lit_at, order_of, rows_of};
+use crate::font::{TALL, lit_at, order_of, rows_of};
 use crate::glyphs::{COUNT, GLYPHS, ORDER};
-use crate::text::TALL;
 
 #[test]
 fn the_font_holds_one_row_of_five_bits_for_every_letter_it_names() {

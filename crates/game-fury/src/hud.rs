@@ -1,34 +1,36 @@
-#![doc = "The text lines the front end draws over the board, one page at a time."]
+#![doc = "The lines the front end draws over the board, one page at a time."]
 
 use crate::hold::{held_digits, held_of};
-use crate::text::{Line, place_of};
-use game_core::{Lesson, LessonId, Stage, lesson_name};
+use crate::keep::{Save, dim_of};
+use crate::menu::{ITEMS, LEVELS, lesson_of};
+use crate::options::{Held, NAMES as SETS, line_of as set_line};
+use crate::page::{at_row, held_at, ink_of};
+use crate::text::Line;
+use game_core::{Lesson, Stage};
 
-#[doc = "What a page shows besides its own text: the score a save reached and its lesson."]
+#[doc = "What a page shows besides its own text: the score a save reached, its lesson, and whether one was found."]
 #[derive(Debug, Clone, Copy)]
 pub(crate) struct Show {
-    #[doc = "The best score the save reached."]
-    pub best: u32,
-    #[doc = "The lesson the save reached."]
-    pub saved: LessonId,
+    #[doc = "The save the run holds."]
+    pub save: Save,
 }
 
 #[doc = "A show over one save."]
 #[must_use]
-pub(crate) const fn show_of(best: u32, saved: LessonId) -> Show {
-    Show { best, saved }
+pub(crate) const fn show_of(save: Save) -> Show {
+    Show { save }
 }
 
-#[doc = "The lines the menu page draws."]
+#[doc = "The lines the menu page draws over the board."]
 #[must_use]
 pub(crate) fn menu_lines(show: Show) -> Vec<Line> {
-    let title = line_at("FINGER OF FURY", place_of(2.0, 8.0));
-    let play = line_at("PRESS S TO PLAY", place_of(2.0, 6.5));
-    let again = line_at("PRESS C TO CONTINUE", place_of(2.0, 5.5));
-    let best = line_at(held_of(&best_line(show.best)), place_of(2.0, 4.5));
-    let name = line_at(held_of(&saved_line(lesson_name(show.saved))), place_of(2.0, 3.5));
-    let quit = line_at("PRESS X TO QUIT", place_of(2.0, 2.5));
-    vec![title, play, again, best, name, quit]
+    let mut held = vec![ink_of("FINGER OF FURY", 0)];
+    for (row, one) in ITEMS.iter().enumerate() {
+        let line = ink_of(one, row + 1);
+        held.push(dim_of(&line, show.save));
+    }
+    held.push(held_at(&best_line(show.save.score), 8));
+    held
 }
 
 #[doc = "The line the menu draws over the best score a save reached."]
@@ -37,53 +39,63 @@ fn best_line(best: u32) -> String {
     format!("BEST SCORE {}", held_digits(best))
 }
 
-#[doc = "The line the menu draws over the lesson a save reached."]
-#[must_use]
-fn saved_line(saved: &str) -> String {
-    format!("SAVED LESSON {saved}")
-}
-
-#[doc = "The lines the lessons page draws."]
+#[doc = "The lines the levels page draws over the board."]
 #[must_use]
 pub(crate) fn lesson_lines(show: Show) -> Vec<Line> {
-    let title = line_at("CHOOSE A LESSON", place_of(1.5, 8.0));
-    let home = line_at(held_of(&row_line("H HOME ROW", show)), place_of(2.0, 6.5));
-    let top = line_at(held_of(&row_line("T TOP ROW", show)), place_of(2.0, 5.5));
-    let last = line_at(held_of(&row_line("B LAST ROW", show)), place_of(2.0, 4.5));
-    let back = line_at("M MENU", place_of(2.0, 3.0));
-    vec![title, home, top, last, back]
+    let mut held = vec![ink_of("CHOOSE A LEVEL", 0)];
+    for (row, one) in LEVELS.iter().enumerate() {
+        let line = held_at(&row_line(one, show), row + 1);
+        held.push(line);
+    }
+    held.push(ink_of("M MENU", 5));
+    held
 }
 
-#[doc = "One lesson line of the lessons page, with the score the save reached on it."]
+#[doc = "One level line of the levels page, with the score the save reached on it."]
 #[must_use]
-fn row_line(name: &'static str, show: Show) -> String {
-    let Show { best, saved } = show;
-    if row_of(name) == saved { best_on(name, best) } else { name.to_owned() }
-}
-
-#[doc = "The lesson one lesson line of the lessons page names."]
-#[must_use]
-fn row_of(name: &'static str) -> LessonId {
-    match name {
-        "T TOP ROW" => LessonId::TopRow,
-        "B LAST ROW" => LessonId::Last,
-        _ => LessonId::HomeKeys,
+fn row_line(name: &str, show: Show) -> String {
+    let save = show.save;
+    let lesson = lesson_of(name);
+    if save.lesson == lesson {
+        format!("{name} BEST {}", held_digits(save.score))
+    } else {
+        name.to_owned()
     }
 }
 
-#[doc = "One lesson line, with the score the save reached on it."]
+#[doc = "The lines the options page draws over the board."]
 #[must_use]
-fn best_on(name: &'static str, best: u32) -> String {
-    format!("{name} BEST {}", held_digits(best))
+pub(crate) fn option_lines(held: &Held) -> Vec<Line> {
+    let mut lines = vec![ink_of("OPTIONS", 0)];
+    for (row, one) in SETS.iter().enumerate() {
+        lines.push(held_at(&set_line(one, held), row + 1));
+    }
+    lines.push(ink_of("M MENU", 6));
+    lines
+}
+
+#[doc = "The lines the credits page draws over the board."]
+#[must_use]
+pub(crate) fn credit_lines() -> Vec<Line> {
+    vec![
+        ink_of("FINGER OF FURY", 0),
+        ink_of("A TOUCH TYPING GAME", 2),
+        ink_of("MADE FOR YOUNG HANDS", 3),
+        ink_of("M MENU", 6),
+    ]
 }
 
 #[doc = "The lines the play page draws over the board."]
 #[must_use]
 pub(crate) fn play_lines(lesson: &Lesson) -> Vec<Line> {
-    let stage = line_at(held_of(&stage_of(lesson)), place_of(0.5, 8.5));
-    let key = line_at(held_of(&ask_of(lesson)), place_of(3.0, 6.0));
-    let score = line_at(held_of(&score_of(lesson)), place_of(0.5, 4.5));
-    vec![stage, key, score]
+    let stage = held_of(&stage_of(lesson));
+    let ask = held_of(&ask_of(lesson));
+    let score = held_of(&score_of(lesson));
+    vec![
+        crate::text::line_of(stage, at_row(stage, 0), crate::colours::INK),
+        crate::text::line_of(ask, at_row(ask, 2), crate::colours::INK),
+        crate::text::line_of(score, at_row(score, 8), crate::colours::INK),
+    ]
 }
 
 #[doc = "The stage the lesson is in, as the text the frame draws."]
@@ -112,12 +124,6 @@ fn stage_late_of(stage: Stage) -> String {
 #[must_use]
 fn score_of(lesson: &Lesson) -> String {
     format!("SCORE {}", lesson.run.score())
-}
-
-#[doc = "One line of text, in the place the page puts it, drawn in the ink colour."]
-#[must_use]
-const fn line_at(text: &'static str, place: crate::text::Place) -> Line {
-    crate::text::line_of(text, place, crate::colours::INK)
 }
 
 #[doc = "One key the lesson asks for, as the letter the frame draws."]

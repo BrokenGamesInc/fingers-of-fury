@@ -5,9 +5,11 @@ use std::fs;
 use std::io;
 use std::path::Path;
 
-#[doc = "How far a player has got: the lesson they are on and the score they reached."]
+#[doc = "How far a player has got: the lesson they are on, the score they reached, and whether a file held them."]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub(crate) struct Progress {
+    #[doc = "True while a save file was read from the disk."]
+    pub found: bool,
     #[doc = "The lesson the player is on."]
     pub lesson: LessonId,
     #[doc = "The best score the player reached."]
@@ -37,7 +39,7 @@ pub(crate) fn decode(text: &str) -> Progress {
     let mut parts = text.split_whitespace();
     let lesson = lesson_of(parts.next().unwrap_or(""));
     let score = parts.next().unwrap_or("0").parse().unwrap_or(0);
-    Progress { lesson, score }
+    Progress { found: true, lesson, score }
 }
 
 #[doc = "The text a progress saves as: its lesson and its score, one line."]

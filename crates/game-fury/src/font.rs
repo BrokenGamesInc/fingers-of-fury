@@ -1,9 +1,14 @@
-#![doc = "The seven rows of one letter of the bitmap font, and the pixel each one lights."]
+#![doc = "The bitmap font the front end draws text in, seven rows to a letter."]
 
 use crate::glyphs::{COUNT, GLYPHS, ORDER};
-use crate::text::{TALL, WIDE};
 
-#[doc = "The rows one byte draws as, blank for a byte the font holds no row for."]
+#[doc = "How many pixels one letter of the font holds across."]
+pub(crate) const WIDE: usize = 5;
+
+#[doc = "How many pixels one letter of the font holds up."]
+pub(crate) const TALL: usize = 7;
+
+#[doc = "The seven rows one byte draws as, blank for a byte the font holds no row for."]
 #[must_use]
 pub(crate) fn rows_of(byte: u8) -> [u8; TALL] {
     let at = order_of(byte);

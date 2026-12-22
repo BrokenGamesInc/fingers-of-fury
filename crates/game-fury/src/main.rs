@@ -7,17 +7,29 @@ mod colours;
 mod corner;
 mod counts;
 mod draw;
+mod dvorak;
 mod font;
+mod frames;
 mod glsl;
 mod glyphs;
 mod hold;
 mod hud;
+mod keep;
 mod loop_run;
+mod menu;
+mod options;
+mod page;
+mod pages;
+mod qwerty;
+mod run;
 mod save;
 mod shapes;
 mod size;
+mod spot;
 mod text;
 mod view;
+mod walk;
+mod window;
 
 #[cfg(test)]
 mod byte_of_tests;
@@ -25,6 +37,8 @@ mod byte_of_tests;
 mod corner_tests;
 #[cfg(test)]
 mod glyphs_tests;
+#[cfg(test)]
+mod loop_run_lesson_tests;
 #[cfg(test)]
 mod loop_run_tests;
 #[cfg(test)]
@@ -54,6 +68,7 @@ fn conf() -> Conf {
         window_width: WIDTH,
         window_height: HEIGHT,
         high_dpi: true,
+        platform: miniquad::conf::Platform { blocking_event_loop: true, ..Default::default() },
         ..Default::default()
     }
 }

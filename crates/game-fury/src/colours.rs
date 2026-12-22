@@ -14,3 +14,6 @@ pub(crate) const BALL: [f32; 4] = [0.98, 0.9, 0.4, 1.0];
 
 #[doc = "The colour the letters of the frame are drawn in."]
 pub(crate) const INK: [f32; 4] = [0.95, 0.95, 0.98, 1.0];
+
+#[doc = "The colour a letter of an item a page cannot open is drawn in."]
+pub(crate) const DIM: [f32; 4] = [0.42, 0.42, 0.5, 1.0];

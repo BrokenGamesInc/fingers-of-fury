@@ -1,8 +1,8 @@
 #![doc = "Tests for the text a frame draws."]
 
 use crate::colours::INK;
-use crate::font::rows_of;
-use crate::text::{GAP, Line, TALL, WIDE, line_of, pixels_of, place_of};
+use crate::font::{TALL, WIDE, rows_of};
+use crate::text::{GAP, Line, line_of, pixels_of, place_of, wide_of};
 
 #[doc = "A line of one text, in one place."]
 const fn line(text: &'static str) -> Line {
@@ -29,6 +29,25 @@ fn one_letter_holds_five_pixels_across() {
 #[test]
 fn one_letter_holds_seven_pixels_up() {
     assert_eq!(TALL, 7, "a letter holds seven pixels up");
+}
+
+#[test]
+fn a_longer_line_runs_further_across() {
+    assert!(wide_of("AB") > wide_of("A"), "two letters run further than one");
+}
+
+#[test]
+fn a_letter_of_the_line_sits_inside_the_line_it_is_in() {
+    let spot = line("AB").at(1, 0);
+    let step = 7.0 * crate::text::PIXEL;
+    assert!(spot.across >= step, "the second letter starts after the first");
+}
+
+#[test]
+fn a_shorter_line_sits_further_left_than_a_longer_one() {
+    let short = crate::page::at_row("A", 0).across;
+    let long = crate::page::at_row("AAAA", 0).across;
+    assert!(short > long, "the shorter line starts further right");
 }
 
 #[test]
