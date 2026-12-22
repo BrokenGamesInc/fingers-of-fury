@@ -83,7 +83,7 @@ fn kept(held: &mut Screen) {
 #[doc = "Resizes the window to the size one place of the window setting holds."]
 pub(crate) fn resize_to(held: &mut Screen) {
     let (wide, tall) = held.held.size_at();
-    miniquad::window::set_window_size(wide, tall);
+    miniquad::window::set_window_size(wide.into(), tall.into());
     held.wide = crate::window::cells_of(wide);
     held.tall = crate::window::cells_of(tall);
     held.board = None;

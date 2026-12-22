@@ -1,7 +1,7 @@
 #![doc = "The four settings the options page holds, and the text it draws them in."]
 
 #[doc = "The three window sizes the window setting walks through, in the pixels the API counts."]
-pub(crate) const SIZES: [(u32, u32); 3] = [(960, 600), (1280, 720), (640, 400)];
+pub(crate) const SIZES: [(u16, u16); 3] = [(960, 600), (1280, 720), (640, 400)];
 
 #[doc = "The two keyboard layouts the layout setting walks through."]
 pub(crate) const LAYOUTS: [&str; 2] = ["QWERTY", "DVORAK"];
@@ -28,7 +28,7 @@ impl Held {
 
     #[doc = "The size one place of the window setting holds, in the pixels the API counts."]
     #[must_use]
-    pub(crate) fn size_at(self) -> (u32, u32) {
+    pub(crate) fn size_at(self) -> (u16, u16) {
         let held = SIZES.get(self.size).copied();
         held.unwrap_or((0, 0))
     }
