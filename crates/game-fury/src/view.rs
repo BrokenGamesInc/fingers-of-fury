@@ -1,5 +1,9 @@
 #![doc = "The board a frame draws, in board units: the wall, the paddle and the ball on it."]
 
+use crate::blit::viewport;
+use crate::corner::Fit;
+use crate::frames::Res;
+use crate::size::whole_of;
 use game_core::{Board, Lesson, Wall};
 
 #[doc = "One point of the window, in the pixels the API counts."]
@@ -83,15 +87,25 @@ pub(crate) const fn stood(wall: Wall) -> [bool; 7] {
     [first[0], first[1], first[2], first[3], last[0], last[1], last[2]]
 }
 
-#[doc = "Where one point of the window sits on the board, in cells, the board square and in the middle."]
+#[doc = "Where one point of the window sits on the board, in cells, through the letterboxed low-res frame."]
 #[must_use]
-pub(crate) fn point_of(spot: Spot, span: Span) -> (f32, f32) {
-    let side = span.wide.min(span.tall);
-    if side <= 0.0 {
+#[expect(
+    clippy::as_conversions,
+    clippy::cast_precision_loss,
+    reason = "the pixel counts are small whole numbers the f32 holds exactly"
+)]
+pub(crate) fn point_of(spot: Spot, span: Span, res: Res, fit: Fit) -> (f32, f32) {
+    if span.wide <= 0.0 || span.tall <= 0.0 {
         return (-1.0, -1.0);
     }
-    let cells = crate::shapes::cells_of();
-    let across = (spot.x - (span.wide - side) / 2.0) / side * cells;
-    let down = (spot.y - (span.tall - side) / 2.0) / side * cells;
-    (across, cells - down)
+    let view = viewport(res.wide, res.tall, whole_of(span.wide), whole_of(span.tall));
+    let scale = (view.2 / res.wide.max(1)) as f32;
+    let across = (spot.x - view.0 as f32) / scale;
+    let down = span.tall - spot.y - view.1 as f32;
+    let high = down / scale;
+    let across_clip = (2.0 * across) / res.wide as f32 - 1.0;
+    let high_clip = (2.0 * high) / res.tall as f32 - 1.0;
+    let across_cell = (across_clip - fit.left) / fit.wide;
+    let high_cell = (high_clip - fit.low) / fit.tall;
+    (across_cell, high_cell)
 }

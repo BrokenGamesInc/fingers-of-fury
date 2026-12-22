@@ -85,12 +85,13 @@ fn the_credits_page_walks_back_to_the_menu_on_one_press() {
     assert!(matches!(held.page(), Page::Menu), "the credits walk back to the menu");
 }
 
-#[doc = "A press of a key the menu never names holds the menu page."]
+#[doc = "A press of a key the menu never names holds the menu page and leaves it open."]
 #[test]
 fn a_press_of_a_key_the_menu_never_names_holds_the_menu_page() {
     let mut held = screen();
     held.press(Key::Z);
     assert!(matches!(held.page(), Page::Menu), "a key the menu never names holds the menu");
+    assert!(!held.quit, "a key the menu never names does not close the window");
 }
 
 #[doc = "The levels page walks back to the menu on one press."]

@@ -83,15 +83,14 @@ pub fn drive(
     running(lesson, input, &mut draw)
 }
 
+#[doc = "The callback the loop draws each frame with."]
+type Draw<'a> = dyn FnMut(Input, &Lesson) -> std::io::Result<()> + 'a;
+
 #[doc = "Reads bytes until the console ends, drawing each frame the byte asks for."]
 #[doc = ""]
 #[doc = "# Errors"]
 #[doc = "Returns the console error when a read or a draw fails."]
-fn running(
-    lesson: &mut Lesson,
-    input: &mut impl Read,
-    draw: &mut impl FnMut(Input, &Lesson) -> std::io::Result<()>,
-) -> std::io::Result<()> {
+fn running(lesson: &mut Lesson, input: &mut impl Read, draw: &mut Draw<'_>) -> std::io::Result<()> {
     while advanced(lesson, input, draw)? {}
     Ok(())
 }
@@ -103,7 +102,7 @@ fn running(
 fn advanced(
     lesson: &mut Lesson,
     input: &mut impl Read,
-    draw: &mut impl FnMut(Input, &Lesson) -> std::io::Result<()>,
+    draw: &mut Draw<'_>,
 ) -> std::io::Result<bool> {
     match turn(lesson, read_byte(input)?) {
         Input::Key | Input::Ignored => draw(Input::Key, lesson)?,
@@ -118,10 +117,7 @@ fn advanced(
 #[doc = ""]
 #[doc = "# Errors"]
 #[doc = "Returns the error the draw failed with."]
-fn opened(
-    draw: &mut impl FnMut(Input, &Lesson) -> std::io::Result<()>,
-    lesson: &Lesson,
-) -> std::io::Result<()> {
+fn opened(draw: &mut Draw<'_>, lesson: &Lesson) -> std::io::Result<()> {
     draw(Input::Key, lesson)
 }
 
@@ -129,10 +125,7 @@ fn opened(
 #[doc = ""]
 #[doc = "# Errors"]
 #[doc = "Returns the error the draw failed with."]
-fn restarted(
-    lesson: &mut Lesson,
-    draw: &mut impl FnMut(Input, &Lesson) -> std::io::Result<()>,
-) -> std::io::Result<()> {
+fn restarted(lesson: &mut Lesson, draw: &mut Draw<'_>) -> std::io::Result<()> {
     *lesson = on(lesson.id);
     draw(Input::Restart, lesson)
 }

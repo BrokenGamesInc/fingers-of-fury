@@ -1,6 +1,10 @@
 use super::{Input, apply, drive, read_byte, turn};
-use game_core::{Key, Lesson, Stage};
+use game_core::{GUARD, Key, Lesson, Stage};
 use std::io::{Cursor, Read};
+
+#[path = "../../game-core/src/walked_tests.rs"]
+mod walked_tests;
+use walked_tests::walked;
 
 #[test]
 fn a_lesson_key_reaches_the_lesson() {
@@ -105,12 +109,5 @@ fn a_passed_lesson_can_move_on_to_the_next_one() {
 
 #[doc = "A lesson tapped through to the end, or a fresh one when the taps ran out."]
 fn played_through() -> Lesson {
-    let mut lesson = Lesson::new();
-    let mut guard = 0;
-    while !lesson.done() && guard < 400 {
-        let key = lesson.asks();
-        lesson.tap(key);
-        guard += 1;
-    }
-    lesson
+    walked(Lesson::new())
 }

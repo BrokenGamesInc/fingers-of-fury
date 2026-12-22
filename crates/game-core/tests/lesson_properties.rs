@@ -1,69 +1,26 @@
 #![doc = "Property tests for the lesson, its steps and the score."]
 
 use game_core::{
-    FIRST, Key, LAST, Lesson, Run, STEP_TAPS, Stage, learned, round_for, round_keys, step_key,
+    FIRST, GUARD, Key, LAST, Lesson, Run, STEP_TAPS, Stage, learned, round_for, round_keys,
+    step_key,
 };
 use proptest::prelude::*;
 
-#[doc = "Every key of the game, for the generator."]
-const ALL_KEYS: [Key; 17] = [
-    Key::A,
-    Key::D,
-    Key::E,
-    Key::F,
-    Key::I,
-    Key::J,
-    Key::K,
-    Key::L,
-    Key::O,
-    Key::P,
-    Key::Q,
-    Key::R,
-    Key::S,
-    Key::T,
-    Key::U,
-    Key::W,
-    Key::Y,
-];
-
-#[doc = "Draws one of the game's keys."]
-fn any_key() -> impl Strategy<Value = Key> {
-    (0..ALL_KEYS.len()).prop_map(|index| ALL_KEYS.get(index).copied().unwrap_or(Key::F))
-}
-
-#[doc = "A run of `correct` hits and `missed` misses."]
-const fn run_of(correct: u32, missed: u32) -> Run {
-    let mut run = Run::new();
-    let mut index = 0;
-    while index < correct {
-        run = run.hit();
-        index += 1;
-    }
-    index = 0;
-    while index < missed {
-        run = run.miss();
-        index += 1;
-    }
-    run
-}
+#[path = "common/keys.rs"]
+mod keys;
+#[path = "common/run.rs"]
+mod run;
+#[path = "../src/walked_tests.rs"]
+mod walked_tests;
+use keys::any_key;
+use run::run_of;
+use walked_tests::walked;
 
 #[doc = "Taps `keys` into a fresh lesson."]
 fn tapped(keys: &[Key]) -> Lesson {
     let mut lesson = Lesson::new();
     for key in keys {
         lesson.tap(*key);
-    }
-    lesson
-}
-
-#[doc = "Walks a lesson until it is done, or gives up."]
-fn walked() -> Lesson {
-    let mut lesson = Lesson::new();
-    let mut guard = 0;
-    while !lesson.done() && guard < LAST * 20 {
-        let key = lesson.asks();
-        lesson.tap(key);
-        guard += 1;
     }
     lesson
 }
@@ -137,7 +94,7 @@ proptest! {
 
     #[test]
     fn a_full_lesson_is_done(keys in prop::collection::vec(any_key(), 0..5)) {
-        let mut lesson = walked();
+        let mut lesson = walked(Lesson::new());
         for key in keys {
             lesson.tap(key);
         }

@@ -1,17 +1,16 @@
 #![doc = "Integration test: pipes console bytes through the game and checks what it draws."]
-use std::io::Write;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
 
-#[doc = "The path of the built executable, set by cargo for integration tests."]
-const PROGRAM: &str = env!("CARGO_BIN_EXE_finger-of-fury");
+#[path = "common/process.rs"]
+mod process;
+use process::attempt_in;
 
 #[doc = "How many keys a player is allowed to answer, past the taps a full run of lessons needs."]
 const REACH: usize = 400;
 
 #[doc = "Feeds `input` to the game and returns everything it wrote, empty on any failure."]
 fn played(input: &[u8]) -> String {
-    start(input).unwrap_or_default()
+    attempt_in(&scratch(), &[], input).unwrap_or_default()
 }
 
 #[doc = "Feeds one byte `count` times and returns what the game drew."]
@@ -27,19 +26,6 @@ fn scratch() -> PathBuf {
         .map(|turn| root.join(format!("{owner}-{turn}")))
         .find(|dir| std::fs::create_dir_all(root).is_ok() && std::fs::create_dir(dir).is_ok())
         .unwrap_or_else(|| root.to_path_buf())
-}
-
-#[doc = "Runs the game on `input`, or None when the process cannot be driven."]
-fn start(input: &[u8]) -> Option<String> {
-    let mut child = Command::new(PROGRAM)
-        .current_dir(scratch())
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .spawn()
-        .ok()?;
-    child.stdin.as_mut()?.write_all(input).ok()?;
-    let out = child.wait_with_output().ok()?;
-    String::from_utf8(out.stdout).ok()
 }
 
 #[doc = "The key the last drawn frame asked for, or None when no frame named one."]
@@ -95,7 +81,7 @@ fn a_tap_shows_what_is_left() {
 
 #[test]
 fn the_game_ends_when_the_console_ends() {
-    assert!(start(b"").is_some(), "the game runs to the end of input");
+    assert!(attempt_in(&scratch(), &[], b"").is_some(), "the game runs to the end of input");
 }
 
 #[test]

@@ -57,7 +57,7 @@ pub(crate) fn run(
     greet(out)?;
     let mut console = Console { input, out };
     let mut lesson = resumed();
-    taught(player, &mut lesson, &mut console)?;
+    console.taught(player, &mut lesson)?;
     let reached = lesson;
     let bot = bot_play(reached);
     Ok(bot)
@@ -72,40 +72,28 @@ fn kept(lesson: &Lesson) {
     write(save_path(), saved).ok();
 }
 
-#[doc = "Drives one lesson, then keeps driving while a passed lesson has one after it."]
-fn taught<R, W>(
-    player: Player,
-    lesson: &mut Lesson,
-    console: &mut Console<R, W>,
-) -> std::io::Result<()>
-where
-    R: Read,
-    W: Write,
-{
-    report(&mut console.out, &drawn(lesson))?;
-    driven(player, lesson, console)?;
-    report(&mut console.out, &drawn(lesson))?;
-    kept(lesson);
-    let Some(next) = lesson.moved_on() else { return Ok(()) };
-    *lesson = next;
-    greet_row(&mut console.out, lesson.id)?;
-    taught(player, lesson, console)
-}
+impl<R: Read, W: Write> Console<R, W> {
+    #[doc = "Drives one lesson, then keeps driving while a passed lesson has one after it."]
+    fn taught(&mut self, player: Player, lesson: &mut Lesson) -> std::io::Result<()> {
+        report(&mut self.out, &drawn(lesson))?;
+        self.driven(player, lesson)?;
+        report(&mut self.out, &drawn(lesson))?;
+        kept(lesson);
+        let Some(next) = lesson.moved_on() else { return Ok(()) };
+        *lesson = next;
+        greet_row(&mut self.out, lesson.id)?;
+        self.taught(player, lesson)
+    }
 
-#[doc = "Drives one lesson to its end with the chosen player."]
-fn driven<R, W>(
-    player: Player,
-    lesson: &mut Lesson,
-    console: &mut Console<R, W>,
-) -> std::io::Result<()>
-where
-    R: Read,
-    W: Write,
-{
-    let Console { input, out } = console;
-    match player {
-        Player::Hands => game_shell::drive(lesson, input, |asked, next| shown(asked, next, out)),
-        Player::Machine => played(lesson, out),
+    #[doc = "Drives one lesson to its end with the chosen player."]
+    fn driven(&mut self, player: Player, lesson: &mut Lesson) -> std::io::Result<()> {
+        let Self { input, out } = self;
+        match player {
+            Player::Hands => {
+                game_shell::drive(lesson, input, |asked, next| shown(asked, next, out))
+            }
+            Player::Machine => played(lesson, out),
+        }
     }
 }
 

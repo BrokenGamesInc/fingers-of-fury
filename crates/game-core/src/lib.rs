@@ -187,3 +187,5 @@ mod steer_tests;
 mod teach_tests;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod walked_tests;

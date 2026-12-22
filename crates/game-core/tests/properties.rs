@@ -3,35 +3,13 @@
 use game_core::{Board, COLUMNS, Key, LIVES, Wall, clamp, settle, tap_paddle};
 use proptest::prelude::*;
 
-#[doc = "Every key of the game, for the generator."]
-const ALL_KEYS: [Key; 17] = [
-    Key::A,
-    Key::D,
-    Key::E,
-    Key::F,
-    Key::I,
-    Key::J,
-    Key::K,
-    Key::L,
-    Key::O,
-    Key::P,
-    Key::Q,
-    Key::R,
-    Key::S,
-    Key::T,
-    Key::U,
-    Key::W,
-    Key::Y,
-];
+#[path = "common/keys.rs"]
+mod keys;
+use keys::any_key;
 
 #[doc = "The points a fully cleared wall is worth."]
 fn whole_wall() -> u32 {
     u32::try_from(COLUMNS).unwrap_or(0) * game_core::ROWS
-}
-
-#[doc = "Draws one of the game's keys."]
-fn any_key() -> impl Strategy<Value = Key> {
-    (0..ALL_KEYS.len()).prop_map(|index| ALL_KEYS.get(index).copied().unwrap_or(Key::F))
 }
 
 #[doc = "The key a greedy bot taps: J, which steps the paddle right."]

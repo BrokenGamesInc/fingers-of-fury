@@ -1,3 +1,4 @@
+use super::walked_tests::walked;
 use super::*;
 
 #[doc = "The three rows the game teaches, in the order a player meets them."]
@@ -5,14 +6,7 @@ const ROWS: [LessonId; 3] = [LessonId::HomeKeys, LessonId::TopRow, LessonId::Las
 
 #[doc = "A lesson every step has been scored."]
 fn all_done() -> Lesson {
-    let mut lesson = Lesson::new();
-    let mut guard = 0;
-    while !lesson.done() && guard < LAST * 20 {
-        let key = lesson.asks();
-        lesson.tap(key);
-        guard += 1;
-    }
-    lesson
+    walked(Lesson::new())
 }
 
 #[doc = "How many steps the home row lesson scores, as a count."]

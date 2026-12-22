@@ -6,13 +6,14 @@ use crate::loop_run::Screen;
 use crate::menu::{Opens, item_of, opens_of};
 use crate::pages::{self, Page as Where};
 use crate::play::play_page;
+use crate::tap::{Tap, tap_of};
 use game_core::{Key, LessonId, key_of_byte, on};
 use game_save::write;
 
 #[doc = "A press of a key on the menu page."]
 pub(crate) fn menu(held: &mut Screen, key: Key) {
-    let opens = opens_of(item_of(key).unwrap_or("NONE"), held.best.found);
-    match opens {
+    let Some(item) = item_of(key) else { return };
+    match opens_of(item, held.best.found) {
         Opens::Saved => open(held, held.best.lesson),
         Opens::Fresh => open(held, LessonId::HomeKeys),
         Opens::Quit => held.quit = true,
@@ -64,9 +65,9 @@ fn turn(held: &mut Screen, name: &str) {
 
 #[doc = "A press of a key on the play page."]
 pub(crate) fn play(held: &mut Screen, key: Key) {
-    let missed = held.lesson.run.missed;
+    let before = held.lesson.run;
     held.lesson.tap(key);
-    held.wrong = missed < held.lesson.run.missed;
+    held.tap = tap_of(before, held.lesson.run);
     if held.lesson.done() {
         kept(held);
         held.page = Where::Results;
@@ -90,7 +91,7 @@ pub(crate) const fn escape(held: &mut Screen) {
 #[doc = "Opens one lesson on the play page, on its first step."]
 pub(crate) const fn open(held: &mut Screen, id: LessonId) {
     held.lesson = on(id);
-    held.wrong = false;
+    held.tap = Tap::Quiet;
     held.page = Where::Play;
 }
 
@@ -112,13 +113,19 @@ pub(crate) fn resize_to(held: &Screen) {
 #[doc = "The page the screen shows, rebuilt from what it holds."]
 #[must_use]
 pub(crate) fn shown_of(screen: &Screen) -> Page {
+    crate::scene::staged(page_for(screen))
+}
+
+#[doc = "The page the screen shows, without its scenery."]
+#[must_use]
+fn page_for(screen: &Screen) -> Page {
     match screen.page {
         Where::Menu => menu_page(screen.best),
         Where::Levels => levels_page(screen.best),
         Where::Options => options_page(&screen.held),
         Where::Credits => credits_page(),
         Where::Results => results_page(&screen.lesson),
-        Where::Play => play_page(&screen.lesson, screen.wrong),
+        Where::Play => play_page(&screen.lesson, screen.tap),
     }
 }
 

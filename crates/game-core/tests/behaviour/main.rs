@@ -4,6 +4,8 @@ mod board;
 mod lesson;
 mod round;
 mod rows;
+#[path = "../common/run.rs"]
+mod run;
 mod score;
 mod world;
 

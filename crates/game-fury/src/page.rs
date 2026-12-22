@@ -10,6 +10,9 @@ pub(crate) const SPAN: f32 = 7.0;
 #[doc = "How far the two lines of a page stand apart, in cells."]
 pub(crate) const LEAD: f32 = 0.35;
 
+#[doc = "How high the foot of a page sits above the floor, in cells."]
+pub(crate) const FOOT_HIGH: f32 = 0.05;
+
 #[doc = "How far one line of a page sits above the one under it, in cells."]
 #[must_use]
 pub(crate) const fn line_step() -> f32 {

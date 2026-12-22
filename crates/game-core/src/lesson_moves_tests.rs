@@ -1,22 +1,11 @@
 #![doc = "Tests for the lesson a player moves on to once this one has passed."]
 
+use super::walked_tests::walked;
 use super::*;
 
 #[doc = "A lesson every step has been scored."]
 fn all_done() -> Lesson {
-    let mut lesson = Lesson::new();
-    let mut guard = 0;
-    while !lesson.done() && guard < guard_for() {
-        let key = lesson.asks();
-        lesson.tap(key);
-        guard += 1;
-    }
-    lesson
-}
-
-#[doc = "A generous tap count for a full run through the lesson."]
-fn guard_for() -> usize {
-    LAST * 20
+    walked(Lesson::new())
 }
 
 #[test]

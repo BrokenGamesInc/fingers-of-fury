@@ -4,9 +4,27 @@ use crate::shapes::Spot;
 use crate::text::{Line, pixels_of};
 use game_core::Key;
 
+#[doc = "The low-res frame one page draws into, in pixels. A mini game picks its own."]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct Res {
+    #[doc = "How many pixels the frame is wide."]
+    pub wide: i32,
+    #[doc = "How many pixels the frame is tall."]
+    pub tall: i32,
+}
+
+impl Default for Res {
+    #[doc = "The frame a page draws into when it names none: the NES screen."]
+    fn default() -> Self {
+        Self { wide: 256, tall: 240 }
+    }
+}
+
 #[doc = "What one page of the front end holds."]
 #[derive(Debug, Default)]
 pub(crate) struct Page {
+    #[doc = "The low-res frame the page draws into."]
+    pub res: Res,
     #[doc = "The boxes drawn first, under the text."]
     pub shapes: Vec<Spot>,
     #[doc = "The lines of text the page draws."]

@@ -18,6 +18,21 @@ case "$group" in
 esac
 known=no
 if git rev-parse --verify --quiet "$base^{commit}" > /dev/null; then known=yes; checks="commits $checks"; fi
+tested='' check=setup finished=no
+case $group in full | all) tested=$(scripts/verdict.sh tree) ;; esac
+saved() {
+  local result=fail detail="$group at $check"
+  [ "$finished" = no ] || result=pass detail=$group
+  case $group in full | all) ;; *) return 0 ;; esac
+  if [ -z "$tested" ] || [ "$(scripts/verdict.sh tree)" != "$tested" ]; then
+    echo "result not saved: commit everything first, and change no file while it runs"
+    return 0
+  fi
+  scripts/verdict.sh save "$tested" "$result" "$detail"
+  echo "result saved: $result ($detail)"
+}
+trap saved EXIT
+case $group:$tested in full: | all:) echo "uncommitted or untracked files: the result will not be saved" ;; esac
 for check in $checks; do
   echo "== $check"
   case $check:$group:$known in
@@ -28,4 +43,5 @@ for check in $checks; do
     *) "scripts/check/$check.sh" ;;
   esac
 done
+finished=yes
 echo "== all of: $checks"

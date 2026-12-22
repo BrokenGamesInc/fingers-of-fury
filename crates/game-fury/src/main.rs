@@ -1,14 +1,20 @@
 #![doc = "The real-time front end: a window, a frame loop and key events over the lesson logic."]
 #![allow(unsafe_code, reason = "the graphics API is an FFI binding")]
-#![doc = "Every module here is safe to read on its own; only draw.rs touches the API."]
+#![doc = "Every module here is safe to read on its own; only draw.rs and blit.rs touch the API."]
 
+mod blit;
+mod bricks;
 mod byte_of;
+mod cheer;
 mod colours;
 mod corner;
 mod counts;
 mod draw;
+mod drill;
 mod dvorak;
+mod figures;
 mod fingers;
+mod flash;
 mod font;
 mod frames;
 mod glsl;
@@ -18,6 +24,7 @@ mod keyboard;
 mod list;
 mod loop_run;
 mod menu;
+mod ninja;
 mod options;
 mod page;
 mod pages;
@@ -25,12 +32,18 @@ mod play;
 mod prefs;
 mod qwerty;
 mod run;
+mod scene;
+mod scenery;
 mod shapes;
 mod size;
+mod sprites;
+mod tap;
 mod text;
 mod view;
 mod walk;
 
+#[cfg(test)]
+mod blit_tests;
 #[cfg(test)]
 mod byte_of_tests;
 #[cfg(test)]
@@ -38,7 +51,11 @@ mod corner_tests;
 #[cfg(test)]
 mod counts_tests;
 #[cfg(test)]
+mod feel_tests;
+#[cfg(test)]
 mod glyphs_tests;
+#[cfg(test)]
+mod inside_tests;
 #[cfg(test)]
 mod loop_run_lesson_tests;
 #[cfg(test)]
@@ -57,6 +74,8 @@ mod results_tests;
 mod shapes_tests;
 #[cfg(test)]
 mod size_tests;
+#[cfg(test)]
+mod sprites_tests;
 #[cfg(test)]
 mod text_tests;
 #[cfg(test)]

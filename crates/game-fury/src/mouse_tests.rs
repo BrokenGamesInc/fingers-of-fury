@@ -1,11 +1,20 @@
 #![doc = "Tests for where a mouse press lands on the board."]
 
-use crate::corner::{corner_of, fit};
+use crate::corner::{Fit, corner_of, fit};
+use crate::frames::Res;
 use crate::shapes::{Spot as Box, cells_of};
 use crate::view::{Span, Spot, point_of};
 
 #[doc = "The window the front end opens."]
 const OPEN: Span = Span { wide: 960.0, tall: 600.0 };
+
+#[doc = "The frame every page draws into when it names none."]
+const NES: Res = Res { wide: 256, tall: 240 };
+
+#[doc = "The fit of the frame every page draws into when it names none."]
+fn board_fit() -> Fit {
+    fit(256.0, 240.0)
+}
 
 #[doc = "Whether two counts of cells are the same to a hundredth of a cell."]
 fn near(first: f32, second: f32) -> bool {
@@ -19,34 +28,45 @@ fn at(across: f32, high: f32) -> Box {
 
 #[test]
 fn the_middle_of_the_window_is_the_middle_of_the_board() {
-    let (across, high) = point_of(Spot { x: 480.0, y: 300.0 }, OPEN);
+    let (across, high) = point_of(Spot { x: 480.0, y: 300.0 }, OPEN, NES, board_fit());
     assert!(near(across, cells_of() / 2.0), "across was {across}");
     assert!(near(high, cells_of() / 2.0), "high was {high}");
 }
 
 #[test]
-fn the_top_left_of_the_board_sits_inside_the_left_margin() {
-    let (across, high) = point_of(Spot { x: 180.0, y: 0.0 }, OPEN);
+fn the_top_left_of_the_board_lands_on_its_first_cell() {
+    let (across, high) = point_of(Spot { x: 240.0, y: 60.0 }, OPEN, NES, board_fit());
     assert!(near(across, 0.0), "across was {across}");
     assert!(near(high, cells_of()), "high was {high}");
 }
 
 #[test]
 fn a_press_in_the_margin_lands_left_of_the_board() {
-    let (across, _) = point_of(Spot { x: 10.0, y: 300.0 }, OPEN);
+    let (across, _) = point_of(Spot { x: 10.0, y: 300.0 }, OPEN, NES, board_fit());
     assert!(across < 0.0, "across was {across}");
 }
 
 #[test]
-fn a_press_low_in_the_window_lands_low_on_the_board() {
-    let (_, high) = point_of(Spot { x: 480.0, y: 600.0 }, OPEN);
+fn a_press_on_the_floor_of_the_board_lands_on_its_first_row() {
+    let (_, high) = point_of(Spot { x: 480.0, y: 540.0 }, OPEN, NES, board_fit());
     assert!(near(high, 0.0), "high was {high}");
 }
 
 #[test]
 fn a_window_with_no_size_lands_every_press_off_the_board() {
-    let (across, high) = point_of(Spot { x: 1.0, y: 1.0 }, Span { wide: 0.0, tall: 0.0 });
+    let (across, high) =
+        point_of(Spot { x: 1.0, y: 1.0 }, Span { wide: 0.0, tall: 0.0 }, NES, board_fit());
     assert!(across < 0.0 && high < 0.0, "landed on {across}, {high}");
+}
+
+#[test]
+fn a_page_that_picks_its_own_frame_maps_its_own_board() {
+    let res = Res { wide: 320, tall: 240 };
+    let fit = fit(320.0, 240.0);
+    let span = Span { wide: 640.0, tall: 480.0 };
+    let (across, high) = point_of(Spot { x: 80.0, y: 480.0 }, span, res, fit);
+    assert!(near(across, 0.0), "across was {across}");
+    assert!(near(high, 0.0), "high was {high}");
 }
 
 #[test]

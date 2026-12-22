@@ -27,6 +27,17 @@ fn on(play: &Catch) -> Word {
     play.on()
 }
 
+#[doc = "A home row catch after every letter is answered with the key `answer` picks."]
+fn played_out(answer: impl Fn(&Catch) -> Key) -> Catch {
+    let mut scored = home();
+    let mut guard = 0;
+    while !scored.over() && guard < reach() {
+        scored = scored.tap(answer(&scored));
+        guard += 1;
+    }
+    scored
+}
+
 #[test]
 fn the_catch_knows_a_word_for_every_lesson_it_serves() {
     assert_eq!(home().words().len(), 4, "the catch knows four words");
@@ -87,35 +98,20 @@ fn a_word_ends_once_its_letters_are_asked() {
 
 #[test]
 fn the_letters_come_in_the_order_their_words_write_them() {
-    let mut scored = home();
-    let mut guard = 0;
-    while !scored.over() && guard < reach() {
-        scored = scored.tap(scored.asks());
-        guard += 1;
-    }
+    let scored = played_out(Catch::asks);
     assert!(scored.over(), "the catch ends inside the guard");
     assert_eq!(scored.caught, home().words().len() * CATCH, "every letter was caught");
 }
 
 #[test]
 fn the_catch_passes_when_no_letter_is_missed() {
-    let mut scored = home();
-    let mut guard = 0;
-    while !scored.over() && guard < reach() {
-        scored = scored.tap(scored.asks());
-        guard += 1;
-    }
+    let scored = played_out(Catch::asks);
     assert!(scored.passed(), "the catch is passed with no misses");
 }
 
 #[test]
 fn a_catch_of_misses_is_not_passed() {
-    let mut scored = home();
-    let mut guard = 0;
-    while !scored.over() && guard < reach() {
-        scored = scored.tap(Key::Z);
-        guard += 1;
-    }
+    let scored = played_out(|_| Key::Z);
     assert!(scored.over(), "the catch ends once every letter has gone past");
     assert_eq!(scored.missed, home().words().len() * CATCH, "every letter went past");
     assert!(!scored.passed(), "a catch of misses is not passed");

@@ -1,5 +1,6 @@
 #![doc = "Cucumber steps for scoring a run of taps."]
 #![allow(clippy::needless_pass_by_ref_mut, reason = "cucumber steps take mutable world")]
+use super::run::run_of;
 use super::world::GameState;
 use cucumber::{given, then, when};
 use game_core::Run;
@@ -10,44 +11,28 @@ const fn no_taps(world: &mut GameState) {
 }
 
 #[given(expr = "a player who tapped {int} keys correctly")]
-const fn tapped_correctly(world: &mut GameState, count: i32) {
-    world.run = taps_then_misses(count, 0);
+const fn tapped_correctly(world: &mut GameState, count: u32) {
+    world.run = run_of(count, 0);
 }
 
 #[given(expr = "a player who tapped {int} keys correctly and missed {int}")]
-const fn tapped_and_missed(world: &mut GameState, correct: i32, missed: i32) {
-    world.run = taps_then_misses(correct, missed);
+const fn tapped_and_missed(world: &mut GameState, correct: u32, missed: u32) {
+    world.run = run_of(correct, missed);
 }
 
 #[given(expr = "a player who tapped {int} correctly then missed {int} then tapped {int} correctly")]
-const fn taps_broken_then_saved(world: &mut GameState, first: i32, missed: i32, second: i32) {
-    let run = taps_then_misses(first, missed);
+const fn taps_broken_then_saved(world: &mut GameState, first: u32, missed: u32, second: u32) {
+    let run = run_of(first, missed);
     let run = tapped_more(run, second);
     world.run = run;
 }
 
 #[doc = "The run with `more` more correct taps on the end."]
-const fn tapped_more(run: Run, more: i32) -> Run {
+const fn tapped_more(run: Run, more: u32) -> Run {
     let mut run = run;
     let mut index = 0;
     while index < more {
         run = run.hit();
-        index += 1;
-    }
-    run
-}
-
-#[doc = "The run of `correct` hits, `missed` misses and `correct` more hits."]
-const fn taps_then_misses(correct: i32, missed: i32) -> Run {
-    let mut run = Run::new();
-    let mut index = 0;
-    while index < correct {
-        run = run.hit();
-        index += 1;
-    }
-    index = 0;
-    while index < missed {
-        run = run.miss();
         index += 1;
     }
     run

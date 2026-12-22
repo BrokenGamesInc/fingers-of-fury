@@ -4,6 +4,7 @@ use crate::draw::{Draw, opened, page, resized};
 use crate::options::Held;
 use crate::pages::Page as Where;
 use crate::run::{OPEN_TALL, OPEN_WIDE, saved};
+use crate::tap::Tap;
 use crate::view::Spot as Point;
 use crate::view::{Span, point_of};
 use crate::walk;
@@ -21,7 +22,7 @@ pub(crate) struct Screen {
     pub held: Held,
     pub wide: f32,
     pub tall: f32,
-    pub wrong: bool,
+    pub tap: Tap,
     pub quit: bool,
 }
 
@@ -76,11 +77,11 @@ impl Screen {
     }
 
     #[doc = "Takes in the size the window has now, and fits the board to it."]
-    fn sized(&mut self, wide: f32, tall: f32) {
+    const fn sized(&mut self, wide: f32, tall: f32) {
         self.wide = wide;
         self.tall = tall;
-        if let Some(board) = self.board.as_mut() {
-            unsafe { resized(board, wide, tall) };
+        if let Some(board) = &mut self.board {
+            resized(board, wide, tall);
         }
     }
 
@@ -145,8 +146,10 @@ impl EventHandler for Screen {
         if button != MouseButton::Left {
             return;
         }
+        let board = self.drawn();
+        let (res, fit) = board.frame();
         let span = Span { wide: self.wide, tall: self.tall };
-        let (across, high) = point_of(Point { x, y }, span);
+        let (across, high) = point_of(Point { x, y }, span, res, fit);
         walk::click(self, across, high);
         self.settled();
     }

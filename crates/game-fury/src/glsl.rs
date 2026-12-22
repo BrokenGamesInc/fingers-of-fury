@@ -82,3 +82,53 @@ pub(crate) unsafe fn corner(program: u32) -> i32 {
 pub(crate) unsafe fn fill(program: u32) -> i32 {
     unsafe { gl::glGetUniformLocation(program, FILL.as_ptr().cast()) }
 }
+
+#[doc = "The GLSL ES 1.00 blit vertex source: the quad corner in, the texel coordinate out."]
+pub(crate) const BLIT_VERTEX: &str = concat!(
+    "attribute vec2 point;\n",
+    "varying vec2 shade;\n",
+    "void main() {\n",
+    "    shade = point * 0.5 + 0.5;\n",
+    "    gl_Position = vec4(point, 0.0, 1.0);\n",
+    "}\n"
+);
+
+#[doc = "The GLSL ES 1.00 blit fragment source: one texel of the low-res frame, nearest."]
+pub(crate) const BLIT_FRAGMENT: &str = concat!(
+    "precision mediump float;\n",
+    "varying vec2 shade;\n",
+    "uniform sampler2D unit;\n",
+    "void main() {\n",
+    "    gl_FragColor = texture2D(unit, shade);\n",
+    "}\n"
+);
+
+#[doc = "The name of the corner attribute of the blit, as the shader writes it."]
+const BLIT_POINT: &[u8] = b"point\0";
+
+#[doc = "The name of the texture sampler of the blit, as the shader writes it."]
+const BLIT_UNIT: &[u8] = b"unit\0";
+
+#[doc = "The program the blit is drawn with: a textured fullscreen quad."]
+#[must_use]
+pub(crate) unsafe fn blit_program() -> u32 {
+    let program = unsafe { gl::glCreateProgram() };
+    unsafe {
+        stage(program, gl::GL_VERTEX_SHADER, BLIT_VERTEX);
+        stage(program, gl::GL_FRAGMENT_SHADER, BLIT_FRAGMENT);
+        gl::glLinkProgram(program);
+    }
+    program
+}
+
+#[doc = "Where the blit's corner attribute is bound in the program."]
+#[must_use]
+pub(crate) unsafe fn blit_corner(program: u32) -> i32 {
+    unsafe { gl::glGetAttribLocation(program, BLIT_POINT.as_ptr().cast()) }
+}
+
+#[doc = "Where the blit's texture sampler is bound in the program."]
+#[must_use]
+pub(crate) unsafe fn blit_unit(program: u32) -> i32 {
+    unsafe { gl::glGetUniformLocation(program, BLIT_UNIT.as_ptr().cast()) }
+}

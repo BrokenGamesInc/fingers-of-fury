@@ -1,25 +1,30 @@
 #![doc = "The play page: the wall, the keyboard, the key the lesson asks for and the numbers around them."]
 
+use crate::cheer::{cheer_of, combo_of};
 use crate::colours::{ACCENT, BAD, DIM, INK};
+use crate::drill::warming;
+use crate::figures::breaker_of;
 use crate::fingers::{name_of, tint_of};
-use crate::frames::Page;
-use crate::page::{SPAN, tinted_of};
-use crate::shapes::{ROWS, Spot, ball_spot, pad_spot, row_spots};
+use crate::flash::{frame_of, sparks_of};
+use crate::frames::{Page, Res};
+use crate::page::{FOOT_HIGH, SPAN, tinted_of};
+use crate::shapes::Spot;
+use crate::tap::Tap;
 use crate::text::{Line, line_of, place_of, wide_at};
-use crate::view::{View, stood, view_of};
+use crate::view::{stood, view_of};
 use game_core::{Lesson, Stage, finger_of, letter_of};
 
 #[doc = "How many cells one pixel of the big letter is."]
-const BIG: f32 = 0.14;
+const BIG: f32 = 0.12;
 
 #[doc = "How high the big letter sits above the floor, in cells."]
-const BIG_HIGH: f32 = 2.65;
+const BIG_HIGH: f32 = 2.55;
 
 #[doc = "How high the prompt sits above the floor, in cells."]
 const PROMPT_HIGH: f32 = 6.1;
 
 #[doc = "How high the name of the finger sits above the floor, in cells."]
-const FINGER_HIGH: f32 = 2.2;
+const FINGER_HIGH: f32 = 2.15;
 
 #[doc = "How high the header sits above the floor, in cells."]
 const HEADER_HIGH: f32 = 6.55;
@@ -27,26 +32,40 @@ const HEADER_HIGH: f32 = 6.55;
 #[doc = "How far the header and the footer stand in from the edge of the board, in cells."]
 const EDGE: f32 = 0.15;
 
-#[doc = "The page of one lesson being played, and whether the last tap was wrong."]
+#[doc = "The page of one lesson being played, with the flash and the cheer of its last tap."]
 #[must_use]
-pub(crate) fn play_page(lesson: &Lesson, wrong: bool) -> Page {
+pub(crate) fn play_page(lesson: &Lesson, tap: Tap) -> Page {
     let (mut shapes, mut lines) = crate::keyboard::caps_of(lesson);
-    shapes.extend(breaker_of(&view_of(lesson)));
-    lines.extend(header_of(lesson));
-    lines.extend(ask_of(lesson, wrong));
-    lines.push(finger_line(lesson));
+    shapes.extend(board_shapes(lesson, tap));
+    lines.extend(words_of(lesson, tap));
     lines.extend(footer_of(lesson));
-    Page { shapes, lines, touches: Vec::new() }
+    Page { res: Res::default(), shapes, lines, touches: Vec::new() }
 }
 
-#[doc = "The boxes of the wall, the paddle and the ball."]
+#[doc = "The words of the play page: the header, the combo, the ask and the finger."]
 #[must_use]
-fn breaker_of(view: &View) -> Vec<Spot> {
-    let stood = stood(view.wall);
-    let wall = (0..ROWS).flat_map(row_spots).zip(stood.into_iter().cycle());
-    let blocks = wall.filter(|(_, up)| *up).map(|(spot, _)| spot);
-    let ball = (!view.fallen).then(|| ball_spot(view.ball));
-    blocks.chain([pad_spot(view.paddle)]).chain(ball).collect()
+fn words_of(lesson: &Lesson, tap: Tap) -> Vec<Line> {
+    let mut lines = Vec::new();
+    lines.extend(header_of(lesson));
+    lines.extend(combo_of(lesson));
+    lines.extend(ask_of(lesson, tap));
+    lines.push(finger_line(lesson));
+    lines
+}
+
+#[doc = "The boxes of the board, the flash of the last tap and the sparks it threw."]
+#[must_use]
+fn board_shapes(lesson: &Lesson, tap: Tap) -> Vec<Spot> {
+    let mut shapes = breaker_of(&view_of(lesson), wall_stood(lesson));
+    shapes.extend(frame_of(tap));
+    shapes.extend(sparks_of(lesson, tap));
+    shapes
+}
+
+#[doc = "The seven columns the wall shows: the drill's own progress while it warms up, else the round's wall."]
+#[must_use]
+fn wall_stood(lesson: &Lesson) -> [bool; 7] {
+    if warming(lesson) { crate::drill::stood_of(lesson) } else { stood(view_of(lesson).wall) }
 }
 
 #[doc = "The step and the score, on the top line of the board."]
@@ -85,15 +104,23 @@ fn stage_prompt(stage: Stage, left: usize) -> String {
 
 #[doc = "The big letter to tap, or the word of the catch, with the prompt over it."]
 #[must_use]
-fn ask_of(lesson: &Lesson, wrong: bool) -> Vec<Line> {
-    let tint = if wrong { BAD } else { INK };
-    let mut lines = vec![lifted(tinted_of(prompt_of(lesson), 0, ACCENT), PROMPT_HIGH)];
+fn ask_of(lesson: &Lesson, tap: Tap) -> Vec<Line> {
+    let tint = if tap == Tap::Miss { BAD } else { INK };
+    let mut lines = vec![prompt_line(lesson, tap)];
     if lesson.catch_open() {
         lines.extend(word_lines(lesson, tint));
     } else {
         lines.push(big_letter(letter_text(lesson.asks()), 0, tint));
     }
     lines
+}
+
+#[doc = "The line under the header: the prompt, or the cheer the last tap earned in its place."]
+#[must_use]
+fn prompt_line(lesson: &Lesson, tap: Tap) -> Line {
+    let word = cheer_of(lesson, tap).unwrap_or_default();
+    let text = if word.is_empty() { prompt_of(lesson) } else { word.to_owned() };
+    lifted(tinted_of(text, 0, ACCENT), PROMPT_HIGH)
 }
 
 #[doc = "The letter of one key, capitalised, as the text the page draws."]
@@ -143,11 +170,11 @@ fn lifted(line: Line, high: f32) -> Line {
 #[doc = "The line at the foot of the board: the way out, and the lives left while the round runs."]
 #[must_use]
 fn footer_of(lesson: &Lesson) -> Vec<Line> {
-    let mut lines = vec![line_of("ESC MENU", place_of(EDGE, 0.05), DIM)];
+    let mut lines = vec![line_of("ESC MENU", place_of(EDGE, FOOT_HIGH), DIM)];
     if lesson.stage.playing() {
         let text = format!("LIVES {}", lesson.board.lives);
         let across = SPAN - EDGE - wide_at(&text, crate::text::PIXEL);
-        lines.push(line_of(text, place_of(across, 0.05), INK));
+        lines.push(line_of(text, place_of(across, FOOT_HIGH), INK));
     }
     lines
 }

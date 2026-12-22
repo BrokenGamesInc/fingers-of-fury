@@ -2,9 +2,10 @@
 
 use crate::frames::Page;
 use crate::hud::{credits_page, levels_page, menu_page, options_page, results_page};
+use crate::inside_tests::assert_inside;
 use crate::options::Held;
 use crate::shapes::cells_of;
-use crate::text::{PIXEL, wide_at};
+use crate::text::PIXEL;
 use game_core::{Key, Lesson, LessonId, Stage};
 use game_save::Progress;
 
@@ -50,10 +51,7 @@ fn texts(page: &Page) -> Vec<String> {
 fn every_line_of_every_page_sits_inside_the_board() {
     for page in every_page() {
         for line in &page.lines {
-            let wide = wide_at(&line.text, line.size);
-            assert!(line.across >= 0.0, "{} starts inside the left edge", line.text);
-            assert!(line.across + wide <= cells_of(), "{} ends inside the right edge", line.text);
-            assert!(line.high >= 0.0, "{} sits above the floor", line.text);
+            assert_inside(&line.text, line.across, line.high, line.size);
             assert!(
                 7.0_f32.mul_add(PIXEL, line.high) <= cells_of(),
                 "{} sits under the top",

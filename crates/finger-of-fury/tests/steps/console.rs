@@ -1,12 +1,8 @@
 #![doc = "The world cucumber hands to each step, and the runs it drives."]
 
+use crate::process::attempt_in;
 use cucumber::{World, given, when};
-use std::io::Write;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
-
-#[doc = "The path of the built executable, set by cargo for integration tests."]
-const PROGRAM: &str = env!("CARGO_BIN_EXE_finger-of-fury");
 
 #[doc = "The world cucumber hands to each step."]
 #[derive(Debug, Default, World)]
@@ -77,20 +73,6 @@ fn fresh_dir() -> PathBuf {
     std::fs::remove_dir_all(&dir).ok();
     std::fs::create_dir_all(&dir).ok();
     dir
-}
-
-#[doc = "Runs the game in `dir` and returns what it wrote, empty when it cannot be driven."]
-fn attempt_in(dir: &Path, args: &[String], input: &[u8]) -> Option<String> {
-    let mut child = Command::new(PROGRAM)
-        .args(args)
-        .current_dir(dir)
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .spawn()
-        .ok()?;
-    child.stdin.as_mut()?.write_all(input).ok()?;
-    let out = child.wait_with_output().ok()?;
-    String::from_utf8(out.stdout).ok()
 }
 
 #[doc = "Answers each key the game asks for, until the lesson passes or the guard runs out."]

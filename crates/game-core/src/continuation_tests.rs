@@ -1,15 +1,9 @@
+use super::walked_tests::walked;
 use super::*;
 
 #[doc = "A lesson the player has walked through to its end."]
 fn passed() -> Lesson {
-    let mut lesson = Lesson::new();
-    let mut guard = 0;
-    while !lesson.done() && guard < 400 {
-        let key = lesson.asks();
-        lesson.tap(key);
-        guard += 1;
-    }
-    lesson
+    walked(Lesson::new())
 }
 
 #[doc = "The lesson that follows a passed one."]
@@ -49,38 +43,19 @@ fn no_two_steps_of_the_next_lesson_teach_the_same_key() {
 
 #[test]
 fn the_next_lesson_can_be_walked_to_its_end() {
-    let mut lesson = following();
-    let mut guard = 0;
-    while !lesson.done() && guard < 400 {
-        let key = lesson.asks();
-        lesson.tap(key);
-        guard += 1;
-    }
+    let lesson = walked(following());
     assert!(lesson.done(), "the next lesson can be played to its end");
 }
 
 #[test]
 fn the_next_lesson_passes_when_it_is_won() {
-    let mut lesson = following();
-    let mut guard = 0;
-    while !lesson.done() && guard < 400 {
-        let key = lesson.asks();
-        lesson.tap(key);
-        guard += 1;
-    }
+    let lesson = walked(following());
     assert!(lesson.passed(), "a walked next lesson is passed");
 }
 
 #[doc = "The lesson two on from the first one."]
 fn last_lesson() -> Lesson {
-    let mut lesson = following();
-    let mut guard = 0;
-    while !lesson.done() && guard < 400 {
-        let key = lesson.asks();
-        lesson.tap(key);
-        guard += 1;
-    }
-    lesson.moved_on().unwrap_or_default()
+    walked(following()).moved_on().unwrap_or_default()
 }
 
 #[test]
@@ -116,13 +91,7 @@ fn no_two_steps_of_the_last_lesson_teach_the_same_key() {
 
 #[test]
 fn the_last_lesson_can_be_walked_to_its_end() {
-    let mut lesson = last_lesson();
-    let mut guard = 0;
-    while !lesson.done() && guard < 400 {
-        let key = lesson.asks();
-        lesson.tap(key);
-        guard += 1;
-    }
+    let lesson = walked(last_lesson());
     assert!(lesson.done(), "the last lesson can be played to its end");
 }
 
@@ -152,13 +121,7 @@ fn every_key_of_the_top_row_is_taught_by_its_lesson() {
 
 #[test]
 fn the_top_row_lesson_closes_after_its_last_step() {
-    let mut lesson = following();
-    let mut guard = 0;
-    while !lesson.done() && guard < 400 {
-        let key = lesson.asks();
-        lesson.tap(key);
-        guard += 1;
-    }
+    let lesson = walked(following());
     assert!(lesson.done(), "the top row lesson runs to its end");
     assert_eq!(lesson.step, 10, "the top row lesson ends on its tenth step");
 }
@@ -170,12 +133,6 @@ fn no_lesson_follows_the_last_one() {
 
 #[test]
 fn the_game_ends_after_the_last_lesson() {
-    let mut lesson = last_lesson();
-    let mut guard = 0;
-    while !lesson.done() && guard < 400 {
-        let key = lesson.asks();
-        lesson.tap(key);
-        guard += 1;
-    }
+    let lesson = walked(last_lesson());
     assert!(lesson.moved_on().is_none(), "the game stops after the last lesson");
 }
