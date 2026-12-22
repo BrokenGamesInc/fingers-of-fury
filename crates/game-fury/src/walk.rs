@@ -1,23 +1,33 @@
 #![doc = "How one key or mouse press walks the screen from one page to the next."]
 
-use crate::frames::{Page, credits_of, levels_of, menu_of, options_of, pixels_of_lines};
-use crate::hud;
+use crate::frames::Page;
+use crate::hud::{credits_page, levels_page, menu_page, options_page, results_page};
 use crate::loop_run::Screen;
 use crate::menu::{Opens, item_of, opens_of};
 use crate::pages::{self, Page as Where};
-use crate::save::write;
-use crate::shapes::Spot;
-use crate::spot::item_at;
+use crate::play::play_page;
 use game_core::{Key, LessonId, key_of_byte, on};
+use game_save::write;
 
 #[doc = "A press of a key on the menu page."]
 pub(crate) fn menu(held: &mut Screen, key: Key) {
-    let item = item_of(key).unwrap_or("NONE");
-    match opens_of(item, held.best.found) {
+    let opens = opens_of(item_of(key).unwrap_or("NONE"), held.best.found);
+    match opens {
         Opens::Saved => open(held, held.best.lesson),
         Opens::Fresh => open(held, LessonId::HomeKeys),
-        Opens::Levels | Opens::Options | Opens::Credits => held.page = walked_of(item),
-        Opens::Quit | Opens::None => {}
+        Opens::Quit => held.quit = true,
+        other => held.page = page_of(other).unwrap_or(held.page),
+    }
+}
+
+#[doc = "The page one item of the menu opens, or none for an item that opens a lesson or nothing."]
+#[must_use]
+const fn page_of(opens: Opens) -> Option<Where> {
+    match opens {
+        Opens::Levels => Some(Where::Levels),
+        Opens::Options => Some(Where::Options),
+        Opens::Credits => Some(Where::Credits),
+        _ => None,
     }
 }
 
@@ -25,8 +35,7 @@ pub(crate) fn menu(held: &mut Screen, key: Key) {
 pub(crate) fn levels(held: &mut Screen, key: Key) {
     match pages::level_of_key(key) {
         Some(id) => open(held, id),
-        None if pages::back_of(key) => held.page = Where::Menu,
-        None => {}
+        None => back(held, key),
     }
 }
 
@@ -34,8 +43,14 @@ pub(crate) fn levels(held: &mut Screen, key: Key) {
 pub(crate) fn options(held: &mut Screen, key: Key) {
     match pages::setting_of_key(key) {
         Some(name) => turn(held, name),
-        None if pages::back_of(key) => held.page = Where::Menu,
-        None => {}
+        None => back(held, key),
+    }
+}
+
+#[doc = "Walks the page back to the menu when the key is the way back."]
+pub(crate) fn back(held: &mut Screen, key: Key) {
+    if pages::back_of(key) {
+        held.page = Where::Menu;
     }
 }
 
@@ -47,25 +62,35 @@ fn turn(held: &mut Screen, name: &str) {
     }
 }
 
-#[doc = "A press of a key on the credits page."]
-pub(crate) fn credits(held: &mut Screen, key: Key) {
-    if pages::back_of(key) {
-        held.page = Where::Menu;
+#[doc = "A press of a key on the play page."]
+pub(crate) fn play(held: &mut Screen, key: Key) {
+    let missed = held.lesson.run.missed;
+    held.lesson.tap(key);
+    held.wrong = missed < held.lesson.run.missed;
+    if held.lesson.done() {
+        kept(held);
+        held.page = Where::Results;
     }
 }
 
-#[doc = "A press of a key on the play page."]
-pub(crate) fn play(held: &mut Screen, key: Key) {
-    held.lesson.tap(key);
-    if held.lesson.done() {
-        kept(held);
-        held.page = Where::Menu;
+#[doc = "A press of a key on the results page."]
+pub(crate) fn results(held: &mut Screen, key: Key) {
+    match (key, held.lesson.moved_on()) {
+        (Key::N, Some(next)) => open(held, next.id),
+        (Key::R, _) => open(held, held.lesson.id),
+        _ => back(held, key),
     }
+}
+
+#[doc = "The way back one press of the escape key takes: any page but the menu goes to the menu."]
+pub(crate) const fn escape(held: &mut Screen) {
+    held.page = Where::Menu;
 }
 
 #[doc = "Opens one lesson on the play page, on its first step."]
 pub(crate) const fn open(held: &mut Screen, id: LessonId) {
     held.lesson = on(id);
+    held.wrong = false;
     held.page = Where::Play;
 }
 
@@ -74,57 +99,32 @@ fn kept(held: &mut Screen) {
     if !held.lesson.passed() {
         return;
     }
-    let score = held.lesson.run.best_streak();
-    held.best.score = held.best.better(score);
-    held.best.found = true;
-    write(crate::save::path(), held.best).ok();
+    held.best = held.best.kept(held.lesson.id, held.lesson.run.best_streak());
+    write(game_save::path(), held.best).ok();
 }
 
 #[doc = "Resizes the window to the size one place of the window setting holds."]
-pub(crate) fn resize_to(held: &mut Screen) {
+pub(crate) fn resize_to(held: &Screen) {
     let (wide, tall) = held.held.size_at();
     miniquad::window::set_window_size(wide.into(), tall.into());
-    held.wide = crate::window::cells_of(wide);
-    held.tall = crate::window::cells_of(tall);
-    held.board = None;
 }
 
 #[doc = "The page the screen shows, rebuilt from what it holds."]
+#[must_use]
 pub(crate) fn shown_of(screen: &Screen) -> Page {
-    let show = hud::show_of(screen.save());
     match screen.page {
-        Where::Menu => menu_of(show),
-        Where::Levels => levels_of(show),
-        Where::Options => options_of(&screen.held),
-        Where::Credits => credits_of(),
-        Where::Play => Page::default(),
-    }
-}
-
-#[doc = "The page one item of the menu walks the screen on to."]
-fn walked_of(item: &str) -> Where {
-    match item {
-        "SELECT LEVEL" => Where::Levels,
-        "OPTIONS" => Where::Options,
-        _ => Where::Credits,
-    }
-}
-
-#[doc = "The key one place of the screen's touch boxes stands for."]
-pub(crate) fn key_at(screen: &Screen, at: usize) -> Key {
-    match screen.page {
-        Where::Menu => crate::menu::key_of_item(at).unwrap_or(Key::M),
-        Where::Levels => pages::level_key(at),
-        Where::Options => pages::setting_key(at),
-        _ => Key::M,
+        Where::Menu => menu_page(screen.best),
+        Where::Levels => levels_page(screen.best),
+        Where::Options => options_page(&screen.held),
+        Where::Credits => credits_page(),
+        Where::Results => results_page(&screen.lesson),
+        Where::Play => play_page(&screen.lesson, screen.wrong),
     }
 }
 
 #[doc = "One press of the mouse, on the page the screen shows."]
 pub(crate) fn click(held: &mut Screen, x: f32, y: f32) {
-    let page = shown_of(held);
-    if let Some(one) = item_at(&page.boxes, x, y) {
-        let key = key_at(held, one);
+    if let Some(key) = shown_of(held).touched(x, y) {
         held.press(key);
     }
 }
@@ -134,10 +134,4 @@ pub(crate) fn tapped(held: &mut Screen, pressed: Option<u8>) {
     if let Some(key) = key_of_byte(pressed.unwrap_or_default()) {
         held.press(key);
     }
-}
-
-#[doc = "The texts the play page draws, as the pixels one frame puts down."]
-#[must_use]
-pub(crate) fn play_lines(screen: &Screen) -> Vec<Spot> {
-    pixels_of_lines(&hud::play_lines(screen.lesson()))
 }

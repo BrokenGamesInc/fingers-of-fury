@@ -3,7 +3,6 @@
 
 mod game;
 mod run;
-mod save;
 
 use run::Player;
 
@@ -19,7 +18,5 @@ fn main() -> std::io::Result<()> {
 mod frame_tests;
 #[cfg(test)]
 mod greet_tests;
-#[cfg(test)]
-mod save_tests;
 #[cfg(test)]
 mod tests;

@@ -28,7 +28,7 @@ fn the_board_holds_seven_cells_across() {
 fn the_paddle_sits_near_the_floor() {
     let spot = pad();
     assert!(spot.high > 0.0, "the paddle sits above the floor");
-    assert!(spot.high < 1.0, "the paddle sits near the floor");
+    assert!(spot.high + spot.tall < ball().high, "the paddle sits under the ball");
 }
 
 #[doc = "The paddle is wider than it is tall."]
@@ -65,7 +65,7 @@ fn the_ball_sits_below_the_wall() {
 fn the_ball_is_smaller_than_the_paddle() {
     let spot = ball();
     assert!(spot.wide < pad().wide, "the ball is narrower than the paddle");
-    assert!(spot.tall < pad().tall, "the ball is shorter than the paddle");
+    assert!(spot.tall <= pad().tall, "the ball is no taller than the paddle");
 }
 
 #[doc = "The ball is a square."]

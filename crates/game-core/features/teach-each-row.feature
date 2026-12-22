@@ -4,13 +4,13 @@ Feature: Teaching every row the game teaches
     Given a new player with no progress
     Then the first step of the home row teaches F
 
-  Scenario: The top row lesson opens on Q with the left pinky
+  Scenario: The top row lesson opens on R with the left index
     Given the top row lesson is open
-    Then the first step of the top row teaches Q
+    Then the first step of the top row teaches R
 
-  Scenario: The bottom row lesson opens on Z with the left pinky
+  Scenario: The bottom row lesson opens on V with the left index
     Given the last lesson is open
-    Then the first step of the last row teaches Z
+    Then the first step of the last row teaches V
 
   Scenario: The home row lesson ends after nine steps
     Given a new player with no progress

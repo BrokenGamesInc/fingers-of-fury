@@ -91,6 +91,11 @@ fn the_lesson_taught(world: &mut Console) {
     assert_eq!(world.lesson.stage, Stage::Validate, "teaching F moved the step on");
 }
 
+#[then("the byte is read as a key")]
+fn the_byte_is_a_key(world: &mut Console) {
+    assert_eq!(world.outcome, Some(Input::Key), "a letter reaches the lesson");
+}
+
 #[then("nothing is taught")]
 fn nothing_taught(world: &mut Console) {
     assert_eq!(world.outcome, Some(Input::Ignored), "the byte named no key");
@@ -119,7 +124,7 @@ fn the_loop_asks_for_help(world: &mut Console) {
 
 #[then("the lesson is back at the start")]
 fn the_lesson_is_back(world: &mut Console) {
-    let mut input = std::io::Cursor::new(b"r");
+    let mut input = std::io::Cursor::new(b"!");
     assert!(drive(&mut world.lesson, &mut input, |_, _| Ok(())).is_ok(), "driving ran to the end");
     assert_eq!(world.lesson, Lesson::new(), "the lesson went back to the first step");
 }

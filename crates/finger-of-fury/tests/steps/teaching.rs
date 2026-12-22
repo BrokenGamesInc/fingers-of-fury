@@ -61,7 +61,7 @@ fn the_bot_finishes_inside_the_guard(world: &mut Console) {
 
 #[then("the game teaches a top row key")]
 fn the_game_teaches_the_top_row(world: &mut Console) {
-    assert!(world.wrote.contains("tap q"), "the game reaches the Q key of the top row");
+    assert!(world.wrote.contains("tap r"), "the game reaches the R key of the top row");
 }
 
 #[then("the game teaches every home row key")]

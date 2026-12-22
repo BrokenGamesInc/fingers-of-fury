@@ -84,32 +84,55 @@ pub const fn drop_ball(board: &Board) -> Board {
     Board { ball: Ball { column: board.ball.column, fallen: true }, ..*board }
 }
 
-#[doc = "Resolves one tap: clears the block the paddle stands on, or costs a life when the ball fell."]
+#[doc = "Resolves one tap: clears the block the paddle holds the ball over, or costs a life when the ball fell."]
 #[must_use]
 pub const fn settle(board: &Board) -> Board {
     if board.ball.fallen {
         lose_life(board)
-    } else if board.wall.used_at(board.paddle) {
+    } else if board.paddle == board.ball.column && board.wall.used_at(board.paddle) {
         clear_under_paddle(board)
     } else {
         *board
     }
 }
 
-#[doc = "Costs a life and puts the ball back over the middle."]
+#[doc = "The column a paddle serves from, one column beside the ball."]
 #[must_use]
-const fn lose_life(board: &Board) -> Board {
-    Board { lives: board.lives - 1, ball: Ball { column: MIDDLE, fallen: false }, ..*board }
+pub(crate) const fn beside(ball: i32) -> i32 {
+    if ball > 0 { ball - 1 } else { ball + 1 }
 }
 
-#[doc = "Clears the block under the paddle, sends the ball on, and ends the round when the wall is gone."]
-const fn clear_under_paddle(board: &Board) -> Board {
-    let next = next_column(board.paddle);
+#[doc = "Costs a life and serves the ball again over the column it was on."]
+#[must_use]
+const fn lose_life(board: &Board) -> Board {
     Board {
-        wall: board.wall.cleared(board.paddle),
-        ball: Ball { column: next, fallen: next >= COLUMNS },
+        lives: board.lives - 1,
+        ball: Ball { column: board.ball.column, fallen: false },
+        paddle: beside(board.ball.column),
         ..*board
     }
+}
+
+#[doc = "Clears the block under the paddle and sends the ball to the next column that still stands."]
+const fn clear_under_paddle(board: &Board) -> Board {
+    let wall = board.wall.cleared(board.paddle);
+    let next = next_standing(wall, board.paddle);
+    Board { wall, ball: Ball { column: next, fallen: false }, ..*board }
+}
+
+#[doc = "The next column after `from`, wrapping round, that still holds a block, or `from` when none does."]
+#[must_use]
+pub(crate) const fn next_standing(wall: Wall, from: i32) -> i32 {
+    standing_from(wall, from, 1)
+}
+
+#[doc = "The column `step` places after `from` when it holds a block, or the first one past it that does."]
+const fn standing_from(wall: Wall, from: i32, step: i32) -> i32 {
+    if step > COLUMNS {
+        return from;
+    }
+    let column = (from + step) % COLUMNS;
+    if wall.used_at(column) { column } else { standing_from(wall, from, step + 1) }
 }
 
 #[doc = "The column the ball moves to after a block clears."]

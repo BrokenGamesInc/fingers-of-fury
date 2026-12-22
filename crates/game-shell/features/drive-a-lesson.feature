@@ -32,13 +32,18 @@ Feature: Driving a lesson from the console
 
   Scenario: A quit byte ends the loop
     Given a fresh lesson
-    When the player taps x
+    When the player taps .
     Then the loop stops
 
-  Scenario: An upper case quit byte ends the loop
+  Scenario: The letter x is a key, not a quit
     Given a fresh lesson
-    When the player taps X
-    Then the loop stops
+    When the player taps x
+    Then the byte is read as a key
+
+  Scenario: The letter r is a key, not a restart
+    Given a fresh lesson
+    When the player taps r
+    Then the byte is read as a key
 
   Scenario: A help byte asks for help
     Given a fresh lesson
@@ -47,7 +52,7 @@ Feature: Driving a lesson from the console
 
   Scenario: A restart byte starts the lesson again
     Given a lesson that has moved on
-    When the player taps r
+    When the player taps !
     Then the lesson is back at the start
 
   Scenario: The control byte ends the loop

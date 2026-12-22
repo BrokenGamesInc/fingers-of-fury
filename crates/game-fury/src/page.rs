@@ -1,7 +1,8 @@
 #![doc = "Where each line of one page of the front end sits, placed by its own width."]
 
-use crate::hold::held_of;
+use crate::colours::INK;
 use crate::text::{Line, Place, line_of, place_of, tall_of, wide_of};
+use std::borrow::Cow;
 
 #[doc = "How many cells the board holds up, which the pages measure from."]
 pub(crate) const SPAN: f32 = 7.0;
@@ -33,23 +34,16 @@ pub(crate) fn at_row(text: &str, row: usize) -> Place {
     place_of(across, high_of(row))
 }
 
+#[doc = "One line of the page's text, in one colour, centred on its row."]
+#[must_use]
+pub(crate) fn tinted_of(text: impl Into<Cow<'static, str>>, row: usize, tint: [f32; 4]) -> Line {
+    let text = text.into();
+    let place = at_row(&text, row);
+    line_of(text, place, tint)
+}
+
 #[doc = "One line of the page's text, in the colour the letters are drawn in."]
 #[must_use]
-pub(crate) fn ink_of(text: &'static str, row: usize) -> Line {
-    line_of(text, at_row(text, row), crate::colours::INK)
-}
-
-#[doc = "One line of the page's text, held the way a frame draws it."]
-#[must_use]
-pub(crate) fn held_at(text: &str, row: usize) -> Line {
-    let kept = held_of(text);
-    line_of(kept, at_row(kept, row), crate::colours::INK)
-}
-
-#[doc = "The box one line of a page sits in, at one size."]
-#[must_use]
-pub(crate) const fn spot_of(place: Place, wide: f32, tall: f32) -> crate::shapes::Spot {
-    let across = place.across;
-    let high = place.high;
-    crate::shapes::Spot { across, high, wide, tall, tint: crate::colours::INK }
+pub(crate) fn ink_of(text: impl Into<Cow<'static, str>>, row: usize) -> Line {
+    tinted_of(text, row, INK)
 }

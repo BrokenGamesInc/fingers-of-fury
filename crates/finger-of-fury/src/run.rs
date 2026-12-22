@@ -1,9 +1,8 @@
 use game_core::{Bot, GUARD, Lesson, bot_key, bot_play, on};
 use std::io::{Read, Write};
-use std::path::Path;
 
 use crate::game::{Frame, draw, greet, greet_row, help, report};
-use crate::save::{Progress, read, write};
+use game_save::{Progress, path as save_path, read, write};
 
 #[doc = "How the game is driven: by a player on the console, or by the built in bot."]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -37,15 +36,6 @@ struct Console<R, W> {
     out: W,
 }
 
-#[doc = "Where a player's progress is saved, relative to the directory the game runs in."]
-#[must_use]
-pub(crate) fn save_path() -> &'static Path {
-    Path::new(SAVE)
-}
-
-#[doc = "The name of the file a player's progress is saved in."]
-const SAVE: &str = "save.txt";
-
 #[doc = "The progress a player brings to a run: their saved one, or a fresh one."]
 #[must_use]
 pub(crate) fn loaded() -> Progress {
@@ -78,9 +68,8 @@ fn kept(lesson: &Lesson) {
     if !lesson.passed() {
         return;
     }
-    let score = lesson.run.best_streak();
-    let held = loaded().better(score);
-    write(save_path(), Progress { lesson: lesson.id, score: held }).ok();
+    let saved = loaded().kept(lesson.id, lesson.run.best_streak());
+    write(save_path(), saved).ok();
 }
 
 #[doc = "Drives one lesson, then keeps driving while a passed lesson has one after it."]

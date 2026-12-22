@@ -9,14 +9,19 @@ pub(crate) struct Fit {
     pub wide: f32,
     #[doc = "How many clip units one board cell is up."]
     pub tall: f32,
+    #[doc = "Where the left edge of the board sits, in clip units."]
+    pub left: f32,
+    #[doc = "Where the floor of the board sits, in clip units."]
+    pub low: f32,
 }
 
-#[doc = "The fit of a window of one width and height, holding the board whole."]
+#[doc = "The fit of a window of one width and height: the board stays square and sits in the middle."]
 #[must_use]
-pub(crate) const fn fit(width: f32, height: f32) -> Fit {
+pub(crate) fn fit(width: f32, height: f32) -> Fit {
+    let (width, height) = (width.max(1.0), height.max(1.0));
     let side = width.min(height);
-    let span = 2.0 / (cells_of() * side);
-    Fit { wide: span * side, tall: span * side }
+    let cell = 2.0 * side / cells_of();
+    Fit { wide: cell / width, tall: cell / height, left: -side / width, low: -side / height }
 }
 
 #[doc = "The span of a box, in clip units: its near corner and how far it runs."]
@@ -35,8 +40,8 @@ pub(crate) struct Span {
 #[doc = "Where a box sits, in clip units, with the fit applied."]
 #[must_use]
 pub(crate) const fn corner_of(fit: Fit, spot: &Spot) -> [f32; 2] {
-    let across = fit.wide.mul_add(spot.across, -1.0);
-    let high = fit.tall.mul_add(spot.high, -1.0);
+    let across = fit.wide.mul_add(spot.across, fit.left);
+    let high = fit.tall.mul_add(spot.high, fit.low);
     [across, high]
 }
 

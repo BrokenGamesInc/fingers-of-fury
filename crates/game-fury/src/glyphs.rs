@@ -1,11 +1,11 @@
 #![doc = "The 5x7 bitmap font the front end draws text in, one byte per row."]
 
 #[doc = "The letters the font holds, in the order its rows are kept in."]
-pub(crate) const ORDER: [u8; 36] = *b"ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+pub(crate) const ORDER: [u8; 43] = *b"ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/-:.!?>";
 
-#[doc = "The bitmap of every letter and digit the front end draws, A to Z then 0 to 9."]
+#[doc = "The bitmap of every letter and digit the front end draws, A to Z, 0 to 9, then the marks / - : . ! ? and >."]
 #[doc = "One byte per row, the low five bits holding that row's pixels left to right."]
-pub(crate) const GLYPHS: [[u8; 7]; 36] = [
+pub(crate) const GLYPHS: [[u8; 7]; 43] = [
     [14, 17, 17, 31, 17, 17, 17],
     [30, 17, 17, 30, 17, 17, 30],
     [14, 17, 16, 16, 16, 17, 14],
@@ -42,7 +42,14 @@ pub(crate) const GLYPHS: [[u8; 7]; 36] = [
     [31, 1, 2, 4, 8, 8, 8],
     [14, 17, 17, 14, 17, 17, 14],
     [14, 17, 17, 15, 1, 2, 12],
+    [1, 2, 2, 4, 8, 8, 16],
+    [0, 0, 0, 31, 0, 0, 0],
+    [0, 4, 4, 0, 4, 4, 0],
+    [0, 0, 0, 0, 0, 12, 12],
+    [4, 4, 4, 4, 4, 0, 4],
+    [14, 17, 1, 2, 4, 0, 4],
+    [8, 4, 2, 1, 2, 4, 8],
 ];
 
 #[doc = "How many letters and digits the font holds."]
-pub(crate) const COUNT: usize = 36;
+pub(crate) const COUNT: usize = 43;

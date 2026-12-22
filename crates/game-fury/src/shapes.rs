@@ -16,13 +16,13 @@ pub(crate) const fn cells_of() -> f32 {
 pub(crate) const ROWS: usize = 3;
 
 #[doc = "How tall one row of the wall is, in cells."]
-pub(crate) const ROW_HEIGHT: f32 = 0.9;
+pub(crate) const ROW_HEIGHT: f32 = 0.4;
 
 #[doc = "How far the wall sits above the floor, in cells."]
-pub(crate) const TOP: f32 = 3.0;
+pub(crate) const TOP: f32 = 4.65;
 
 #[doc = "How tall the paddle is, in cells."]
-pub(crate) const PAD: f32 = 0.4;
+pub(crate) const PAD: f32 = 0.3;
 
 #[doc = "How wide the paddle is, in cells."]
 pub(crate) const WIDE: f32 = 0.8;
@@ -71,14 +71,14 @@ const fn cell_late(column: i32) -> f32 {
 #[must_use]
 pub(crate) const fn pad_spot(column: i32) -> Spot {
     let across = cell_of(column) + (1.0 - WIDE) / 2.0;
-    Spot { across, high: 0.6, wide: WIDE, tall: PAD, tint: crate::colours::PADDLE }
+    Spot { across, high: 3.7, wide: WIDE, tall: PAD, tint: crate::colours::PADDLE }
 }
 
 #[doc = "The box the ball sits in, above the column the board puts it."]
 #[must_use]
 pub(crate) const fn ball_spot(column: i32) -> Spot {
     let across = cell_of(column) + (1.0 - ROUND) / 2.0;
-    let high = 2.0;
+    let high = 4.1;
     Spot { across, high, wide: ROUND, tall: ROUND, tint: crate::colours::BALL }
 }
 
@@ -108,7 +108,7 @@ pub(crate) const fn row_spots(row: usize) -> [Spot; 7] {
 const fn step_of(row: usize) -> f32 {
     match row {
         0 => 0.0,
-        1 => 1.0,
-        _ => 2.0,
+        1 => 0.45,
+        _ => 0.9,
     }
 }

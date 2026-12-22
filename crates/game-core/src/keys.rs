@@ -6,10 +6,10 @@ pub const HOME_KEYS: [Key; 9] =
 
 #[doc = "The top row keys, in the order a player meets them."]
 pub const TOP_KEYS: [Key; 10] =
-    [Key::Q, Key::W, Key::E, Key::R, Key::T, Key::Y, Key::U, Key::I, Key::O, Key::P];
+    [Key::R, Key::U, Key::E, Key::I, Key::W, Key::O, Key::Q, Key::P, Key::T, Key::Y];
 
 #[doc = "The bottom row keys, in the order a player meets them."]
-pub const BOTTOM_KEYS: [Key; 7] = [Key::Z, Key::X, Key::C, Key::V, Key::B, Key::N, Key::M];
+pub const BOTTOM_KEYS: [Key; 7] = [Key::V, Key::M, Key::C, Key::N, Key::X, Key::B, Key::Z];
 
 #[doc = "The keys of the home row lesson."]
 #[must_use]
@@ -44,8 +44,8 @@ pub const fn steps_of(id: LessonId) -> usize {
 pub const fn steer_left(id: LessonId) -> Key {
     match id {
         LessonId::HomeKeys => Key::F,
-        LessonId::TopRow => Key::Q,
-        LessonId::Last => Key::Z,
+        LessonId::TopRow => Key::R,
+        LessonId::Last => Key::V,
     }
 }
 
@@ -54,8 +54,8 @@ pub const fn steer_left(id: LessonId) -> Key {
 pub const fn steer_right(id: LessonId) -> Key {
     match id {
         LessonId::HomeKeys => Key::J,
-        LessonId::TopRow => Key::Y,
-        LessonId::Last => Key::B,
+        LessonId::TopRow => Key::U,
+        LessonId::Last => Key::M,
     }
 }
 
@@ -99,7 +99,6 @@ const fn padded(keys: [Key; 7]) -> [Key; 10] {
     [keys[0], keys[1], keys[2], keys[3], keys[4], keys[5], keys[6], keys[6], keys[6], keys[6]]
 }
 
-#[doc = "True when a key belongs to the row one lesson teaches."]
 #[doc = "The finger that reaches a key."]
 #[must_use]
 pub const fn finger_of(key: Key) -> Finger {
@@ -116,8 +115,8 @@ pub const fn finger_of(key: Key) -> Finger {
 const fn finger_of_rest(key: Key) -> Finger {
     match key {
         Key::F | Key::R | Key::T | Key::G => Finger::LeftIndex,
-        Key::J | Key::Y | Key::U | Key::N | Key::H => Finger::RightIndex,
-        Key::K | Key::I | Key::M => Finger::RightMiddle,
+        Key::J | Key::Y | Key::U | Key::N | Key::M | Key::H => Finger::RightIndex,
+        Key::K | Key::I => Finger::RightMiddle,
         Key::L | Key::O => Finger::RightRing,
         _ => Finger::RightPinky,
     }

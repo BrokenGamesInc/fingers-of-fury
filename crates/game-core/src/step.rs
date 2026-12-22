@@ -50,17 +50,17 @@ pub const fn step_key(step: usize) -> Key {
 #[must_use]
 pub const fn top_step_key(step: usize) -> Key {
     let keys = keys_of_top();
-    if step < keys.len() { top_key_at(step) } else { Key::P }
+    if step < keys.len() { top_key_at(step) } else { Key::Y }
 }
 
 #[doc = "The top row key one step teaches, taken by position."]
 const fn top_key_at(step: usize) -> Key {
     match step {
-        1 => Key::Q,
-        2 => Key::W,
+        1 => Key::R,
+        2 => Key::U,
         3 => Key::E,
-        4 => Key::R,
-        5 => Key::T,
+        4 => Key::I,
+        5 => Key::W,
         _ => top_key_late(step),
     }
 }
@@ -68,11 +68,11 @@ const fn top_key_at(step: usize) -> Key {
 #[doc = "The top row key one of the later steps teaches."]
 const fn top_key_late(step: usize) -> Key {
     match step {
-        6 => Key::Y,
-        7 => Key::U,
-        8 => Key::I,
-        9 => Key::O,
-        _ => Key::P,
+        6 => Key::O,
+        7 => Key::Q,
+        8 => Key::P,
+        9 => Key::T,
+        _ => Key::Y,
     }
 }
 
@@ -90,17 +90,17 @@ pub const fn row_step_key(id: LessonId, step: usize) -> Key {
 #[must_use]
 pub const fn bottom_step_key(step: usize) -> Key {
     let keys = keys_of_bottom();
-    if step < keys.len() { bottom_key_at(step) } else { Key::M }
+    if step < keys.len() { bottom_key_at(step) } else { Key::Z }
 }
 
 #[doc = "The bottom row key one step teaches, taken by position."]
 const fn bottom_key_at(step: usize) -> Key {
     match step {
-        1 => Key::Z,
-        2 => Key::X,
+        1 => Key::V,
+        2 => Key::M,
         3 => Key::C,
-        4 => Key::V,
-        5 => Key::B,
+        4 => Key::N,
+        5 => Key::X,
         _ => bottom_key_late(step),
     }
 }
@@ -108,8 +108,8 @@ const fn bottom_key_at(step: usize) -> Key {
 #[doc = "The bottom row key one of the later steps teaches."]
 const fn bottom_key_late(step: usize) -> Key {
     match step {
-        6 => Key::N,
-        _ => Key::M,
+        6 => Key::B,
+        _ => Key::Z,
     }
 }
 

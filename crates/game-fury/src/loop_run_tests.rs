@@ -2,8 +2,8 @@
 
 use crate::loop_run::Screen;
 use crate::pages::Page;
-use crate::save::Progress;
 use game_core::{Key, LessonId};
+use game_save::Progress;
 
 #[doc = "The screen the front end opens."]
 pub(crate) fn screen() -> Screen {
@@ -55,15 +55,25 @@ fn a_fresh_screen_holds_a_full_wall() {
     assert_eq!(crate::view::stood(wall), [true; 7], "a fresh screen holds a full wall");
 }
 
-#[doc = "The options page turns each of its four settings on one press."]
+#[doc = "The options page turns each of its two settings on one press."]
 #[test]
-fn the_options_page_turns_each_of_its_four_settings_on_one_press() {
+fn the_options_page_turns_each_of_its_two_settings_on_one_press() {
     let mut held = screen();
     held.press(Key::O);
-    for key in [Key::S, Key::M, Key::K] {
-        held.press(key);
-    }
-    assert!(matches!(held.page(), Page::Options), "the three presses turn three settings");
+    held.press(Key::K);
+    assert!(held.held.dvorak(), "one press of the layout key turns on Dvorak");
+    held.press(Key::K);
+    assert!(!held.held.dvorak(), "a second press turns it back to QWERTY");
+    assert!(matches!(held.page(), Page::Options), "turning a setting stays on the options page");
+}
+
+#[doc = "The options page walks back to the menu on its back key."]
+#[test]
+fn the_options_page_walks_back_to_the_menu_on_one_press() {
+    let mut held = screen();
+    held.press(Key::O);
+    held.press(Key::M);
+    assert!(matches!(held.page(), Page::Menu), "the back key leaves the options page");
 }
 
 #[doc = "The credits page walks back to the menu on one press."]
@@ -122,5 +132,5 @@ fn the_menus_continue_item_opens_the_saved_lesson_when_a_save_was_found() {
 #[test]
 fn the_screen_holds_the_save_it_opened_on() {
     let held = saved();
-    assert!(held.save().found, "a screen holding a save says one was found");
+    assert!(held.best.found, "a screen holding a save says one was found");
 }

@@ -32,3 +32,4 @@ node_modules/
 /compile_commands.json
 *.cdx.json
 /results.json
+settings.txt

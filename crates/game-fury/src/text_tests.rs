@@ -2,16 +2,16 @@
 
 use crate::colours::INK;
 use crate::font::{TALL, WIDE, rows_of};
-use crate::text::{GAP, Line, line_of, pixels_of, place_of, wide_of};
+use crate::text::{GAP, Line, PIXEL, line_of, pixels_of, place_of, wide_at, wide_of};
 
 #[doc = "A line of one text, in one place."]
-const fn line(text: &'static str) -> Line {
+fn line(text: &'static str) -> Line {
     line_of(text, place_of(0.0, 0.0), INK)
 }
 
 #[test]
 fn a_line_holds_the_text_it_was_given() {
-    assert_eq!(line("FURY").text, "FURY", "the line keeps its text");
+    assert_eq!(line("FURY").text.as_ref(), "FURY", "the line keeps its text");
 }
 
 #[test]
@@ -44,10 +44,39 @@ fn a_letter_of_the_line_sits_inside_the_line_it_is_in() {
 }
 
 #[test]
-fn a_shorter_line_sits_further_left_than_a_longer_one() {
+fn a_shorter_line_starts_further_right_than_a_longer_one() {
     let short = crate::page::at_row("A", 0).across;
     let long = crate::page::at_row("AAAA", 0).across;
     assert!(short > long, "the shorter line starts further right");
+}
+
+#[test]
+fn a_line_of_one_letter_is_as_wide_as_the_letter() {
+    let wide = wide_of("A");
+    assert!((wide / PIXEL - 5.0).abs() < 1e-4, "one letter is five pixels wide, saw {wide}");
+}
+
+#[test]
+fn each_letter_after_the_first_adds_a_letter_and_a_gap() {
+    let step = wide_of("AB") - wide_of("A");
+    assert!((step / PIXEL - 7.0).abs() < 1e-4, "a letter and its gap are seven pixels, saw {step}");
+}
+
+#[test]
+fn an_empty_line_is_no_wide() {
+    assert_eq!(wide_of(""), 0.0, "no letters take no room");
+}
+
+#[test]
+fn a_bigger_pixel_makes_a_wider_line() {
+    assert!(wide_at("AB", 0.1) > wide_at("AB", 0.05), "a bigger pixel runs further across");
+}
+
+#[test]
+fn a_pixel_row_past_the_last_is_held_on_the_last_row() {
+    let past = line("A").at(0, 5 * 40);
+    let last = line("A").at(0, 5 * 6);
+    assert_eq!(past.high, last.high, "a pixel past the last row sits on the last row");
 }
 
 #[test]

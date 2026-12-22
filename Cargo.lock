@@ -518,6 +518,7 @@ dependencies = [
  "cucumber",
  "futures",
  "game-core",
+ "game-save",
  "game-shell",
 ]
 
@@ -630,7 +631,19 @@ name = "game-fury"
 version = "0.0.1"
 dependencies = [
  "game-core",
+ "game-save",
  "miniquad",
+]
+
+[[package]]
+name = "game-save"
+version = "0.0.1"
+dependencies = [
+ "criterion",
+ "cucumber",
+ "futures",
+ "game-core",
+ "proptest",
 ]
 
 [[package]]

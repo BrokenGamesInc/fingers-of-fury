@@ -74,8 +74,8 @@ fn a_report_line_names_the_finger_of_the_key_it_asks() {
 fn a_round_of_the_top_row_names_a_top_row_finger() {
     let lesson = Lesson { id: game_core::LessonId::TopRow, ..Lesson::new() };
     assert!(
-        drawn(&lesson).contains("tap q (LeftPinky)"),
-        "the Q key of the top row is a pinky key"
+        drawn(&lesson).contains("tap r (LeftIndex)"),
+        "the R key of the top row is an index key"
     );
 }
 

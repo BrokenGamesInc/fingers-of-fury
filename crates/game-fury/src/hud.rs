@@ -1,133 +1,132 @@
-#![doc = "The lines the front end draws over the board, one page at a time."]
+#![doc = "The pages the front end draws besides the lesson: menu, levels, options, credits and results."]
 
-use crate::hold::{held_digits, held_of};
-use crate::keep::{Save, dim_of};
-use crate::menu::{ITEMS, LEVELS, lesson_of};
-use crate::options::{Held, NAMES as SETS, line_of as set_line};
-use crate::page::{at_row, held_at, ink_of};
+use crate::colours::{ACCENT, DIM};
+use crate::frames::Page;
+use crate::list::{Row, list_page, row_of};
+use crate::menu::ITEMS;
+use crate::options::Held;
+use crate::page::{ink_of, tinted_of};
+use crate::pages::{BACK, LEVELS, SETTINGS};
 use crate::text::Line;
-use game_core::{Lesson, Stage};
+use game_core::{Key, Lesson, LessonId};
+use game_save::Progress;
 
-#[doc = "What a page shows besides its own text: the score a save reached, its lesson, and whether one was found."]
-#[derive(Debug, Clone, Copy)]
-pub(crate) struct Show {
-    #[doc = "The save the run holds."]
-    pub save: Save,
+#[doc = "The row that walks a page back to the menu, on one line of the page."]
+#[must_use]
+fn back_row(line: usize) -> Row {
+    row_of(BACK, "MENU", line)
 }
 
-#[doc = "A show over one save."]
+#[doc = "The menu page: the six items and the best score."]
 #[must_use]
-pub(crate) const fn show_of(save: Save) -> Show {
-    Show { save }
+pub(crate) fn menu_page(best: Progress) -> Page {
+    let mut page = list_page("FINGER OF FURY", &menu_rows(best));
+    page.lines.push(tinted_of(format!("BEST SCORE {}", best.score), 1, DIM));
+    page
 }
 
-#[doc = "The lines the menu page draws over the board."]
+#[doc = "The six rows of the menu: CONTINUE stays shut until a save is found."]
 #[must_use]
-pub(crate) fn menu_lines(show: Show) -> Vec<Line> {
-    let mut held = vec![ink_of("FINGER OF FURY", 0)];
-    for (row, one) in ITEMS.iter().enumerate() {
-        let line = ink_of(one, row + 1);
-        held.push(dim_of(&line, show.save));
-    }
-    held.push(held_at(&best_line(show.save.score), 8));
-    held
+fn menu_rows(best: Progress) -> Vec<Row> {
+    let row = |(line, (key, name)): (usize, &(Key, &'static str))| {
+        row_of(*key, *name, line + 3).when(*name != "CONTINUE" || best.found)
+    };
+    ITEMS.iter().enumerate().map(row).collect()
 }
 
-#[doc = "The line the menu draws over the best score a save reached."]
+#[doc = "How a save stands on one level: done, next in line, or not reached."]
 #[must_use]
-fn best_line(best: u32) -> String {
-    format!("BEST SCORE {}", held_digits(best))
-}
-
-#[doc = "The lines the levels page draws over the board."]
-#[must_use]
-pub(crate) fn lesson_lines(show: Show) -> Vec<Line> {
-    let mut held = vec![ink_of("CHOOSE A LEVEL", 0)];
-    for (row, one) in LEVELS.iter().enumerate() {
-        let line = held_at(&row_line(one, show), row + 1);
-        held.push(line);
-    }
-    held.push(ink_of("M MENU", 5));
-    held
-}
-
-#[doc = "One level line of the levels page, with the score the save reached on it."]
-#[must_use]
-fn row_line(name: &str, show: Show) -> String {
-    let save = show.save;
-    let lesson = lesson_of(name);
-    if save.lesson == lesson {
-        format!("{name} BEST {}", held_digits(save.score))
-    } else {
-        name.to_owned()
+fn status_of(id: LessonId, best: Progress) -> &'static str {
+    match (best.found, id.cmp(&best.lesson)) {
+        (true, std::cmp::Ordering::Less) => "DONE",
+        (true, std::cmp::Ordering::Equal) => "NEXT",
+        _ => "",
     }
 }
 
-#[doc = "The lines the options page draws over the board."]
+#[doc = "The levels page: one row per level, and the way back."]
 #[must_use]
-pub(crate) fn option_lines(held: &Held) -> Vec<Line> {
-    let mut lines = vec![ink_of("OPTIONS", 0)];
-    for (row, one) in SETS.iter().enumerate() {
-        lines.push(held_at(&set_line(one, held), row + 1));
-    }
-    lines.push(ink_of("M MENU", 6));
-    lines
+pub(crate) fn levels_page(best: Progress) -> Page {
+    let mut rows: Vec<Row> = LEVELS
+        .iter()
+        .enumerate()
+        .map(|(line, (key, id, name))| level_row(*key, (*id, name), (best, line + 2)))
+        .collect();
+    rows.push(back_row(6));
+    list_page("CHOOSE A LEVEL", &rows)
 }
 
-#[doc = "The lines the credits page draws over the board."]
+#[doc = "One row of the levels page, with how the save stands on it."]
 #[must_use]
-pub(crate) fn credit_lines() -> Vec<Line> {
-    vec![
-        ink_of("FINGER OF FURY", 0),
-        ink_of("A TOUCH TYPING GAME", 2),
-        ink_of("MADE FOR YOUNG HANDS", 3),
-        ink_of("M MENU", 6),
+fn level_row(key: Key, level: (LessonId, &str), at: (Progress, usize)) -> Row {
+    let status = status_of(level.0, at.0);
+    row_of(key, format!("{} {status}", level.1).trim_end().to_owned(), at.1)
+}
+
+#[doc = "The options page: the window size, the keyboard layout and the way back."]
+#[must_use]
+pub(crate) fn options_page(held: &Held) -> Page {
+    list_page("OPTIONS", &option_rows(held))
+}
+
+#[doc = "The rows of the options page: one per setting, then the way back."]
+#[must_use]
+fn option_rows(held: &Held) -> Vec<Row> {
+    let (wide, tall) = held.size_at();
+    let texts =
+        [format!("{} {wide}X{tall}", name_at(0)), format!("{} {}", name_at(1), held.layout_at())];
+    let row =
+        |(line, ((key, _), text)): (usize, (&(Key, &str), String))| row_of(*key, text, line + 2);
+    let mut rows: Vec<Row> = SETTINGS.iter().zip(texts).enumerate().map(row).collect();
+    rows.push(back_row(5));
+    rows
+}
+
+#[doc = "The name of one setting of the options page."]
+#[must_use]
+fn name_at(at: usize) -> &'static str {
+    SETTINGS.get(at).map_or("", |(_, name)| *name)
+}
+
+#[doc = "The credits page."]
+#[must_use]
+pub(crate) fn credits_page() -> Page {
+    let mut page = list_page("FINGER OF FURY", &[back_row(7)]);
+    page.lines.push(ink_of("A TOUCH TYPING GAME", 2));
+    page.lines.push(ink_of("FOR YOUNG HANDS", 3));
+    page.lines.push(tinted_of("TYPE WITH", 4, DIM));
+    page.lines.push(tinted_of("ALL TEN FINGERS", 5, DIM));
+    page
+}
+
+#[doc = "The results page: how the lesson just played went, and where to go from there."]
+#[must_use]
+pub(crate) fn results_page(lesson: &Lesson) -> Page {
+    let title = if lesson.passed() { "LESSON COMPLETE" } else { "TRY AGAIN" };
+    let mut page = list_page(title, &result_rows(lesson));
+    page.lines.extend(result_lines(lesson));
+    page
+}
+
+#[doc = "The rows of the results page: the next lesson when one was earned, play again, and the way back."]
+#[must_use]
+fn result_rows(lesson: &Lesson) -> [Row; 3] {
+    let earned = lesson.passed() && lesson.next().is_some();
+    [row_of(Key::N, "NEXT LESSON", 6).when(earned), row_of(Key::R, "PLAY AGAIN", 7), back_row(8)]
+}
+
+#[doc = "The score, the accuracy and a word on how it went."]
+#[must_use]
+fn result_lines(lesson: &Lesson) -> [Line; 3] {
+    [
+        ink_of(format!("SCORE {}", lesson.run.score()), 2),
+        ink_of(format!("ACCURACY {} PERCENT", lesson.run.accuracy()), 3),
+        tinted_of(hint_of(lesson.passed()), 4, ACCENT),
     ]
 }
 
-#[doc = "The lines the play page draws over the board."]
+#[doc = "The line under the score of the results page."]
 #[must_use]
-pub(crate) fn play_lines(lesson: &Lesson) -> Vec<Line> {
-    let stage = held_of(&stage_of(lesson));
-    let ask = held_of(&ask_of(lesson));
-    let score = held_of(&score_of(lesson));
-    vec![
-        crate::text::line_of(stage, at_row(stage, 0), crate::colours::INK),
-        crate::text::line_of(ask, at_row(ask, 2), crate::colours::INK),
-        crate::text::line_of(score, at_row(score, 8), crate::colours::INK),
-    ]
-}
-
-#[doc = "The stage the lesson is in, as the text the frame draws."]
-#[must_use]
-fn stage_of(lesson: &Lesson) -> String {
-    match lesson.stage {
-        Stage::Teach => "TEACH".to_owned(),
-        Stage::Validate => "VALIDATE".to_owned(),
-        Stage::Check => "CHECK".to_owned(),
-        Stage::Verify => "DRILL".to_owned(),
-        Stage::Game => "GAME".to_owned(),
-        _ => stage_late_of(lesson.stage),
-    }
-}
-
-#[doc = "The stage the first match leaves out, as the text the frame draws."]
-#[must_use]
-fn stage_late_of(stage: Stage) -> String {
-    match stage {
-        Stage::Score => "SCORE".to_owned(),
-        _ => "DONE".to_owned(),
-    }
-}
-
-#[doc = "The score the lesson has reached, as the text the frame draws."]
-#[must_use]
-fn score_of(lesson: &Lesson) -> String {
-    format!("SCORE {}", lesson.run.score())
-}
-
-#[doc = "One key the lesson asks for, as the letter the frame draws."]
-#[must_use]
-pub(crate) fn ask_of(lesson: &Lesson) -> String {
-    game_core::letter_of(lesson.asks()).to_uppercase().to_string()
+const fn hint_of(passed: bool) -> &'static str {
+    if passed { "WELL DONE" } else { "CATCH ALL LETTERS" }
 }

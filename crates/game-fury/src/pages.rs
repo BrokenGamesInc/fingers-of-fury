@@ -1,4 +1,4 @@
-#![doc = "The five pages of the front end, and the one key press each one takes."]
+#![doc = "The pages of the front end, the levels and settings they name, and the key that goes back."]
 
 use game_core::{Key, LessonId};
 
@@ -10,71 +10,43 @@ pub(crate) enum Page {
     Menu,
     #[doc = "The list of levels to choose from."]
     Levels,
-    #[doc = "The four settings, held between runs."]
+    #[doc = "The settings, held between runs."]
     Options,
     #[doc = "The names the game was made for."]
     Credits,
     #[doc = "One lesson, being played."]
     Play,
+    #[doc = "How the lesson just played went."]
+    Results,
 }
 
-#[doc = "The key one place of the levels page's touch boxes stands for."]
-#[must_use]
-pub(crate) const fn level_key(at: usize) -> Key {
-    match at {
-        1 => Key::T,
-        2 => Key::B,
-        _ => Key::H,
-    }
-}
+#[doc = "The levels the levels page names: the key, the lesson and its name."]
+pub(crate) const LEVELS: [(Key, LessonId, &str); 3] = [
+    (Key::H, LessonId::HomeKeys, "HOME ROW"),
+    (Key::T, LessonId::TopRow, "TOP ROW"),
+    (Key::B, LessonId::Last, "BOTTOM ROW"),
+];
+
+#[doc = "The two settings the options page names: the key and the name."]
+pub(crate) const SETTINGS: [(Key, &str); 2] = [(Key::W, "WINDOW"), (Key::K, "LAYOUT")];
+
+#[doc = "The key that walks a page back to the menu."]
+pub(crate) const BACK: Key = Key::M;
 
 #[doc = "What one key does on the levels page."]
 #[must_use]
-pub(crate) const fn level_of_key(key: Key) -> Option<LessonId> {
-    match key {
-        Key::H => Some(LessonId::HomeKeys),
-        Key::T => Some(LessonId::TopRow),
-        Key::B => Some(LessonId::Last),
-        _ => None,
-    }
-}
-
-#[doc = "The setting one place of the options page turns."]
-#[must_use]
-pub(crate) const fn setting_at(at: usize) -> &'static str {
-    match at {
-        0 => "SOUND",
-        1 => "MUSIC",
-        2 => "WINDOW",
-        _ => "LAYOUT",
-    }
-}
-
-#[doc = "The key one place of the options page's touch boxes stands for."]
-#[must_use]
-pub(crate) fn setting_key(at: usize) -> Key {
-    match setting_at(at) {
-        "MUSIC" => Key::M,
-        "WINDOW" => Key::W,
-        "LAYOUT" => Key::K,
-        _ => Key::S,
-    }
+pub(crate) fn level_of_key(key: Key) -> Option<LessonId> {
+    LEVELS.iter().find(|(held, _, _)| *held == key).map(|(_, id, _)| *id)
 }
 
 #[doc = "What one key does on the options page."]
 #[must_use]
-pub(crate) const fn setting_of_key(key: Key) -> Option<&'static str> {
-    match key {
-        Key::S => Some("SOUND"),
-        Key::M => Some("MUSIC"),
-        Key::W => Some("WINDOW"),
-        Key::K => Some("LAYOUT"),
-        _ => None,
-    }
+pub(crate) fn setting_of_key(key: Key) -> Option<&'static str> {
+    SETTINGS.iter().find(|(held, _)| *held == key).map(|(_, name)| *name)
 }
 
 #[doc = "True when one key walks the page it is on back to the menu."]
 #[must_use]
 pub(crate) fn back_of(key: Key) -> bool {
-    key == Key::M
+    key == BACK
 }

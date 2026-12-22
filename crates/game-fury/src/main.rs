@@ -8,33 +8,35 @@ mod corner;
 mod counts;
 mod draw;
 mod dvorak;
+mod fingers;
 mod font;
 mod frames;
 mod glsl;
 mod glyphs;
-mod hold;
 mod hud;
-mod keep;
+mod keyboard;
+mod list;
 mod loop_run;
 mod menu;
 mod options;
 mod page;
 mod pages;
+mod play;
+mod prefs;
 mod qwerty;
 mod run;
-mod save;
 mod shapes;
 mod size;
-mod spot;
 mod text;
 mod view;
 mod walk;
-mod window;
 
 #[cfg(test)]
 mod byte_of_tests;
 #[cfg(test)]
 mod corner_tests;
+#[cfg(test)]
+mod counts_tests;
 #[cfg(test)]
 mod glyphs_tests;
 #[cfg(test)]
@@ -42,7 +44,15 @@ mod loop_run_lesson_tests;
 #[cfg(test)]
 mod loop_run_tests;
 #[cfg(test)]
-mod save_tests;
+mod mouse_tests;
+#[cfg(test)]
+mod pages_tests;
+#[cfg(test)]
+mod play_tests;
+#[cfg(test)]
+mod prefs_tests;
+#[cfg(test)]
+mod results_tests;
 #[cfg(test)]
 mod shapes_tests;
 #[cfg(test)]
@@ -75,5 +85,5 @@ fn conf() -> Conf {
 
 #[doc = "Opens the window and runs the frame loop until it closes."]
 fn main() {
-    miniquad::start(conf(), || Box::new(loop_run::Screen::new()));
+    miniquad::start(conf(), || Box::new(loop_run::Screen::opened()));
 }

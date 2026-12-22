@@ -68,18 +68,18 @@ const fn word(row: LessonId, letters: [Key; CATCH]) -> Word {
 
 #[doc = "The words of the home row catch."]
 const HOME_WORDS: [Word; 4] = [
-    word(LessonId::HomeKeys, [Key::F, Key::A, Key::S, Key::D]),
-    word(LessonId::HomeKeys, [Key::J, Key::K, Key::L, Key::S]),
-    word(LessonId::HomeKeys, [Key::D, Key::S, Key::F, Key::G]),
-    word(LessonId::HomeKeys, [Key::H, Key::A, Key::J, Key::K]),
+    word(LessonId::HomeKeys, [Key::F, Key::A, Key::L, Key::L]),
+    word(LessonId::HomeKeys, [Key::D, Key::A, Key::S, Key::H]),
+    word(LessonId::HomeKeys, [Key::F, Key::L, Key::A, Key::G]),
+    word(LessonId::HomeKeys, [Key::H, Key::A, Key::L, Key::F]),
 ];
 
 #[doc = "The words of the top row catch."]
 const TOP_WORDS: [Word; 4] = [
-    word(LessonId::TopRow, [Key::Q, Key::W, Key::E, Key::R]),
-    word(LessonId::TopRow, [Key::T, Key::Y, Key::U, Key::I]),
-    word(LessonId::TopRow, [Key::O, Key::P, Key::Q, Key::R]),
-    word(LessonId::TopRow, [Key::E, Key::R, Key::T, Key::Y]),
+    word(LessonId::TopRow, [Key::T, Key::Y, Key::P, Key::E]),
+    word(LessonId::TopRow, [Key::P, Key::O, Key::R, Key::T]),
+    word(LessonId::TopRow, [Key::T, Key::R, Key::U, Key::E]),
+    word(LessonId::TopRow, [Key::W, Key::I, Key::R, Key::E]),
 ];
 
 #[doc = "The words of the bottom row catch."]

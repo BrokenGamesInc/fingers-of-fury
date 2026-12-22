@@ -1,5 +1,6 @@
 #![doc = "Integration test: pipes console bytes through the game and checks what it draws."]
 use std::io::Write;
+use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
 #[doc = "The path of the built executable, set by cargo for integration tests."]
@@ -18,10 +19,24 @@ fn tapped(key: u8, count: usize) -> String {
     played(&vec![key; count])
 }
 
+#[doc = "A new empty directory to run one game in, so no run reads the save another run left."]
+fn scratch() -> PathBuf {
+    let root = Path::new(env!("CARGO_TARGET_TMPDIR"));
+    let owner = format!("run-{}-{:?}", std::process::id(), std::thread::current().id());
+    (0..10_000_u32)
+        .map(|turn| root.join(format!("{owner}-{turn}")))
+        .find(|dir| std::fs::create_dir_all(root).is_ok() && std::fs::create_dir(dir).is_ok())
+        .unwrap_or_else(|| root.to_path_buf())
+}
+
 #[doc = "Runs the game on `input`, or None when the process cannot be driven."]
 fn start(input: &[u8]) -> Option<String> {
-    let mut child =
-        Command::new(PROGRAM).stdin(Stdio::piped()).stdout(Stdio::piped()).spawn().ok()?;
+    let mut child = Command::new(PROGRAM)
+        .current_dir(scratch())
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .spawn()
+        .ok()?;
     child.stdin.as_mut()?.write_all(input).ok()?;
     let out = child.wait_with_output().ok()?;
     String::from_utf8(out.stdout).ok()

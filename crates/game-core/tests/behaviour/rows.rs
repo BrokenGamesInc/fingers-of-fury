@@ -22,17 +22,17 @@ fn the_home_row_opens_on_f(world: &mut GameState) {
     );
 }
 
-#[then("the first step of the top row teaches Q")]
-fn the_top_row_opens_on_q(world: &mut GameState) {
+#[then("the first step of the top row teaches R")]
+fn the_top_row_opens_on_r(world: &mut GameState) {
     opens_on(
         &world.lesson,
-        &Opens { id: LessonId::TopRow, key: Key::Q, finger: Finger::LeftPinky },
+        &Opens { id: LessonId::TopRow, key: Key::R, finger: Finger::LeftIndex },
     );
 }
 
-#[then("the first step of the last row teaches Z")]
-fn the_bottom_row_opens_on_z(world: &mut GameState) {
-    opens_on(&world.lesson, &Opens { id: LessonId::Last, key: Key::Z, finger: Finger::LeftPinky });
+#[then("the first step of the last row teaches V")]
+fn the_bottom_row_opens_on_v(world: &mut GameState) {
+    opens_on(&world.lesson, &Opens { id: LessonId::Last, key: Key::V, finger: Finger::LeftIndex });
 }
 
 #[doc = "What one row's first step teaches: its key, and the finger that reaches it."]

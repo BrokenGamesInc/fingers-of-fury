@@ -80,7 +80,7 @@ fn the_bot_of_a_closing_gap_taps_the_key_it_teaches() {
     let mut board = round_for(5);
     board.ball.column = board.paddle;
     let lesson = played(on(LessonId::TopRow, 5), board);
-    assert_eq!(bot_key(&lesson), Key::T, "a paddle under the ball taps its own key");
+    assert_eq!(bot_key(&lesson), Key::W, "a paddle under the ball taps its own key");
 }
 
 #[test]

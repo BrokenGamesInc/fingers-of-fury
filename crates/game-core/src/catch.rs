@@ -13,7 +13,6 @@ pub(crate) fn catching(lesson: &mut Lesson, key: Key) {
     }
 }
 
-#[doc = "One word the catch asks for, and the row its letters sit on."]
 #[doc = "The word the catch is on, the letter it waits for, and how it has scored."]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct Catch {

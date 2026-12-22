@@ -1,20 +1,15 @@
 #![doc = "The frame loop: one draw per frame, and one key or mouse press per event."]
 
-use crate::draw::{Draw, frame, lines, opened};
-use crate::frames::{Page, page_on};
-use crate::keep::Save;
+use crate::draw::{Draw, opened, page, resized};
 use crate::options::Held;
 use crate::pages::Page as Where;
-use crate::run::{fresh, opened_at, saved};
-use crate::save::Progress;
+use crate::run::{OPEN_TALL, OPEN_WIDE, saved};
 use crate::view::Spot as Point;
-use crate::view::{Span, point_of, view_of};
+use crate::view::{Span, point_of};
 use crate::walk;
 use game_core::{Key, Lesson};
+use game_save::Progress;
 use miniquad::{EventHandler, KeyCode, KeyMods, MouseButton};
-
-#[doc = "The byte the keyboard sends to quit the window."]
-const QUIT: u8 = 0x78;
 
 #[doc = "The screen the front end runs on: the menu, the pages and the lesson itself."]
 #[derive(Default)]
@@ -26,25 +21,33 @@ pub(crate) struct Screen {
     pub held: Held,
     pub wide: f32,
     pub tall: f32,
+    pub wrong: bool,
+    pub quit: bool,
 }
 
 impl Screen {
-    #[doc = "The screen the front end opens on, at the size the window opens at."]
+    #[doc = "A screen on the menu, holding no save and the default settings."]
     #[must_use]
     pub(crate) fn new() -> Self {
-        let (lesson, board, held) = fresh();
-        let (wide, tall) = opened_at();
-        let best = saved();
-        Self { page: Where::Menu, lesson, board, best, held: held.with_size(0), wide, tall }
+        Self { wide: OPEN_WIDE, tall: OPEN_TALL, ..Self::default() }
+    }
+
+    #[doc = "The screen the front end opens on: the save and the settings kept on disk."]
+    #[must_use]
+    pub(crate) fn opened() -> Self {
+        let held = crate::prefs::load();
+        let screen = Self { best: saved(), held, ..Self::new() };
+        if held.size != 0 {
+            walk::resize_to(&screen);
+        }
+        screen
     }
 
     #[doc = "The screen a test opens on, holding the save it is given."]
     #[must_use]
     #[cfg(test)]
     pub(crate) fn with_save(best: Progress) -> Self {
-        let mut held = Self::new();
-        held.best = best;
-        held
+        Self { best, ..Self::new() }
     }
 
     #[doc = "The page the screen shows."]
@@ -53,49 +56,66 @@ impl Screen {
         self.page
     }
 
-    #[doc = "The save the screen's pages are drawn over."]
-    #[must_use]
-    pub(crate) const fn save(&self) -> Save {
-        Save { found: self.best.found, lesson: self.best.lesson, score: self.best.score }
-    }
-
     #[doc = "One press of the keyboard, on the page the screen shows."]
     pub(crate) fn press(&mut self, key: Key) {
         match self.page() {
             Where::Menu => walk::menu(self, key),
             Where::Levels => walk::levels(self, key),
             Where::Options => walk::options(self, key),
-            Where::Credits => walk::credits(self, key),
+            Where::Credits => walk::back(self, key),
             Where::Play => walk::play(self, key),
+            Where::Results => walk::results(self, key),
         }
     }
 
     #[doc = "The lesson the screen shows."]
     #[must_use]
+    #[cfg(test)]
     pub(crate) const fn lesson(&self) -> &Lesson {
         &self.lesson
     }
 
+    #[doc = "Takes in the size the window has now, and fits the board to it."]
+    fn sized(&mut self, wide: f32, tall: f32) {
+        self.wide = wide;
+        self.tall = tall;
+        if let Some(board) = self.board.as_mut() {
+            unsafe { resized(board, wide, tall) };
+        }
+    }
+
+    #[doc = "One press of a key of the window: escape walks back to the menu, a letter is a key."]
+    fn keyed(&mut self, code: KeyCode) {
+        if code == KeyCode::Escape {
+            walk::escape(self);
+        } else {
+            walk::tapped(self, crate::byte_of::byte_of(code, self.held.dvorak()));
+        }
+    }
+
+    #[doc = "Takes in the size the window has now, when it changed since the last frame."]
+    fn synced(&mut self) {
+        let (wide, tall) = miniquad::window::screen_size();
+        if (wide, tall) != (self.wide, self.tall) {
+            self.sized(wide, tall);
+        }
+    }
+
     #[doc = "The board the screen draws on, built the first time it is asked for."]
     fn drawn(&mut self) -> &mut Draw {
-        let wide = self.wide;
-        let tall = self.tall;
-        self.board.get_or_insert_with(unsafe { || opened(wide, tall) })
+        let (wide, tall) = (self.wide, self.tall);
+        self.board.get_or_insert_with(|| unsafe { opened(wide, tall) })
     }
 
-    #[doc = "Draws one frame of a page that stands on its own text."]
-    fn draw_page(&mut self, page: &Page) {
-        let board = self.drawn();
-        unsafe { page_on(board, page) };
-    }
-
-    #[doc = "Draws one frame of the play page."]
-    fn draw_play(&mut self) {
-        let view = view_of(self.lesson());
-        let boxes = crate::walk::play_lines(self);
-        let board = self.drawn();
-        unsafe { frame(board, &view) };
-        unsafe { lines(board, &boxes) };
+    #[doc = "Keeps the settings, asks for the next frame, and closes the window once a press asked for it."]
+    fn settled(&self) {
+        if self.page == Where::Options {
+            crate::prefs::store(self.held);
+        }
+        miniquad::window::schedule_update();
+        if self.quit {
+            miniquad::window::quit();
+        }
     }
 }
 
@@ -103,35 +123,31 @@ impl EventHandler for Screen {
     fn update(&mut self) {}
 
     fn draw(&mut self) {
-        match self.page() {
-            Where::Play => self.draw_play(),
-            _ => self.draw_page(&walk::shown_of(self)),
-        }
+        self.synced();
+        let shown = walk::shown_of(self);
+        let board = self.drawn();
+        unsafe { page(board, &shown) };
     }
 
     fn resize_event(&mut self, wide: f32, tall: f32) {
-        self.wide = wide;
-        self.tall = tall;
-        self.board = None;
+        self.sized(wide, tall);
+        self.settled();
     }
 
-    fn key_down_event(&mut self, code: KeyCode, _mods: KeyMods, _repeat: bool) {
-        let dvorak = self.held.layout == 1;
-        let pressed = crate::byte_of::byte_of(code, dvorak);
-        if pressed == Some(QUIT) {
-            miniquad::window::quit();
-            return;
+    fn key_down_event(&mut self, code: KeyCode, _mods: KeyMods, repeat: bool) {
+        if !repeat {
+            self.keyed(code);
+            self.settled();
         }
-        walk::tapped(self, pressed);
     }
 
     fn mouse_button_down_event(&mut self, button: MouseButton, x: f32, y: f32) {
         if button != MouseButton::Left {
             return;
         }
-        let spot = Point { x, y };
         let span = Span { wide: self.wide, tall: self.tall };
-        let (across, high) = point_of(spot, span);
+        let (across, high) = point_of(Point { x, y }, span);
         walk::click(self, across, high);
+        self.settled();
     }
 }

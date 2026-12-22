@@ -12,12 +12,19 @@ pub enum Command {
     Help,
 }
 
-#[doc = "The command a console byte stands for, or None when it is not a control byte."]
+#[doc = "The byte the Escape key sends."]
+const ESCAPE: u8 = 0x1b;
+
+#[doc = "The byte Ctrl-C sends."]
+const INTERRUPT: u8 = 0x03;
+
+#[doc = "The command a console byte stands for, or None when it is a lesson key or no key at all."]
+#[doc = "No letter is a command, because every letter is a key some lesson asks for."]
 #[must_use]
 pub const fn command_of(byte: u8) -> Option<Command> {
-    match byte | 0x20 {
-        b'x' => Some(Command::Quit),
-        b'r' => Some(Command::Restart),
+    match byte {
+        b'.' | ESCAPE | INTERRUPT => Some(Command::Quit),
+        b'!' => Some(Command::Restart),
         b'?' => Some(Command::Help),
         _ => None,
     }

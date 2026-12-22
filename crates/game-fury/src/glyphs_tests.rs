@@ -33,7 +33,7 @@ fn a_digit_is_drawn_from_the_rows_its_bitmaps_hold() {
 #[test]
 fn a_byte_the_font_holds_no_row_for_draws_nothing() {
     assert_eq!(rows_of(b' '), [0; TALL], "a space lights no pixel");
-    assert_eq!(rows_of(b'!'), [0; TALL], "a byte the font lacks lights nothing");
+    assert_eq!(rows_of(b'#'), [0; TALL], "a byte the font lacks lights nothing");
 }
 
 #[test]
@@ -55,7 +55,7 @@ fn no_two_letters_share_the_same_rows() {
 
 #[test]
 fn a_byte_past_the_fonts_last_has_no_index() {
-    assert_eq!(order_of(b'!'), COUNT, "a byte the font lacks is past its last");
+    assert_eq!(order_of(b'#'), COUNT, "a byte the font lacks is past its last");
 }
 
 #[test]
@@ -63,4 +63,11 @@ fn a_lit_pixel_is_one_the_row_of_its_letter_sets() {
     let rows = rows_of(b'A');
     assert!(lit_at(rows, 1), "the top row of A lights its second pixel");
     assert!(!lit_at(rows, 0), "the top row of A leaves its first pixel dark");
+}
+
+#[test]
+fn the_marks_a_page_draws_are_in_the_font() {
+    for byte in *b"/-:.!?>" {
+        assert!(order_of(byte) < COUNT, "the mark {} is in the font", char::from(byte));
+    }
 }

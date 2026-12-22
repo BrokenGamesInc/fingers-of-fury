@@ -1,0 +1,27 @@
+[package]
+name = "game-save"
+edition.workspace = true
+version.workspace = true
+publish.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+game-core = { path = "../game-core" }
+
+[dev-dependencies]
+criterion = "0.8.2"
+cucumber = "0.23.0"
+futures = "0.3.34"
+proptest = "1.12.0"
+
+[[test]]
+name = "behaviour"
+harness = false
+
+[[bench]]
+name = "game_save"
+harness = false

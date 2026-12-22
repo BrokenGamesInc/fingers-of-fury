@@ -129,6 +129,9 @@ impl Lesson {
 
     #[doc = "One key press: catches a letter, drills, plays the round, or walks the step on."]
     pub fn tap(&mut self, key: Key) {
+        if self.done() {
+            return;
+        }
         if self.catch_open() {
             catching(self, key);
         } else {

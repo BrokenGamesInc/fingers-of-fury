@@ -43,9 +43,9 @@ fn the_bot_draws_every_stage(world: &mut Console) {
 
 #[then("the game lists its keys")]
 fn the_game_lists_its_keys(world: &mut Console) {
-    assert!(world.wrote.contains("quits"), "the game says what x does");
-    assert!(world.wrote.contains("starts the lesson"), "the game says what r does");
-    assert!(world.wrote.contains("home row"), "the game says what the keys teach");
+    assert!(world.wrote.contains("quits"), "the game says what a dot does");
+    assert!(world.wrote.contains("starts the lesson"), "the game says what a bang does");
+    assert!(world.wrote.contains("type the letter"), "the game says what the keys do");
 }
 
 #[then("the game stops")]

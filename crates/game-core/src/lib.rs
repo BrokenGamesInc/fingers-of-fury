@@ -80,7 +80,7 @@ pub enum Finger {
 }
 
 #[doc = "Which lesson a player is on."]
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Default)]
 pub enum LessonId {
     #[doc = "The home row lesson."]
     #[default]
@@ -177,6 +177,8 @@ mod lesson_keys_tests;
 mod lesson_moves_tests;
 #[cfg(test)]
 mod lesson_tests;
+#[cfg(test)]
+mod round_tests;
 #[cfg(test)]
 mod score_tests;
 #[cfg(test)]

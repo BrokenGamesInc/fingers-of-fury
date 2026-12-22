@@ -1,4 +1,4 @@
-use crate::board::{Ball, Board, settle, tap_paddle};
+use crate::board::{Ball, Board, beside, closer, drop_ball, settle, tap_paddle};
 use crate::breaker::LIVES;
 use crate::keys::{keys_of_home, steer_left, steer_right};
 use crate::stage::Stage;
@@ -89,23 +89,18 @@ const fn retried(lesson: &mut Lesson) {
     lesson.board = round_for(lesson.step);
 }
 
-#[doc = "The column a paddle starts in, one column left of the ball, so the key that steps it right lands on it."]
-const fn beside(ball: i32) -> i32 {
-    if ball > 0 { ball - 1 } else { ball + 1 }
-}
-
 #[doc = "The home row keys a round may use, so a round never asks an unknown key."]
 #[must_use]
 pub const fn round_keys() -> [Key; 9] {
     keys_of_home()
 }
 
-#[doc = "Resolves one round tap: the board after the paddle steps, and whether it landed on the ball."]
+#[doc = "Resolves one round tap: the board after the paddle steps, and whether the tap was right. A right tap lands on the ball or closes on it; any other tap drops the ball and costs a life."]
 #[must_use]
 pub(crate) const fn strike(board: &Board, key: Key) -> (Board, bool) {
     let moved = tap_paddle(board, key);
-    let hit = moved.paddle == moved.ball.column;
-    (settle(&moved), hit)
+    let right = moved.paddle == moved.ball.column || closer(&moved, board);
+    if right { (settle(&moved), true) } else { (settle(&drop_ball(&moved)), false) }
 }
 
 #[doc = "The key the step asks for while its round runs: the one that steps the paddle onto the ball."]

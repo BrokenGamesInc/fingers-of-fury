@@ -97,13 +97,13 @@ Feature: Playing the game on the console
 
   Scenario: A quit byte stops the game
     Given a fresh console
-    When the player taps x
+    When the player taps .
     Then the game stops
 
   Scenario: A restart byte starts the lesson again
     Given a fresh console
     When the player taps ff
-    And the player taps r
+    And the player taps !
     Then the game teaches the first key again
 
   Scenario: The drill counts the taps it takes
@@ -163,7 +163,7 @@ Feature: Playing the game on the console
 
   Scenario: A quit byte is drawn before the game stops
     Given a fresh console
-    When the player taps x
+    When the player taps .
     Then the game draws the frame it stopped on
 
   Scenario: A saved top row lesson opens on the key it teaches

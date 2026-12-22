@@ -3,10 +3,10 @@
 
 use crate::colours::SKY;
 use crate::corner::{Fit, box_of, fit};
+use crate::frames::Page;
 use crate::glsl::{corner, fill, program};
-use crate::shapes::{ROWS, Spot, ball_spot, pad_spot, row_spots};
+use crate::shapes::Spot;
 use crate::size::whole_of;
-use crate::view::{View, stood};
 use miniquad::gl;
 
 #[doc = "The board the shader draws on: its buffer, its vertex array and the window it fills."]
@@ -24,9 +24,6 @@ const BYTES: i32 = 48;
 #[doc = "The number of points one box holds."]
 const POINTS: i32 = 6;
 
-#[doc = "The number of columns one row of the wall holds."]
-const COLUMNS: usize = 7;
-
 #[doc = "Builds the board the shader draws on, once per window."]
 #[must_use]
 pub(crate) unsafe fn opened(width: f32, height: f32) -> Draw {
@@ -38,6 +35,12 @@ pub(crate) unsafe fn opened(width: f32, height: f32) -> Draw {
     let fit = fit(width, height);
     unsafe { view_of(width, height) };
     Draw { buffer, array, at, tint, fit }
+}
+
+#[doc = "Fits the board to a window of a new size, keeping every GL object it already holds."]
+pub(crate) unsafe fn resized(board: &mut Draw, width: f32, height: f32) {
+    board.fit = fit(width, height);
+    unsafe { view_of(width, height) };
 }
 
 #[doc = "Sets the viewport to the whole window the board is drawn in."]
@@ -114,63 +117,12 @@ unsafe fn boxed(board: &Draw, spot: &Spot) {
     }
 }
 
-#[doc = "Draws one box of the board."]
-pub(crate) unsafe fn box_at(board: &Draw, spot: &Spot) {
-    unsafe { boxed(board, spot) };
-}
-
-#[doc = "Clears the window to the sky colour, and draws the boxes of one page's text on it."]
-pub(crate) unsafe fn page(board: &Draw, held: &[Spot]) {
-    unsafe {
-        clear();
-        lines(board, held);
+#[doc = "Clears the window to the sky colour, then draws every box of one page."]
+pub(crate) unsafe fn page(board: &Draw, held: &Page) {
+    clear();
+    for spot in held.boxes() {
+        unsafe { boxed(board, &spot) };
     }
-}
-
-#[doc = "Draws the boxes of one line of text."]
-pub(crate) unsafe fn lines(board: &Draw, held: &[Spot]) {
-    let mut spot = 0;
-    while spot < held.len() {
-        if let Some(one) = held.get(spot) {
-            unsafe { boxed(board, one) };
-        }
-        spot += 1;
-    }
-}
-
-#[doc = "Draws the boxes of one row of the wall, where a block still stands."]
-unsafe fn row_held(board: &Draw, spots: &[Spot; COLUMNS], stood: [bool; COLUMNS]) {
-    let mut column = 0;
-    while column < COLUMNS {
-        if let (true, Some(spot)) = (stood.get(column).copied().unwrap_or(false), spots.get(column))
-        {
-            unsafe { boxed(board, spot) };
-        }
-        column += 1;
-    }
-}
-
-#[doc = "Draws the wall of blocks one board stands on."]
-pub(crate) unsafe fn wall(board: &Draw, view: &View) {
-    let stood = stood(view.wall);
-    let mut row = 0;
-    while row < ROWS {
-        unsafe { row_held(board, &row_spots(row), stood) };
-        row += 1;
-    }
-}
-
-#[doc = "Draws the paddle one board puts it in."]
-pub(crate) unsafe fn paddle(board: &Draw, column: i32) {
-    unsafe { box_at(board, &pad_spot(column)) };
-}
-
-#[doc = "Draws the ball one board puts it over, or nothing once it has fallen."]
-pub(crate) unsafe fn ball(board: &Draw, column: i32, fallen: bool) {
-    if fallen {
-        return;
-    }
-    unsafe { box_at(board, &ball_spot(column)) };
 }
 
 #[doc = "Clears the window to the sky colour."]
@@ -178,15 +130,5 @@ pub(crate) fn clear() {
     unsafe {
         gl::glClearColor(SKY[0], SKY[1], SKY[2], SKY[3]);
         gl::glClear(gl::GL_COLOR_BUFFER_BIT);
-    }
-}
-
-#[doc = "Draws one frame of the board."]
-pub(crate) unsafe fn frame(board: &Draw, view: &View) {
-    unsafe {
-        clear();
-        wall(board, view);
-        paddle(board, view.paddle);
-        ball(board, view.ball, view.fallen);
     }
 }

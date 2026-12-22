@@ -1,4 +1,4 @@
-use super::{Input, apply, drive, interrupt, read_byte, turn};
+use super::{Input, apply, drive, read_byte, turn};
 use game_core::{Key, Lesson, Stage};
 use std::io::{Cursor, Read};
 
@@ -79,72 +79,20 @@ fn driving_teaches_every_key_it_reads() {
 }
 
 #[test]
-fn a_quit_byte_ends_the_loop() {
+fn the_loop_stops_once_the_lesson_is_done() -> std::io::Result<()> {
     let mut lesson = Lesson::new();
-    assert_eq!(turn(&mut lesson, Some(b'x')), Input::End, "x asks to quit");
-}
-
-#[test]
-fn the_control_byte_ends_the_loop() {
-    let mut lesson = Lesson::new();
-    assert!(interrupt(b'\x03'), "the control byte is recognised");
-    assert_eq!(turn(&mut lesson, Some(b'\x03')), Input::End, "the control byte asks to quit");
-}
-
-#[test]
-fn a_control_byte_stops_the_loop_early() -> std::io::Result<()> {
-    let mut lesson = Lesson::new();
-    let mut input = Cursor::new(b"fjf\x03fx");
-    let mut seen = 0;
-    drive(&mut lesson, &mut input, |_, _| {
-        seen += 1;
-        Ok(())
-    })?;
-    assert_eq!(seen, 4, "the opening frame, one per byte read, and nothing for the control");
-    assert_ne!(lesson, Lesson::new(), "the control byte stops the loop where it was");
-    Ok(())
-}
-
-#[test]
-fn a_quit_byte_is_case_insensitive() {
-    let mut lesson = Lesson::new();
-    assert_eq!(turn(&mut lesson, Some(b'X')), Input::End, "X asks to quit too");
-}
-
-#[test]
-fn a_restart_byte_starts_the_lesson_again() {
-    let mut lesson = Lesson::new();
-    assert_eq!(turn(&mut lesson, Some(b'r')), Input::Restart, "r asks to restart");
-}
-
-#[test]
-fn a_help_byte_asks_what_the_keys_do() {
-    let mut lesson = Lesson::new();
-    assert_eq!(turn(&mut lesson, Some(b'?')), Input::Help, "? asks for help");
-}
-
-#[test]
-fn a_restart_starts_a_fresh_lesson() -> std::io::Result<()> {
-    let mut lesson = Lesson::new();
-    let mut input = Cursor::new(b"fff");
+    let mut keys = Vec::new();
+    let mut probe = lesson;
+    while !probe.done() {
+        let key = probe.asks();
+        keys.push(u8::try_from(game_core::letter_of(key)).unwrap_or(b' '));
+        probe.tap(key);
+    }
+    keys.extend_from_slice(b"ffff");
+    let mut input = Cursor::new(keys);
     drive(&mut lesson, &mut input, |_, _| Ok(()))?;
-    assert_ne!(lesson, Lesson::new(), "the lesson moved on before the restart");
-    let mut after = Cursor::new(b"r");
-    drive(&mut lesson, &mut after, |_, _| Ok(()))?;
-    assert_eq!(lesson, Lesson::new(), "the restart put the lesson back to the start");
-    Ok(())
-}
-
-#[test]
-fn a_help_byte_stops_the_loop() -> std::io::Result<()> {
-    let mut lesson = Lesson::new();
-    let mut input = Cursor::new(b"f?");
-    let mut seen = 0;
-    drive(&mut lesson, &mut input, |_, _| {
-        seen += 1;
-        Ok(())
-    })?;
-    assert_eq!(seen, 3, "the opening frame, the frame after the tap, and the help lines");
+    assert!(lesson.done(), "the lesson reached its end");
+    assert_eq!(lesson, probe, "bytes after the end are never read into the lesson");
     Ok(())
 }
 
@@ -165,17 +113,4 @@ fn played_through() -> Lesson {
         guard += 1;
     }
     lesson
-}
-
-#[test]
-fn a_quit_byte_stops_the_loop_early() -> std::io::Result<()> {
-    let mut lesson = Lesson::new();
-    let mut input = Cursor::new(b"fjfxx");
-    let mut seen = 0;
-    drive(&mut lesson, &mut input, |_, _| {
-        seen += 1;
-        Ok(())
-    })?;
-    assert_eq!(seen, 4, "the opening frame, one per byte read, and nothing for the quit");
-    Ok(())
 }
