@@ -3,6 +3,7 @@
 
 mod app;
 mod art;
+mod bosses;
 mod canvas;
 mod font;
 mod gpu;

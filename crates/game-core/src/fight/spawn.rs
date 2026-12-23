@@ -1,10 +1,16 @@
-use super::Fight;
+use super::{Fight, Mode};
 use crate::foe::{Foe, Kind, phrase, word_for};
 
 const EMPTY_GAP_MS: u32 = 100;
 const SPAWN_MS: u32 = 1600;
-const SHORTEST_MS: u32 = 1300;
+const SHORTEST_MS: u32 = 1000;
 const BOSS_KEYS: u32 = 12;
+const MOST_BOSS_KEYS: u32 = 30;
+const BOSS_MORE_MS: u32 = 800;
+const SLOPE: u32 = 3;
+const HOT: u32 = 20;
+const MOST_HEAT: u32 = 8;
+const HEAT_SPEED: u32 = 30;
 
 impl Fight {
     pub(super) fn arrivals(&mut self, ms: u32) {
@@ -17,27 +23,36 @@ impl Fight {
         }
     }
 
+    fn heat(&self) -> u32 {
+        if self.mode == Mode::Spar { 0 } else { (self.record.tally.combo / HOT).min(MOST_HEAT) }
+    }
+
     fn pack(&self) -> usize {
-        usize::try_from(self.stage + 1).unwrap_or(3).min(3)
+        usize::try_from(1 + self.grade() / 8 + self.heat()).unwrap_or(3).min(3)
     }
 
     fn crowd(&self) -> usize {
-        let more = u32::midpoint(self.stage * 2, self.wave);
-        usize::try_from(2 + more).unwrap_or(5).min(5)
+        let more = u32::midpoint(self.grade() / 4, self.wave) + self.heat();
+        usize::try_from(2 + more).unwrap_or(6).min(6)
     }
 
-    const fn quicken(&self, ms: u32) -> u32 {
-        ms * 100 / (100 + 25 * self.stage)
+    fn quicken(&self, ms: u32) -> u32 {
+        ms * 100 / (100 + SLOPE * self.grade() + HEAT_SPEED * self.heat())
     }
 
     fn spawn(&mut self) {
         let Some(kind) = self.field.queue.pop() else { return };
         let word = self.word(kind);
-        let travel = self.quicken(base_travel(kind)).max(SHORTEST_MS);
+        let travel = self.travel(kind);
         let number = self.field.number;
         self.foes.push(Foe { kind, word, done: 0, age: 0, travel, number });
         self.field.number += 1;
         self.field.wait = self.quicken(SPAWN_MS);
+    }
+
+    fn travel(&self, kind: Kind) -> u32 {
+        let longer = if kind == Kind::Boss { BOSS_MORE_MS * self.grade() } else { 0 };
+        self.quicken(base_travel(kind) + longer).max(SHORTEST_MS)
     }
 
     fn word(&mut self, kind: Kind) -> Vec<u8> {
@@ -45,7 +60,8 @@ impl Fight {
         if kind != Kind::Boss {
             return word_for(kind, &keys, &mut self.field.rng);
         }
-        let length = usize::try_from(BOSS_KEYS + 4 * self.stage).unwrap_or(12);
+        let length = (BOSS_KEYS + 2 * self.grade()).min(MOST_BOSS_KEYS);
+        let length = usize::try_from(length).unwrap_or(12);
         phrase(&keys, length, &mut self.field.rng)
     }
 }

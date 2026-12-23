@@ -11,7 +11,7 @@ mod report;
 mod rng;
 mod tally;
 
-pub use crate::data::{finger_of, keys_of, lesson_count, new_keys, text};
+pub use crate::data::{WORLD, finger_of, keys_of, lesson_count, new_keys, text};
 pub use crate::fight::{Blow, Card, FOCUS, FURY, Fight, Mode, Record};
 pub use crate::foe::{Foe, Kind};
 pub use crate::game::{Game, Scene};
@@ -32,7 +32,7 @@ pub enum Side {
 #[doc = "A key as the game sees it."]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Key {
-    #[doc = "A letter or the semicolon, in upper case ASCII."]
+    #[doc = "A letter in upper case ASCII, or one of the punctuation keys."]
     Letter(u8),
     #[doc = "The space bar."]
     Space,
@@ -40,8 +40,8 @@ pub enum Key {
     Escape,
     #[doc = "The tab key."]
     Tab,
-    #[doc = "A number key."]
-    Digit(u8),
+    #[doc = "An arrow key: steps to move along the levels."]
+    Move(isize),
 }
 
 #[doc = "Something that happened, for the front end to sound."]

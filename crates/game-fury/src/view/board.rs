@@ -4,7 +4,7 @@ use crate::palette::{CAP, Colour, DIM, FINGERS, INK, SKIN};
 use crate::text::pen;
 use game_core::finger_of;
 
-const ROWS: [(&[u8], f32); 3] = [(b"QWERTYUIOP", 0.0), (b"ASDFGHJKL;", 4.0), (b"ZXCVBNM", 12.0)];
+const ROWS: [(&[u8], f32); 3] = [(b"QWERTYUIOP", 0.0), (b"ASDFGHJKL;", 4.0), (b"ZXCVBNM,./", 12.0)];
 const DIGITS: [(f32, f32); 4] = [(0.0, 14.0), (13.0, 5.0), (26.0, 0.0), (39.0, 8.0)];
 const KNOWN: Colour = [0.34, 0.36, 0.52, 1.0];
 

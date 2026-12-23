@@ -32,7 +32,7 @@ fn combo(canvas: &mut Canvas, fight: &Fight) {
 }
 
 fn footer(canvas: &mut Canvas, fight: &Fight) {
-    let place = format!("{} {}-{}", text("stage"), fight.stage + 1, fight.wave + 1);
+    let place = format!("{} {}-{}", text("level"), fight.keys_lesson() + 1, fight.wave + 1);
     let title = if fight.mode == Mode::Spar { text("practice").to_owned() } else { place };
     canvas.centred(&title, pen(1.0, DIM).at(0.0, 169.0));
     canvas.text(text("back"), pen(1.0, DIM).at(6.0, 169.0));

@@ -1,13 +1,10 @@
 use crate::gpu::Gpu;
 use crate::sound::Speaker;
 use crate::view::{Feel, Shown, draw};
-use game_core::{Cue, Game, Key};
+use game_core::{Cue, Game, Key, WORLD};
 use game_save::{path, read, write};
 use miniquad::{EventHandler, KeyCode, KeyMods, date, window};
 use std::time::Duration;
-
-const DIGITS: [KeyCode; 5] =
-    [KeyCode::Key1, KeyCode::Key2, KeyCode::Key3, KeyCode::Key4, KeyCode::Key5];
 
 const LETTERS: [KeyCode; 26] = [
     KeyCode::A,
@@ -43,8 +40,7 @@ pub(crate) fn key_of(code: KeyCode) -> Option<Key> {
         KeyCode::Space => Some(Key::Space),
         KeyCode::Escape => Some(Key::Escape),
         KeyCode::Tab => Some(Key::Tab),
-        KeyCode::Semicolon => Some(Key::Letter(b';')),
-        _ => letter(code).or_else(|| digit(code)),
+        _ => letter(code).or_else(|| mark(code)).or_else(|| arrow(code)),
     }
 }
 
@@ -52,8 +48,21 @@ fn letter(code: KeyCode) -> Option<Key> {
     (b'A'..).zip(LETTERS).find(|(_, held)| *held == code).map(|(at, _)| Key::Letter(at))
 }
 
-fn digit(code: KeyCode) -> Option<Key> {
-    (1..).zip(DIGITS).find(|(_, held)| *held == code).map(|(at, _)| Key::Digit(at))
+fn mark(code: KeyCode) -> Option<Key> {
+    let marks = [
+        (KeyCode::Semicolon, b';'),
+        (KeyCode::Comma, b','),
+        (KeyCode::Period, b'.'),
+        (KeyCode::Slash, b'/'),
+    ];
+    marks.iter().find(|(held, _)| *held == code).map(|(_, at)| Key::Letter(*at))
+}
+
+fn arrow(code: KeyCode) -> Option<Key> {
+    let column = isize::try_from(WORLD).unwrap_or(1);
+    let arrows =
+        [(KeyCode::Up, -1), (KeyCode::Down, 1), (KeyCode::Left, -column), (KeyCode::Right, column)];
+    arrows.iter().find(|(held, _)| *held == code).map(|(_, by)| Key::Move(*by))
 }
 
 pub(crate) struct App {

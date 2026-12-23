@@ -4,14 +4,14 @@ use crate::art::{HERO, KICK, PUNCH, stamp};
 use crate::canvas::{Canvas, area, part, whole};
 use crate::palette::{GOLD, INK};
 use crate::text::{pen, width};
-use game_core::{Blow, Fight, Side, text};
+use game_core::{Blow, Fight, Side, WORLD, text};
 
 const LUNGE_MS: u32 = 200;
 const HOME: f32 = MIDDLE - 18.0;
 
 pub(super) fn effects(canvas: &mut Canvas, fight: &Fight) {
     for blow in &fight.blows {
-        fallen(canvas, *blow);
+        fallen(canvas, *blow, fight.keys_lesson() / WORLD);
         popup(canvas, *blow);
     }
 }
@@ -41,13 +41,13 @@ fn sparks(canvas: &mut Canvas, x: f32, reach: f32) {
     }
 }
 
-fn fallen(canvas: &mut Canvas, blow: Blow) {
+fn fallen(canvas: &mut Canvas, blow: Blow, world: usize) {
     if !blow.down {
         return;
     }
     let away: f32 = if blow.side == Side::Left { -1.0 } else { 1.0 };
     let (x, y) = flight(blow, away);
-    canvas.art(sprite(blow.kind), stamp(x, y, 2.0).facing_left(away < 0.0));
+    canvas.art(sprite(blow.kind, world), stamp(x, y, 2.0).facing_left(away < 0.0));
 }
 
 fn flight(blow: Blow, away: f32) -> (f32, f32) {

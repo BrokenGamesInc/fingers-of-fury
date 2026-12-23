@@ -10,29 +10,9 @@ pub(crate) struct Skill {
     pub(crate) patient: bool,
 }
 
-fn tap(game: &mut Game, key: u8) {
+pub(crate) fn tap(game: &mut Game, key: u8) {
     game.press(Key::Letter(key));
     game.release(Key::Letter(key));
-}
-
-pub(crate) fn intro(game: &mut Game) {
-    game.press(Key::Letter(b'F'));
-    game.press(Key::Letter(b'J'));
-    while let Scene::Intro(held) = game.scene() {
-        let key = held.key().unwrap_or(b'F');
-        tap(game, key);
-    }
-}
-
-pub(crate) const fn prompt(game: &Game) -> Option<u8> {
-    let Scene::Quiz(quiz) = game.scene() else { return None };
-    Some(quiz.wanted)
-}
-
-pub(crate) fn answer(game: &mut Game) {
-    while let Some(key) = prompt(game) {
-        tap(game, key);
-    }
 }
 
 fn aim(game: &Game, patient: bool) -> Option<u8> {
@@ -46,7 +26,7 @@ fn strike(game: &mut Game, skill: Skill, count: &mut u32) {
     let Some(key) = aim(game, skill.patient) else { return };
     *count += 1;
     let slipped = skill.slip > 0 && count.is_multiple_of(skill.slip);
-    tap(game, if slipped { b'Q' } else { key });
+    tap(game, if slipped { b'0' } else { key });
 }
 
 pub(crate) fn play(game: &mut Game, skill: Skill, mut seen: impl FnMut(&Fight)) -> Option<Report> {

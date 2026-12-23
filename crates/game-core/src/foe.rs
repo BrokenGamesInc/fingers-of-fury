@@ -1,5 +1,5 @@
 use crate::Side;
-use crate::data::{side_of, words_from};
+use crate::data::{clean, side_of, words_from};
 use crate::rng::Rng;
 
 #[doc = "What sort of attacker it is."]
@@ -67,6 +67,11 @@ pub(crate) fn word_for(kind: Kind, keys: &[u8], rng: &mut Rng) -> Vec<u8> {
 }
 
 fn guard(first: u8, keys: &[u8], rng: &mut Rng) -> Vec<u8> {
+    let drawn = same_hand(first, keys, rng);
+    if clean(&drawn) { drawn } else { vec![first] }
+}
+
+fn same_hand(first: u8, keys: &[u8], rng: &mut Rng) -> Vec<u8> {
     let same = hand(keys, first, true);
     let more = 1 + rng.below(2);
     let rest = (0..more).map(|_| rng.pick(&same));
@@ -79,24 +84,50 @@ fn hand(keys: &[u8], like: u8, same: bool) -> Vec<u8> {
 }
 
 pub(crate) fn phrase(keys: &[u8], length: usize, rng: &mut Rng) -> Vec<u8> {
-    let mut held = Vec::new();
+    let mut held = newest(keys).to_vec();
     while held.len() < length {
-        held.extend(chunk(keys, rng));
+        grow(&mut held, keys, rng);
     }
     held.truncate(length);
     held
 }
 
+fn grow(held: &mut Vec<u8>, keys: &[u8], rng: &mut Rng) {
+    let mut more = held.clone();
+    more.extend(chunk(keys, rng));
+    more.extend(extra(keys, rng));
+    if clean(&more) {
+        *held = more;
+    }
+}
+
+fn extra(keys: &[u8], rng: &mut Rng) -> Option<u8> {
+    let fresh = newest(keys);
+    let owed = |key: &u8| !key.is_ascii_alphabetic() || fresh.contains(key);
+    let from: Vec<u8> = keys.iter().copied().filter(owed).collect();
+    (rng.below(3) == 0).then(|| key_for(&from, rng))
+}
+
 fn chunk(keys: &[u8], rng: &mut Rng) -> Vec<u8> {
-    let size = 2 + rng.below(3);
+    let size = 2 + rng.below(5);
     let words = words_from(keys, size);
     if !words.is_empty() {
-        return rng.pick(&words).to_vec();
+        let from = favoured(words, newest(keys), rng);
+        return rng.pick(&from).to_vec();
     }
     (0..size).map(|_| key_for(keys, rng)).collect()
 }
 
+fn favoured<'a>(words: Vec<&'a [u8]>, new: &[u8], rng: &mut Rng) -> Vec<&'a [u8]> {
+    let fresh = |word: &&[u8]| word.iter().any(|key| new.contains(key));
+    let with: Vec<&[u8]> = words.iter().copied().filter(fresh).collect();
+    if with.is_empty() || rng.below(2) == 0 { words } else { with }
+}
+
+fn newest(keys: &[u8]) -> &[u8] {
+    keys.get(keys.len().saturating_sub(2)..).unwrap_or(keys)
+}
+
 fn key_for(keys: &[u8], rng: &mut Rng) -> u8 {
-    let newest = keys.get(keys.len().saturating_sub(2)..).unwrap_or(keys);
-    if rng.below(3) == 0 { rng.pick(newest) } else { rng.pick(keys) }
+    if rng.below(3) == 0 { rng.pick(newest(keys)) } else { rng.pick(keys) }
 }

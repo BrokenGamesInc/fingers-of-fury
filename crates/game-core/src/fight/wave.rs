@@ -1,9 +1,10 @@
 use super::{Card, Fight, Mode};
 use crate::Cue;
-use crate::data::text;
+use crate::data::{lesson_count, text};
 use crate::foe::Kind;
 
 const BOSS_WAVE: u32 = 3;
+const LIFE_BONUS: u32 = 10_000;
 const CARD_MS: u32 = 1400;
 const STAGE_CARD_MS: u32 = 2600;
 
@@ -20,7 +21,7 @@ impl Fight {
         if self.mode == Mode::Spar {
             return text("spar");
         }
-        let table = if self.stage == 0 { text("first") } else { text("later") };
+        let table = text(&format!("waves{}", self.keys_lesson() + 1));
         table.split(',').nth(usize::try_from(self.wave).unwrap_or(0)).unwrap_or("B")
     }
 
@@ -38,13 +39,30 @@ impl Fight {
             return None;
         }
         self.reward_wave();
-        self.next_wave();
+        self.go_on();
         Some(Cue::Clear)
+    }
+
+    fn go_on(&mut self) {
+        if self.last_boss() {
+            self.crown();
+        } else {
+            self.next_wave();
+        }
     }
 
     const fn reward_wave(&mut self) {
         self.bonus = if self.field.hurt { 0 } else { 1000 * (self.stage + 1) };
         self.record.gain(self.bonus);
+    }
+
+    fn last_boss(&self) -> bool {
+        self.wave == BOSS_WAVE && self.keys_lesson() + 1 == lesson_count()
+    }
+
+    const fn crown(&mut self) {
+        self.champion = true;
+        self.record.gain(LIFE_BONUS * self.record.lives);
     }
 
     fn next_wave(&mut self) {

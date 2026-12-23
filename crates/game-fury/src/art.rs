@@ -106,25 +106,6 @@ pub(crate) const DODGER: [&str; 12] = [
     "..k......k..",
 ];
 
-pub(crate) const BOSS: [&str; 16] = [
-    "..y..........y..",
-    "..yy..rrrr..yy..",
-    "...yyrrrrrryy...",
-    "....rsssssssr...",
-    "....swkssswks...",
-    "....ssssssss....",
-    ".....skkkks.....",
-    "..rrrryyyyrrrr..",
-    ".rrrrrryyrrrrrr.",
-    "sssrrrrrrrrrrsss",
-    "sss.rrrrrrrr.sss",
-    "....kkkyykkk....",
-    "...rrrrrrrrrr...",
-    "...rrrr..rrrr...",
-    "..rrrr....rrrr..",
-    ".kkkkk....kkkkk.",
-];
-
 const MARKS: [(u8, Colour); 11] = [
     (b'k', [0.1, 0.1, 0.18, 1.0]),
     (b'r', [0.9, 0.2, 0.22, 1.0]),

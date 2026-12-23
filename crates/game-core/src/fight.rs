@@ -49,14 +49,16 @@ pub struct Fight {
     pub record: Record,
     #[doc = "The latest hits, for the front end to animate."]
     pub blows: Vec<Blow>,
-    #[doc = "Stages beaten so far."]
+    #[doc = "Levels beaten in this run."]
     pub stage: u32,
-    #[doc = "The wave of this stage, from 0; the fourth is the boss."]
+    #[doc = "The wave of this level, from 0; the fourth is the boss."]
     pub wave: u32,
     #[doc = "The title on screen and the milliseconds it has left."]
     pub card: Option<(Card, u32)>,
     #[doc = "The bonus the last wave earned for taking no damage."]
     pub bonus: u32,
+    #[doc = "True once the last boss of the game has fallen."]
+    pub champion: bool,
     field: Field,
 }
 
@@ -81,11 +83,11 @@ impl Fight {
 
     fn empty(lesson: usize, mode: Mode, field: Field) -> Self {
         let (foes, blows, record) = (Vec::new(), Vec::new(), Record::default());
-        let (stage, wave, card, bonus) = (0, 0, None, 0);
-        Self { lesson, mode, foes, record, blows, stage, wave, card, bonus, field }
+        let (stage, wave, card, bonus, champion) = (0, 0, None, 0, false);
+        Self { lesson, mode, foes, record, blows, stage, wave, card, bonus, champion, field }
     }
 
-    #[doc = "The lesson whose keys the present stage uses."]
+    #[doc = "The level being played, from 0: it sets the keys and the difficulty."]
     #[must_use]
     pub fn keys_lesson(&self) -> usize {
         let on = usize::try_from(self.stage).unwrap_or(0);
@@ -94,6 +96,11 @@ impl Fight {
 
     fn keys(&self) -> Vec<u8> {
         keys_of(self.keys_lesson())
+    }
+
+    fn grade(&self) -> u32 {
+        let level = u32::try_from(self.keys_lesson()).unwrap_or(0);
+        if self.mode == Mode::Spar { 0 } else { level }
     }
 
     #[doc = "True while the finger to use should be shown."]
@@ -113,7 +120,7 @@ impl Fight {
     pub const fn over(&self) -> bool {
         match self.mode {
             Mode::Spar => self.field.queue.is_empty() && self.foes.is_empty(),
-            Mode::Real => self.record.lives == 0,
+            Mode::Real => self.champion || self.record.lives == 0,
         }
     }
 }

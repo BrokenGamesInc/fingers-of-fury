@@ -2,10 +2,12 @@
 #![doc = "Runs the scenarios of the lessons."]
 
 mod player;
+mod training;
 
 use cucumber::{World, given, then, when};
 use game_core::{Game, Key, Scene};
-use player::{Skill, answer, fight_out, intro, prompt};
+use player::{Skill, fight_out};
+use training::{answer, intro, prompt};
 
 #[derive(Debug, World)]
 #[world(init = Self::fresh)]
@@ -51,7 +53,7 @@ fn right(game: &Game) -> u32 {
 
 #[when("the player presses a wrong key")]
 fn wrong(table: &mut Table) {
-    table.game.press(Key::Letter(b'Q'));
+    table.game.press(Key::Letter(b'0'));
     table.right_before = right(&table.game);
 }
 

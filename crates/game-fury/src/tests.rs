@@ -49,6 +49,16 @@ fn step(shown: &mut Shown, frame: usize) {
     }
 }
 
+fn step_clean(shown: &mut Shown, frame: usize) {
+    if frame.is_multiple_of(5) {
+        type_one(shown, 1);
+    }
+    shown.advance(50);
+    if frame.is_multiple_of(9) {
+        quads(shown);
+    }
+}
+
 fn play(shown: &mut Shown, frames: usize) -> usize {
     let mut saved = 0;
     for frame in 1..frames {
@@ -99,11 +109,13 @@ fn a_hurt_shakes_and_the_shake_fades() {
 #[test]
 fn every_letter_of_the_game_text_is_in_the_font() {
     let names = ["title", "pick", "locked", "best", "hold", "bump", "press", "homeF", "homeJ"];
-    let arcade = ["stage", "wave", "boss", "newkeys", "flawless", "fury", "unleash", "close", "hi"];
+    let arcade = ["level", "wave", "boss", "newkeys", "flawless", "fury", "unleash", "close", "hi"];
     let more = ["home", "reach", "quiz", "quizfail", "practice", "score", "combo", "focus"];
     let last = ["accuracy", "speed", "chain", "weak", "rank", "won", "lost", "ready", "again"];
     let rest = ["next", "back", "sound", "finger0", "finger7", "words", "lessons", "passed"];
-    for name in names.into_iter().chain(arcade).chain(more).chain(last).chain(rest) {
+    let places = ["world0", "world1", "world2", "boss0", "boss1", "boss2", "champion", "master"];
+    let names = names.into_iter().chain(places).chain(["up", "down"]);
+    for name in names.chain(arcade).chain(more).chain(last).chain(rest) {
         let drawable = |byte: u8| byte == b' ' || ORDER.contains(&byte);
         assert!(!text(name).is_empty() && text(name).bytes().all(drawable), "{name}");
     }
@@ -120,7 +132,11 @@ fn the_board_keeps_its_shape_in_a_window_of_any_shape() {
 fn the_keys_of_the_game_are_read() {
     assert_eq!(key_of(KeyCode::F), Some(Key::Letter(b'F')));
     assert_eq!(key_of(KeyCode::Semicolon), Some(Key::Letter(b';')));
-    assert_eq!(key_of(KeyCode::Key3), Some(Key::Digit(3)));
+    assert_eq!(key_of(KeyCode::Down), Some(Key::Move(1)));
+    assert_eq!(key_of(KeyCode::Left), Some(Key::Move(-5)));
+    assert_eq!(key_of(KeyCode::Comma), Some(Key::Letter(b',')));
+    assert_eq!(key_of(KeyCode::Period), Some(Key::Letter(b'.')));
+    assert_eq!(key_of(KeyCode::Slash), Some(Key::Letter(b'/')));
     assert_eq!(key_of(KeyCode::Space), Some(Key::Space));
     assert_eq!(key_of(KeyCode::Tab), Some(Key::Tab));
     assert_eq!(key_of(KeyCode::Escape), Some(Key::Escape));
@@ -147,6 +163,22 @@ fn a_word_stays_whole_on_screen_however_far_its_foe_is() {
         let left = label_left(centre, 48.0);
         assert!(left >= 4.0 && left + 48.0 <= 316.0, "{centre}: {left}");
     }
+}
+
+#[test]
+fn the_champion_screen_and_every_boss_draw_within_the_limit() {
+    let mut shown = shown(lesson_count());
+    shown.game.press(Key::Space);
+    let champion =
+        |shown: &Shown| matches!(shown.game.scene(), Scene::Report(held) if held.champion);
+    for frame in 1..40_000 {
+        step_clean(&mut shown, frame);
+        if champion(&shown) {
+            break;
+        }
+    }
+    assert!(champion(&shown), "the last boss never fell");
+    quads(&shown);
 }
 
 #[test]

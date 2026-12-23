@@ -24,17 +24,15 @@ impl Game {
 
     fn pick(&mut self, key: Key) {
         match key {
-            Key::Digit(number) => self.choose(usize::from(number)),
+            Key::Move(by) => self.choose(by),
             Key::Space => self.open_fight(Mode::Real),
             Key::Tab => self.scene = Scene::Intro(Intro::new(self.lesson)),
             _ => {}
         }
     }
 
-    const fn choose(&mut self, number: usize) {
-        if number >= 1 && number <= self.unlocked {
-            self.lesson = number - 1;
-        }
+    fn choose(&mut self, by: isize) {
+        self.lesson = self.lesson.saturating_add_signed(by).min(self.unlocked - 1);
     }
 
     pub(super) fn advance(&mut self) -> bool {
@@ -70,13 +68,13 @@ impl Game {
             (None, false) => self.scene = Scene::Intro(Intro::new(self.lesson)),
             (None, true) | (Some(Mode::Spar), false) => self.open_fight(Mode::Spar),
             (Some(Mode::Spar), true) => self.open_fight(Mode::Real),
-            (Some(Mode::Real), passed) => self.back_to_menu(passed),
+            (Some(Mode::Real), passed) => self.back_to_menu(passed.then_some(report.level)),
         }
     }
 
-    fn back_to_menu(&mut self, passed: bool) {
-        if passed {
-            self.lesson = (self.lesson + 1).min(self.unlocked - 1);
+    fn back_to_menu(&mut self, reached: Option<usize>) {
+        if let Some(level) = reached {
+            self.lesson = level.min(self.unlocked) - 1;
         }
         self.scene = Scene::Menu;
     }

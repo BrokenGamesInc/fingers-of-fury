@@ -31,7 +31,9 @@ fn advice(key: u8) -> &'static str {
         b'F' => text("homeF"),
         b'J' => text("homeJ"),
         b'G' | b'H' => text("reach"),
-        _ => text("home"),
+        b'A' | b'S' | b'D' | b'K' | b'L' | b';' => text("home"),
+        b'Q' | b'W' | b'E' | b'R' | b'T' | b'Y' | b'U' | b'I' | b'O' | b'P' => text("up"),
+        _ => text("down"),
     }
 }
 

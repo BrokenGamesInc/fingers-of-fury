@@ -12,8 +12,10 @@ pub struct Report {
     pub mode: Option<Mode>,
     #[doc = "True when the player may go on."]
     pub passed: bool,
-    #[doc = "The stage reached, from 1."]
-    pub stage: u32,
+    #[doc = "The level reached, from 1."]
+    pub level: usize,
+    #[doc = "True when the whole game was won."]
+    pub champion: bool,
     #[doc = "Points won."]
     pub score: u32,
     #[doc = "Foes knocked out."]
@@ -38,16 +40,16 @@ impl Report {
     pub(crate) fn of_quiz(quiz: &Quiz) -> Self {
         let tally = quiz.tally.clone();
         let passed = quiz.passed();
-        let (lesson, mode, stage) = (quiz.lesson, None, 1);
-        Self { lesson, mode, passed, stage, score: 0, knockouts: 0, tally }
+        let (lesson, mode, level, champion) = (quiz.lesson, None, quiz.lesson + 1, false);
+        Self { lesson, mode, passed, level, champion, score: 0, knockouts: 0, tally }
     }
 
     pub(crate) fn of_fight(fight: &Fight) -> Self {
         let record = &fight.record;
         let (score, knockouts, tally) = (record.score, record.knockouts, record.tally.clone());
         let (lesson, mode) = (fight.lesson, Some(fight.mode));
-        let (passed, stage) = (passed(fight), fight.stage + 1);
-        Self { lesson, mode, passed, stage, score, knockouts, tally }
+        let (passed, level, champion) = (passed(fight), fight.keys_lesson() + 1, fight.champion);
+        Self { lesson, mode, passed, level, champion, score, knockouts, tally }
     }
 }
 
@@ -56,6 +58,6 @@ fn passed(fight: &Fight) -> bool {
         Mode::Spar => {
             fight.record.tally.accuracy() >= SPAR_ACCURACY && fight.record.knockouts >= 12
         }
-        Mode::Real => fight.stage > 0,
+        Mode::Real => fight.champion || fight.stage > 0,
     }
 }

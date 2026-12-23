@@ -3,15 +3,26 @@ use crate::art::stamp;
 use crate::canvas::Canvas;
 use crate::palette::{GOLD, INK};
 use crate::text::pen;
-use game_core::{Card, Fight, finger_of, new_keys, text};
+use game_core::{Card, Fight, WORLD, finger_of, new_keys, text};
 
 pub(super) fn card(canvas: &mut Canvas, fight: &Fight) {
     let Some((card, _)) = fight.card else { return };
     canvas.centred(&title(fight, card), pen(3.0, GOLD).at(0.0, 36.0));
+    place(canvas, fight, card);
     flawless(canvas, fight.bonus);
     if card == Card::Stage {
         keys(canvas, fight);
     }
+}
+
+fn place(canvas: &mut Canvas, fight: &Fight, card: Card) {
+    let world = fight.keys_lesson() / WORLD;
+    let name = match card {
+        Card::Stage => text(&format!("world{world}")),
+        Card::Boss => text(&format!("boss{world}")),
+        Card::Wave => "",
+    };
+    canvas.centred(name, pen(1.0, INK).at(0.0, 26.0));
 }
 
 fn flawless(canvas: &mut Canvas, bonus: u32) {
@@ -23,7 +34,7 @@ fn flawless(canvas: &mut Canvas, bonus: u32) {
 
 fn title(fight: &Fight, card: Card) -> String {
     match card {
-        Card::Stage => format!("{} {}", text("stage"), fight.stage + 1),
+        Card::Stage => format!("{} {}", text("level"), fight.keys_lesson() + 1),
         Card::Wave => format!("{} {}", text("wave"), fight.wave + 1),
         Card::Boss => text("boss").to_owned(),
     }

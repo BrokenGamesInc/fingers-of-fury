@@ -1,0 +1,58 @@
+pub(crate) const BOSSES: [[&str; 16]; 3] = [MONK, NINJA, SHADOW];
+
+const MONK: [&str; 16] = [
+    "................",
+    ".....ssssss.....",
+    "....ssssssss....",
+    "....skksskks....",
+    "....ssssssss....",
+    ".....swwwws.....",
+    "..oooowwwwoooo..",
+    ".ooooooyyoooooo.",
+    "sssooyoyyoyoosss",
+    "sss.ooooooyy.sss",
+    "....kkkkkkyy....",
+    "...oooooooooo...",
+    "...oooooooooo...",
+    "...oooo..oooo...",
+    "..oooo....oooo..",
+    ".kkkkk....kkkkk.",
+];
+
+const NINJA: [&str; 16] = [
+    "..e..........e..",
+    "..ee.hhhhhh.ee..",
+    "...eehhhhhhee...",
+    "....hhhhhhhh....",
+    "....hsktsksh....",
+    "....hhhhhhhh.rr.",
+    ".....hhhhhh.rr..",
+    "..hhhhrrrrhhhh..",
+    ".hhhhhhrrhhhhhh.",
+    "ssshhhhhhhhhhsss",
+    "sss.hhhhhhhh.sss",
+    "....rrrrrrrr....",
+    "...hhhhhhhhhh...",
+    "...hhhh..hhhh...",
+    "..hhhh....hhhh..",
+    ".kkkkk....kkkkk.",
+];
+
+const SHADOW: [&str; 16] = [
+    ".t............t.",
+    ".tt..kkkkkk..tt.",
+    "..ttkkkkkkkktt..",
+    "....kkkkkkkk....",
+    "....kwtkkwtk....",
+    "....kkkkkkkk....",
+    ".....kttttk.....",
+    "..kkkkppppkkkk..",
+    ".kkkkkkppkkkkkk.",
+    "ppkkkkkkkkkkkkpp",
+    "pp..kkkkkkkk..pp",
+    "....ppppppp.....",
+    "...kkkkkkkkkk...",
+    "..kkkk....kkkk..",
+    ".kkkk......kkkk.",
+    "tttt........tttt",
+];

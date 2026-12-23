@@ -1,28 +1,30 @@
 use super::fight::{GROUND, x_of};
 use crate::canvas::{Canvas, WIDE, area};
 use crate::palette::{Colour, DIM, GOLD};
-use game_core::Side;
+use game_core::{Side, WORLD};
 
 const SKIES: [Colour; 3] =
-    [[0.07, 0.07, 0.14, 1.0], [0.06, 0.13, 0.12, 1.0], [0.2, 0.08, 0.12, 1.0]];
+    [[0.06, 0.13, 0.12, 1.0], [0.07, 0.07, 0.14, 1.0], [0.2, 0.08, 0.12, 1.0]];
 const SHADES: [Colour; 3] =
-    [[0.14, 0.15, 0.28, 1.0], [0.11, 0.25, 0.19, 1.0], [0.33, 0.13, 0.17, 1.0]];
+    [[0.11, 0.25, 0.19, 1.0], [0.14, 0.15, 0.28, 1.0], [0.33, 0.13, 0.17, 1.0]];
 const LIGHTS: [Colour; 3] =
-    [[0.85, 0.86, 0.75, 1.0], [0.5, 0.68, 0.45, 1.0], [0.95, 0.55, 0.25, 1.0]];
+    [[0.5, 0.68, 0.45, 1.0], [0.85, 0.86, 0.75, 1.0], [0.95, 0.55, 0.25, 1.0]];
 
-pub(super) fn arena(canvas: &mut Canvas, stage: u32) {
-    let place = usize::try_from(stage % 3).unwrap_or(0);
+pub(super) fn arena(canvas: &mut Canvas, level: usize) {
+    let place = (level / WORLD).min(SKIES.len() - 1);
+    let hour = u8::try_from(level % WORLD).unwrap_or(0);
     let held = |from: [Colour; 3]| from.get(place).copied().unwrap_or(DIM);
     canvas.rect(area(0.0, 0.0, (WIDE, GROUND)), held(SKIES));
-    canvas.rect(area(36.0, 44.0, (18.0, 18.0)), held(LIGHTS));
+    let moon = area(f32::from(hour).mul_add(8.0, 20.0), 44.0, (18.0, 18.0));
+    canvas.rect(moon, held(LIGHTS));
     scenery(canvas, place, held(SHADES));
     floor(canvas);
 }
 
 fn scenery(canvas: &mut Canvas, place: usize, shade: Colour) {
     match place {
-        0 => roofs(canvas, shade),
-        1 => bamboo(canvas, shade),
+        0 => bamboo(canvas, shade),
+        1 => roofs(canvas, shade),
         _ => gate(canvas, shade),
     }
 }

@@ -2,9 +2,11 @@
 #![doc = "Simulated players: the score must rank skill, and every fight must end."]
 
 mod player;
+mod training;
 
-use game_core::{Game, Key, Report, Scene};
-use player::{Skill, answer, fight_out, intro, play, prompt};
+use game_core::{Game, Key, Report, Scene, lesson_count};
+use player::{Skill, fight_out, play};
+use training::{answer, intro, prompt};
 
 const SEEDS: [u64; 5] = [1, 22, 333, 4444, 55555];
 const SHARP: Skill = Skill { reaction: 260, slip: 0, patient: false };
@@ -63,7 +65,7 @@ fn the_fight_heats_up_for_a_sharp_player_and_opens_the_next_lesson() {
     let mut game = Game::new(9, 1);
     game.press(Key::Space);
     fight_out(&mut game, SHARP);
-    assert_eq!(game.unlocked(), 5);
+    assert_eq!(game.unlocked(), lesson_count());
 }
 
 #[test]

@@ -1,9 +1,15 @@
+use crate::art::{HERO, stamp};
+use crate::bosses::BOSSES;
 use crate::canvas::Canvas;
 use crate::palette::{DIM, GOLD, INK};
 use crate::text::pen;
 use game_core::{Mode, Report, text};
 
 fn headline(report: &Report) -> &'static str {
+    if report.champion { text("champion") } else { outcome(report) }
+}
+
+fn outcome(report: &Report) -> &'static str {
     match (report.mode, report.passed) {
         (None, true) => text("passed"),
         (None, false) => text("quizfail"),
@@ -27,17 +33,39 @@ fn lines(report: &Report) -> Vec<String> {
 
 fn fought(report: &Report) -> [String; 2] {
     let speed = format!("{} {}", text("speed"), report.tally.speed());
-    [speed, format!("{} {}", text("stage"), report.stage)]
+    [speed, reached(report)]
+}
+
+fn reached(report: &Report) -> String {
+    if report.champion {
+        return text("master").to_owned();
+    }
+    format!("{} {}", text("level"), report.level)
 }
 
 pub(super) fn report(canvas: &mut Canvas, report: &Report) {
-    canvas.centred(headline(report), pen(1.0, GOLD).at(0.0, 14.0));
+    top(canvas, report);
     if report.mode.is_some() {
         verdict(canvas, report);
     }
     details(canvas, report);
     canvas.centred(text("next"), pen(1.5, INK).at(0.0, 150.0));
     canvas.text(text("back"), pen(1.0, DIM).at(6.0, 169.0));
+}
+
+fn top(canvas: &mut Canvas, report: &Report) {
+    let size = if report.champion { 2.0 } else { 1.0 };
+    canvas.centred(headline(report), pen(size, GOLD).at(0.0, 12.0));
+    if report.champion {
+        parade(canvas);
+    }
+}
+
+fn parade(canvas: &mut Canvas) {
+    canvas.art(&HERO, stamp(26.0, 56.0, 4.0));
+    for (boss, y) in BOSSES.iter().zip([28.0, 76.0, 124.0]) {
+        canvas.art(boss, stamp(256.0, y, 2.5).facing_left(true));
+    }
 }
 
 fn details(canvas: &mut Canvas, report: &Report) {

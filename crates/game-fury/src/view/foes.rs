@@ -1,9 +1,10 @@
 use super::fight::{GROUND, x_of};
-use crate::art::{BOSS, DODGER, GRUNT, GUARD, RUNNER, stamp};
+use crate::art::{DODGER, GRUNT, GUARD, RUNNER, stamp};
+use crate::bosses::BOSSES;
 use crate::canvas::{Area, Canvas, WIDE, area, part};
 use crate::palette::{BAD, CAP, Colour, DIM, GOLD, INK};
 use crate::text::{pen, width};
-use game_core::{Fight, Foe, Kind, Side};
+use game_core::{Fight, Foe, Kind, Side, WORLD};
 
 const SHOWN: usize = 6;
 const CLOSE_PANEL: Colour = [0.55, 0.4, 0.1, 1.0];
@@ -20,28 +21,28 @@ pub(super) fn foes(canvas: &mut Canvas, fight: &Fight) {
     let mut order: Vec<&Foe> = fight.foes.iter().collect();
     order.sort_by_key(|foe| foe.closeness());
     for foe in order {
-        body(canvas, foe);
+        body(canvas, foe, fight.keys_lesson() / WORLD);
         label(canvas, foe, tag(foe, first == Some(foe.number)));
     }
 }
 
-pub(super) const fn sprite(kind: Kind) -> &'static [&'static str] {
+pub(super) fn sprite(kind: Kind, world: usize) -> &'static [&'static str] {
     match kind {
         Kind::Grunt => &GRUNT,
         Kind::Runner => &RUNNER,
         Kind::Guard => &GUARD,
         Kind::Dodger => &DODGER,
-        Kind::Boss => &BOSS,
+        Kind::Boss => BOSSES.get(world).map_or(&[], |boss| &boss[..]),
     }
 }
 
-fn body(canvas: &mut Canvas, foe: &Foe) {
+fn body(canvas: &mut Canvas, foe: &Foe, world: usize) {
     let step = if (foe.age / 120).is_multiple_of(2) { 0.0 } else { 1.0 };
     let big = foe.kind == Kind::Boss;
     let (size, half, tall) = if big { (3.0, 24.0, 48.0) } else { (2.0, 12.0, 24.0) };
-    let x = x_of(foe.side(), foe.closeness()) - half;
+    let x = (x_of(foe.side(), foe.closeness()) - half).clamp(0.0, half.mul_add(-2.0, WIDE));
     let to = stamp(x, GROUND - tall - step, size).facing_left(foe.side() == Side::Right);
-    canvas.art(sprite(foe.kind), to);
+    canvas.art(sprite(foe.kind, world), to);
 }
 
 fn tag(foe: &Foe, first: bool) -> Tag {

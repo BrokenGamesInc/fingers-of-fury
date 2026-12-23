@@ -19,7 +19,7 @@ pub(super) fn x_of(side: Side, closeness: u32) -> f32 {
 }
 
 pub(super) fn fight(canvas: &mut Canvas, fight: &Fight, feel: Feel) {
-    arena::arena(canvas, fight.stage);
+    arena::arena(canvas, fight.keys_lesson());
     action(canvas, fight);
     hud::hud(canvas, fight, feel);
     cards::card(canvas, fight);
