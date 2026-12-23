@@ -1,41 +1,45 @@
 use crate::Side;
 
-const LESSON: &str = include_str!("../data/lesson1.txt");
+const DATA: &str = include_str!("../data/game.txt");
 
-#[doc = "The text the lesson data holds under a name, or nothing for an unknown name."]
+#[doc = "The text the data file holds under a name, or nothing for an unknown name."]
 #[must_use]
 pub fn text(name: &str) -> &'static str {
-    let mut lines = LESSON.lines().filter_map(|line| line.split_once('='));
+    let mut lines = DATA.lines().filter_map(|line| line.split_once('='));
     lines.find(|(held, _)| *held == name).map_or("", |(_, value)| value)
 }
 
-#[doc = "The number the lesson data holds under a name, or zero for an unknown name."]
+#[doc = "How many lessons there are."]
 #[must_use]
-pub fn number(name: &str) -> u32 {
-    text(name).parse().unwrap_or(0)
+pub fn lesson_count() -> usize {
+    text("lessons").split(',').count()
 }
 
-pub(crate) fn side_of(letter: u8) -> Option<Side> {
-    let is = |name: &str| text(name).as_bytes() == [letter];
-    if is("left") {
-        return Some(Side::Left);
-    }
-    is("right").then_some(Side::Right)
+#[doc = "The two keys one lesson adds."]
+#[must_use]
+pub fn new_keys(lesson: usize) -> &'static [u8] {
+    text("lessons").split(',').nth(lesson).unwrap_or("").as_bytes()
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) struct Stage {
-    pub(crate) only: Option<Side>,
-    pub(crate) target: u16,
+#[doc = "Every key learned up to and including one lesson."]
+#[must_use]
+pub fn keys_of(lesson: usize) -> Vec<u8> {
+    (0..=lesson).flat_map(|at| new_keys(at).iter().copied()).collect()
 }
 
-pub(crate) fn stage(at: usize) -> Option<Stage> {
-    let entry = text("stages").split(',').nth(at)?;
-    let (kind, count) = entry.split_at_checked(1)?;
-    let only = match kind {
-        "L" => Some(Side::Left),
-        "R" => Some(Side::Right),
-        _ => None,
-    };
-    Some(Stage { only, target: count.parse().ok()? })
+#[doc = "The finger that types a key, from 0 for the left little finger to 7 for the right one."]
+#[must_use]
+pub fn finger_of(key: u8) -> u8 {
+    let mut entries = text("fingers").split(',').map(str::as_bytes);
+    let found = entries.find(|entry| entry.first() == Some(&key));
+    found.and_then(|entry| entry.get(1)).map_or(0, |digit| digit.saturating_sub(b'0'))
+}
+
+pub(crate) fn side_of(key: u8) -> Side {
+    if finger_of(key) < 4 { Side::Left } else { Side::Right }
+}
+
+pub(crate) fn words_from(keys: &[u8], length: usize) -> Vec<&'static [u8]> {
+    let fits = |word: &&[u8]| word.len() == length && word.iter().all(|key| keys.contains(key));
+    text("words").split(',').map(str::as_bytes).filter(fits).collect()
 }

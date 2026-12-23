@@ -1,111 +1,94 @@
-use crate::data::{side_of, text};
+mod flow;
+
+use crate::data::lesson_count;
 use crate::rng::Rng;
-use crate::{Cue, Hands, Key, Placing, Round, Score};
+use crate::{Cue, Fight, Intro, Key, Mode, Quiz, Report};
 
 const LONGEST_TICK_MS: u32 = 50;
 
 #[doc = "The screen the game is on."]
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone)]
 pub enum Scene {
-    #[doc = "The title screen."]
-    Title,
-    #[doc = "Placing the hands."]
-    Hands(Hands),
-    #[doc = "Catching stars."]
-    Play(Round),
-    #[doc = "How the last stage went."]
-    Result(Score),
+    #[doc = "Picking a lesson."]
+    Menu,
+    #[doc = "Explaining keys and fingers."]
+    Intro(Intro),
+    #[doc = "Testing the keys."]
+    Quiz(Quiz),
+    #[doc = "Sparring or fighting."]
+    Fight(Box<Fight>),
+    #[doc = "How the last phase went."]
+    Report(Report),
 }
 
-#[doc = "The whole game: the screen it is on and its source of chance."]
-#[derive(Debug, Clone, Copy)]
+#[doc = "The whole game."]
+#[derive(Debug, Clone)]
 pub struct Game {
     scene: Scene,
+    unlocked: usize,
+    lesson: usize,
     rng: Rng,
 }
 
 impl Game {
-    #[doc = "A game on its title screen, drawing its stars from a seed."]
+    #[doc = "A game on its menu, with some lessons unlocked and foes drawn from a seed."]
     #[must_use]
-    pub const fn new(seed: u64) -> Self {
-        Self { scene: Scene::Title, rng: Rng::new(seed) }
+    pub fn new(seed: u64, unlocked: usize) -> Self {
+        let unlocked = unlocked.clamp(1, lesson_count());
+        Self { scene: Scene::Menu, unlocked, lesson: unlocked - 1, rng: Rng::new(seed) }
     }
 
     #[doc = "The screen the game is on."]
     #[must_use]
-    pub const fn scene(&self) -> Scene {
-        self.scene
+    pub const fn scene(&self) -> &Scene {
+        &self.scene
+    }
+
+    #[doc = "How many lessons are open."]
+    #[must_use]
+    pub const fn unlocked(&self) -> usize {
+        self.unlocked
+    }
+
+    #[doc = "The lesson picked on the menu."]
+    #[must_use]
+    pub const fn lesson(&self) -> usize {
+        self.lesson
     }
 
     #[doc = "Takes one key going down. The front end drops key repeats."]
     pub fn press(&mut self, key: Key) -> Option<Cue> {
-        match key {
-            Key::Escape => self.scene = Scene::Title,
-            Key::Space => self.proceed(),
-            Key::Letter(letter) => return self.typed(letter),
+        if key == Key::Escape {
+            self.scene = Scene::Menu;
+            return None;
         }
-        None
+        let cue = self.typed(key);
+        self.advance();
+        cue
     }
 
     #[doc = "Takes one key coming up."]
     pub fn release(&mut self, key: Key) {
-        let (Scene::Hands(hands), Key::Letter(letter)) = (&mut self.scene, key) else { return };
-        if let Some(side) = side_of(letter) {
-            hands.hold(side, false);
+        if let (Scene::Intro(intro), Key::Letter(letter)) = (&mut self.scene, key) {
+            intro.release(letter);
         }
     }
 
     #[doc = "Moves time on by some milliseconds, never by more than one long frame."]
     pub fn tick(&mut self, ms: u32) -> Option<Cue> {
-        let Scene::Play(round) = &mut self.scene else { return None };
-        let cue = round.tick(ms.min(LONGEST_TICK_MS));
-        if !round.cleared() {
-            return cue;
-        }
-        let done = *round;
-        self.finish(done);
-        Some(Cue::Clear)
+        let Scene::Fight(fight) = &mut self.scene else { return None };
+        let cue = fight.tick(ms.min(LONGEST_TICK_MS));
+        if self.advance() { Some(Cue::Clear) } else { cue }
     }
 
-    fn typed(&mut self, letter: u8) -> Option<Cue> {
-        match &mut self.scene {
-            Scene::Hands(hands) => hands.press(side_of(letter)?),
-            Scene::Play(round) => round.press(side_of(letter)),
-            _ => None,
-        }
+    fn seed(&mut self) -> u64 {
+        let high = u64::try_from(self.rng.below(1 << 30)).unwrap_or(1);
+        let low = u64::try_from(self.rng.below(1 << 30)).unwrap_or(1);
+        high << 30 | low
     }
 
-    fn proceed(&mut self) {
-        match self.scene {
-            Scene::Title => self.scene = Scene::Hands(Hands::default()),
-            Scene::Hands(hands) if hands.placing() == Placing::Ready => self.open(0),
-            Scene::Result(score) => self.leave(score),
-            _ => {}
-        }
+    fn open_fight(&mut self, mode: Mode) {
+        let seed = self.seed();
+        self.scene = Scene::Fight(Box::new(Fight::new(self.lesson, mode, seed)));
     }
-
-    fn leave(&mut self, score: Score) {
-        if score.passed() {
-            self.scene = Scene::Title;
-        } else {
-            self.open(last_stage());
-        }
-    }
-
-    fn open(&mut self, at: usize) {
-        self.scene = Round::open(at, self.rng).map_or(Scene::Title, Scene::Play);
-    }
-
-    fn finish(&mut self, round: Round) {
-        self.rng = round.rng();
-        if round.at() < last_stage() {
-            self.open(round.at() + 1);
-        } else {
-            self.scene = Scene::Result(round.score());
-        }
-    }
-}
-
-fn last_stage() -> usize {
-    text("stages").split(',').count().saturating_sub(1)
 }

@@ -1,39 +1,27 @@
-use crate::Side;
-
-const LONGEST_RUN: u8 = 3;
-
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone)]
 pub(crate) struct Rng {
     state: u64,
-    last: Side,
-    run: u8,
 }
 
 impl Rng {
     pub(crate) const fn new(seed: u64) -> Self {
-        Self { state: seed | 1, last: Side::Left, run: 0 }
+        Self { state: seed | 1 }
     }
 
     // https://www.jstatsoft.org/article/view/v008i14
-    const fn bit(&mut self) -> bool {
+    const fn step(&mut self) -> u64 {
         self.state ^= self.state << 13;
         self.state ^= self.state >> 7;
         self.state ^= self.state << 17;
-        self.state & 0x100 != 0
+        self.state
     }
 
-    pub(crate) fn side(&mut self) -> Side {
-        let drawn = if self.bit() { Side::Right } else { Side::Left };
-        let side = if drawn == self.last && self.run >= LONGEST_RUN { other(drawn) } else { drawn };
-        self.run = if side == self.last { self.run + 1 } else { 1 };
-        self.last = side;
-        side
+    pub(crate) fn below(&mut self, limit: usize) -> usize {
+        let limit = u64::try_from(limit.max(1)).unwrap_or(1);
+        usize::try_from((self.step() >> 8) % limit).unwrap_or(0)
     }
-}
 
-const fn other(side: Side) -> Side {
-    match side {
-        Side::Left => Side::Right,
-        Side::Right => Side::Left,
+    pub(crate) fn pick<T: Copy + Default>(&mut self, from: &[T]) -> T {
+        from.get(self.below(from.len())).copied().unwrap_or_default()
     }
 }

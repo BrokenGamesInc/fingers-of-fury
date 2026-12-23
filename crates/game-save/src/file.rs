@@ -15,7 +15,7 @@ pub fn read(path: &Path) -> io::Result<Progress> {
 #[doc = ""]
 #[doc = "# Errors"]
 #[doc = "Returns the write error when the file cannot be written."]
-pub fn write(path: &Path, progress: Progress) -> io::Result<()> {
+pub fn write(path: &Path, progress: &Progress) -> io::Result<()> {
     opened(path)?;
     let side = side_of(path);
     fs::write(&side, encode(progress))?;

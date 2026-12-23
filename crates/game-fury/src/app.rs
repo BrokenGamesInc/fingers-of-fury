@@ -6,6 +6,9 @@ use game_save::{path, read, write};
 use miniquad::{EventHandler, KeyCode, KeyMods, date, window};
 use std::time::Duration;
 
+const DIGITS: [KeyCode; 5] =
+    [KeyCode::Key1, KeyCode::Key2, KeyCode::Key3, KeyCode::Key4, KeyCode::Key5];
+
 const LETTERS: [KeyCode; 26] = [
     KeyCode::A,
     KeyCode::B,
@@ -39,8 +42,18 @@ pub(crate) fn key_of(code: KeyCode) -> Option<Key> {
     match code {
         KeyCode::Space => Some(Key::Space),
         KeyCode::Escape => Some(Key::Escape),
-        _ => (b'A'..).zip(LETTERS).find(|(_, held)| *held == code).map(|(at, _)| Key::Letter(at)),
+        KeyCode::Tab => Some(Key::Tab),
+        KeyCode::Semicolon => Some(Key::Letter(b';')),
+        _ => letter(code).or_else(|| digit(code)),
     }
+}
+
+fn letter(code: KeyCode) -> Option<Key> {
+    (b'A'..).zip(LETTERS).find(|(_, held)| *held == code).map(|(at, _)| Key::Letter(at))
+}
+
+fn digit(code: KeyCode) -> Option<Key> {
+    (1..).zip(DIGITS).find(|(_, held)| *held == code).map(|(at, _)| Key::Digit(at))
 }
 
 pub(crate) struct App {
@@ -59,7 +72,8 @@ fn seed() -> u64 {
 impl App {
     pub(crate) fn new() -> Self {
         let progress = read(&path()).unwrap_or_default();
-        Self::holding(Shown { game: Game::new(seed()), feel: Feel::default(), progress })
+        let game = Game::new(seed(), progress.unlocked);
+        Self::holding(Shown { game, feel: Feel::default(), progress })
     }
 
     fn holding(shown: Shown) -> Self {
@@ -73,10 +87,12 @@ impl App {
     }
 
     fn heard(&mut self, cue: Option<Cue>) {
-        let Some(cue) = cue else { return };
-        self.speaker.play(cue);
-        if self.shown.react(cue) {
-            write(&path(), self.shown.progress).ok();
+        if let Some(cue) = cue {
+            self.speaker.play(cue);
+            self.shown.react(cue);
+        }
+        if self.shown.keep() {
+            write(&path(), &self.shown.progress).ok();
         }
     }
 
@@ -103,7 +119,7 @@ impl EventHandler for App {
     }
 
     fn draw(&mut self) {
-        let canvas = draw(self.shown);
+        let canvas = draw(&self.shown);
         match &mut self.gpu {
             Some(gpu) => gpu.show(&canvas),
             None => window::quit(),

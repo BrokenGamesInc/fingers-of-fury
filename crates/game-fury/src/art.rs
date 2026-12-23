@@ -4,8 +4,6 @@ use crate::palette::{Colour, INK, SKIN};
 const SUIT: Colour = [0.16, 0.19, 0.36, 1.0];
 const SHEEN: Colour = [0.28, 0.34, 0.55, 1.0];
 const SCARF: Colour = [0.9, 0.2, 0.22, 1.0];
-const STEEL: Colour = [0.78, 0.82, 0.9, 1.0];
-const HEART: Colour = [0.3, 0.32, 0.4, 1.0];
 
 pub(crate) const NINJA: [&str; 12] = [
     "....kkkk....",
@@ -22,13 +20,9 @@ pub(crate) const NINJA: [&str; 12] = [
     ".kkkk..kkkk.",
 ];
 
-pub(crate) const STAR: [&str; 7] =
-    ["...t...", "...t...", "..tdt..", "tttdttt", "..tdt..", "...t...", "...t..."];
-
 fn colour_of(mark: u8) -> Option<Colour> {
     let held = [(b'k', SUIT), (b'h', SHEEN), (b'r', SCARF), (b's', SKIN), (b'w', INK)];
-    let steel = [(b't', STEEL), (b'd', HEART)];
-    held.iter().chain(&steel).find(|(key, _)| *key == mark).map(|(_, colour)| *colour)
+    held.iter().find(|(key, _)| *key == mark).map(|(_, colour)| *colour)
 }
 
 #[derive(Debug, Clone, Copy)]

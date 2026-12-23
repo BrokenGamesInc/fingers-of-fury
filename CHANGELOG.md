@@ -4,8 +4,10 @@
 
 ### Added
 
-- The game, rebuilt from scratch. Hand placement: two drawn hands, F and J with their bumps, then both keys held together.
-- A real-time first lesson: stars fall in the F and J lanes, one key press catches each, and 80 percent caught passes.
+- The game, rebuilt from scratch, with five home row lessons: F J, D K, S L, A semicolon and G H.
+- Each lesson explains the keys and fingers, tests them, spars, then fights for real.
+- A side fight where typed letters knock out attackers, with combo, focus, lives, rank and a pace that follows the player.
+- Saved progress and best score for each lesson.
 - Generated sound effects, with F2 to mute.
 
 ### Removed

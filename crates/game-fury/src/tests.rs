@@ -1,59 +1,111 @@
 use crate::app::key_of;
-use crate::canvas::Canvas;
-use crate::canvas::area;
+use crate::canvas::{Canvas, area};
 use crate::font::ORDER;
 use crate::gpu::{corners, fit};
 use crate::synth::{note, wav};
+use crate::view::fight::label_left;
 use crate::view::{Feel, Shown, draw};
-use game_core::{Cue, Game, Key, Scene, number, text};
+use game_core::{Cue, Game, Key, Scene, lesson_count, text};
 use game_save::Progress;
 use miniquad::KeyCode;
 
-fn shown(game: Game) -> Shown {
-    let progress = Progress { passed: true, best: 90 };
-    Shown { game, feel: Feel { clock: 0, flash: 100, burst: 100 }, progress }
+fn shown(unlocked: usize) -> Shown {
+    let mut progress = Progress::default();
+    progress.record(unlocked, (0, 90));
+    Shown { game: Game::new(5, unlocked), feel: Feel::default(), progress }
 }
 
-fn tap(game: &mut Game, letter: u8) {
-    game.press(Key::Letter(letter));
-    game.release(Key::Letter(letter));
+fn quads(shown: &Shown) -> usize {
+    let held = draw(shown).quads.len();
+    assert!(held > 0 && held < 8192, "{held} quads");
+    held
 }
 
-fn frames(mut game: Game) -> usize {
-    let mut drawn = 0;
-    for frame in 0..4000 {
-        drawn += usize::from(!draw(shown(game)).quads.is_empty());
-        if frame % 40 == 0 {
-            tap(&mut game, if frame % 80 == 0 { b'F' } else { b'J' });
+fn wanted(game: &Game) -> Option<u8> {
+    match game.scene() {
+        Scene::Intro(intro) => intro.key(),
+        Scene::Quiz(quiz) => Some(quiz.wanted),
+        Scene::Fight(fight) => fight.nearest().and_then(game_core::Foe::wants),
+        _ => None,
+    }
+}
+
+fn type_one(shown: &mut Shown, frame: usize) {
+    let Some(wanted) = wanted(&shown.game) else { return };
+    let key = if frame.is_multiple_of(130) { b'Q' } else { wanted };
+    let cue = shown.game.press(Key::Letter(key));
+    if let Some(cue) = cue {
+        shown.react(cue);
+    }
+    shown.game.release(Key::Letter(key));
+}
+
+fn step(shown: &mut Shown, frame: usize) {
+    if frame.is_multiple_of(10) {
+        type_one(shown, frame);
+    }
+    if matches!(shown.game.scene(), Scene::Report(_)) && frame.is_multiple_of(50) {
+        shown.game.press(Key::Space);
+    }
+}
+
+fn play(shown: &mut Shown, frames: usize) -> usize {
+    let mut saved = 0;
+    for frame in 1..frames {
+        step(shown, frame);
+        if let Some(cue) = shown.advance(50) {
+            shown.react(cue);
         }
-        game.tick(50);
+        saved += usize::from(shown.keep());
+        if frame.is_multiple_of(7) {
+            quads(shown);
+        }
     }
-    drawn
+    saved
 }
 
 #[test]
-fn every_screen_draws_something() {
-    let mut game = Game::new(3);
-    assert_ne!(draw(shown(game)).quads, Vec::new());
-    game.press(Key::Space);
-    assert_ne!(draw(shown(game)).quads, Vec::new());
-    let game = placed();
-    assert!(matches!(game.scene(), Scene::Play(_)));
-    assert_eq!(frames(game), 4000);
+fn every_phase_of_every_lesson_draws_within_the_limit() {
+    for lesson in 1..=lesson_count() {
+        let mut shown = shown(lesson);
+        quads(&shown);
+        shown.game.press(Key::Space);
+        shown.game.press(Key::Letter(b'F'));
+        quads(&shown);
+        shown.game.press(Key::Letter(b'J'));
+        play(&mut shown, 2500);
+    }
 }
 
 #[test]
-fn every_letter_of_the_lesson_text_is_in_the_font() {
-    let names = ["title", "start", "best", "place_left", "place_right", "place_both"];
-    let more =
-        ["place_ready", "feel", "catch", "passed", "again", "caught", "next", "back", "sound"];
-    for name in names.into_iter().chain(more) {
-        let line = text(name);
-        assert!(!line.is_empty(), "{name} is missing");
+fn a_real_fight_is_kept() {
+    let mut shown = shown(1);
+    shown.progress = Progress::default();
+    shown.game.press(Key::Tab);
+    assert_eq!(play(&mut shown, 8000), 1);
+    assert!(shown.progress.best_of(0) > 0);
+}
+
+#[test]
+fn a_hurt_shakes_and_the_shake_fades() {
+    let mut shown = shown(1);
+    shown.react(Cue::Hurt);
+    assert!(shown.feel.shake > 0 && shown.feel.flash > 0);
+    quads(&shown);
+    shown.advance(1000);
+    assert_eq!((shown.feel.shake, shown.feel.flash), (0, 0));
+}
+
+#[test]
+fn every_letter_of_the_game_text_is_in_the_font() {
+    let names = ["title", "pick", "locked", "best", "hold", "bump", "press", "homeF", "homeJ"];
+    let more = ["home", "reach", "quiz", "quizfail", "practice", "real", "score", "combo", "focus"];
+    let last = ["accuracy", "speed", "chain", "weak", "rank", "won", "lost", "ready", "again"];
+    let rest = ["next", "back", "sound", "finger0", "finger7", "words", "lessons", "passed"];
+    for name in names.into_iter().chain(more).chain(last).chain(rest) {
         let drawable = |byte: u8| byte == b' ' || ORDER.contains(&byte);
-        assert!(line.bytes().all(drawable), "{name} has a letter with no glyph");
+        assert!(!text(name).is_empty() && text(name).bytes().all(drawable), "{name}");
     }
-    assert!(number("pass_percent") > 0);
 }
 
 #[test]
@@ -64,9 +116,12 @@ fn the_board_keeps_its_shape_in_a_window_of_any_shape() {
 }
 
 #[test]
-fn letters_space_and_escape_are_keys() {
+fn the_keys_of_the_game_are_read() {
     assert_eq!(key_of(KeyCode::F), Some(Key::Letter(b'F')));
+    assert_eq!(key_of(KeyCode::Semicolon), Some(Key::Letter(b';')));
+    assert_eq!(key_of(KeyCode::Key3), Some(Key::Digit(3)));
     assert_eq!(key_of(KeyCode::Space), Some(Key::Space));
+    assert_eq!(key_of(KeyCode::Tab), Some(Key::Tab));
     assert_eq!(key_of(KeyCode::Escape), Some(Key::Escape));
     assert_eq!(key_of(KeyCode::F1), None);
 }
@@ -78,48 +133,6 @@ fn a_sound_is_a_wav_of_its_own_length() {
     assert_eq!(held.len(), 44 + 4410 * 2);
 }
 
-fn placed() -> Game {
-    let mut game = Game::new(5);
-    game.press(Key::Space);
-    tap(&mut game, b'F');
-    tap(&mut game, b'J');
-    game.press(Key::Letter(b'F'));
-    game.press(Key::Letter(b'J'));
-    game.press(Key::Space);
-    game
-}
-
-fn played_out(shown: &mut Shown) -> usize {
-    let mut kept = 0;
-    for frame in 0..20_000 {
-        if frame % 20 == 0 {
-            tap(&mut shown.game, if frame % 40 == 0 { b'F' } else { b'J' });
-        }
-        let cue = shown.advance(50);
-        kept += usize::from(cue.is_some_and(|cue| shown.react(cue)));
-    }
-    kept
-}
-
-#[test]
-fn a_finished_lesson_is_kept_once() {
-    let mut shown = shown(placed());
-    shown.progress = Progress::default();
-    assert_eq!(played_out(&mut shown), 1);
-    assert!(shown.progress.best > 0 && !shown.progress.passed);
-    assert_ne!(draw(shown).quads, Vec::new());
-}
-
-#[test]
-fn a_mistake_flashes_and_the_flash_fades() {
-    let mut shown = shown(Game::new(1));
-    shown.feel = Feel::default();
-    assert!(!shown.react(Cue::Wrong));
-    assert!(shown.feel.flash > 0);
-    shown.advance(1000);
-    assert_eq!(shown.feel.flash, 0);
-}
-
 #[test]
 fn every_quad_becomes_four_corners_of_its_colour() {
     let mut canvas = Canvas::default();
@@ -128,29 +141,9 @@ fn every_quad_becomes_four_corners_of_its_colour() {
 }
 
 #[test]
-fn every_step_of_hand_placement_draws() {
-    let mut game = Game::new(9);
-    game.press(Key::Space);
-    let mut seen = Vec::new();
-    for letter in *b"FJFJ" {
-        let mut now = shown(game);
-        now.react(Cue::Placed);
-        seen.push(draw(now).quads.len());
-        game.press(Key::Letter(letter));
+fn a_word_stays_whole_on_screen_however_far_its_foe_is() {
+    for centre in [-4.0, 12.0, 160.0, 332.0] {
+        let left = label_left(centre, 48.0);
+        assert!(left >= 4.0 && left + 48.0 <= 316.0, "{centre}: {left}");
     }
-    seen.push(draw(shown(game)).quads.len());
-    assert!(seen.iter().all(|quads| *quads > 100), "{seen:?}");
-}
-
-#[test]
-fn a_spoiled_star_and_a_first_title_draw() {
-    let mut fresh = shown(Game::new(2));
-    fresh.progress = Progress::default();
-    assert_ne!(draw(fresh).quads, Vec::new());
-    let mut game = placed();
-    for _ in 0..10 {
-        game.tick(50);
-    }
-    tap(&mut game, b'G');
-    assert_ne!(draw(shown(game)).quads, Vec::new());
 }

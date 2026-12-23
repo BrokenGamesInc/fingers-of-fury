@@ -4,22 +4,25 @@ use crate::{Progress, decode, encode, read, write};
 fn a_progress_survives_a_round_trip_through_a_file() {
     let path =
         std::env::temp_dir().join(format!("finger-save-{}", std::process::id())).join("s.txt");
-    let progress = Progress { passed: true, best: 91 };
-    write(&path, progress).unwrap();
+    let progress = Progress { unlocked: 3, best: vec![10, 200] };
+    write(&path, &progress).unwrap();
     assert_eq!(read(&path).unwrap(), progress);
     std::fs::remove_dir_all(path.parent().unwrap()).unwrap();
 }
 
 #[test]
-fn text_that_is_no_save_is_a_fresh_progress() {
-    assert_eq!(decode("HomeKeys 120"), Progress::default());
-    assert_eq!(decode(&encode(Progress::default())), Progress::default());
+fn the_first_version_of_the_save_is_still_read() {
+    assert_eq!(decode("1 100").unlocked, 2);
+    assert_eq!(decode("0 52"), Progress::default());
+    assert_eq!(decode(&encode(&Progress::default())), Progress::default());
 }
 
 #[test]
-fn a_pass_and_a_best_are_never_lost() {
-    let best = Progress::default().with(true, 90).with(false, 40);
-    assert_eq!(best, Progress { passed: true, best: 90 });
+fn an_open_lesson_and_a_best_are_never_lost() {
+    let mut progress = Progress::default();
+    progress.record(3, (1, 90));
+    progress.record(2, (1, 40));
+    assert_eq!((progress.unlocked, progress.best_of(1), progress.best_of(4)), (3, 90, 0));
 }
 
 #[test]

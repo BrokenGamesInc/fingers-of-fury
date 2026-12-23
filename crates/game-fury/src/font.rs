@@ -1,6 +1,6 @@
-pub(crate) const ORDER: [u8; 43] = *b"ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/-:.!?>";
+pub(crate) const ORDER: [u8; 45] = *b"ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/-:.!?>;,";
 
-pub(crate) const GLYPHS: [[u8; 7]; 43] = [
+pub(crate) const GLYPHS: [[u8; 7]; 45] = [
     [14, 17, 17, 31, 17, 17, 17],
     [30, 17, 17, 30, 17, 17, 30],
     [14, 17, 16, 16, 16, 17, 14],
@@ -44,4 +44,6 @@ pub(crate) const GLYPHS: [[u8; 7]; 43] = [
     [4, 4, 4, 4, 4, 0, 4],
     [14, 17, 1, 2, 4, 0, 4],
     [8, 4, 2, 1, 2, 4, 8],
+    [0, 4, 4, 0, 4, 4, 8],
+    [0, 0, 0, 0, 4, 4, 8],
 ];

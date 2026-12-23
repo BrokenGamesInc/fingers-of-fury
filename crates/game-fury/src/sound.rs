@@ -3,10 +3,10 @@ use game_core::Cue;
 use quad_snd::{AudioContext, PlaySoundParams, Sound};
 
 const CUES: [(Cue, [Note; 2]); 5] = [
-    (Cue::Placed, [note(523, 60), note(784, 90)]),
-    (Cue::Catch, [note(660, 50), note(990, 90)]),
-    (Cue::Wrong, [note(196, 80), note(147, 120)]),
-    (Cue::Drop, [note(165, 90), note(110, 140)]),
+    (Cue::Good, [note(880, 25), note(1320, 30)]),
+    (Cue::Knockout, [note(330, 40), note(990, 90)]),
+    (Cue::Wrong, [note(196, 50), note(147, 70)]),
+    (Cue::Hurt, [note(165, 90), note(90, 180)]),
     (Cue::Clear, [note(784, 120), note(1047, 260)]),
 ];
 

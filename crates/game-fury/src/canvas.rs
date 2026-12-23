@@ -24,6 +24,12 @@ impl Canvas {
     pub(crate) fn rect(&mut self, at: Area, colour: Colour) {
         self.quads.push((at, colour));
     }
+
+    pub(crate) fn shake(&mut self, by: f32) {
+        for (at, _) in self.quads.iter_mut().skip(1) {
+            at.x += by;
+        }
+    }
 }
 
 pub(crate) fn whole(value: u32) -> f32 {
