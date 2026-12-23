@@ -1,0 +1,18 @@
+[package]
+name = "game-core"
+edition.workspace = true
+version.workspace = true
+publish.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[lints]
+workspace = true
+
+[dev-dependencies]
+cucumber = "0.23.0"
+futures = "0.3.34"
+
+[[test]]
+name = "behaviour"
+harness = false

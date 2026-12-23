@@ -1,0 +1,20 @@
+[package]
+name = "game-fury"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+game-core = { path = "../game-core" }
+game-save = { path = "../game-save" }
+miniquad = "0.4"
+quad-snd = "0.2"
+
+[[bin]]
+name = "finger-of-fury"
+path = "src/main.rs"
