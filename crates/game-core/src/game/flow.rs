@@ -7,7 +7,8 @@ impl Game {
         match (&mut self.scene, key) {
             (Scene::Intro(intro), _) => intro.press(key),
             (Scene::Quiz(quiz), Key::Letter(letter)) => Some(quiz.press(letter)),
-            (Scene::Fight(fight), Key::Letter(letter)) => Some(fight.press(letter)),
+            (Scene::Fight(fight), Key::Letter(letter)) => fight.press(letter),
+            (Scene::Fight(fight), Key::Space) => fight.unleash(),
             _ => self.navigate(key),
         }
     }
@@ -24,8 +25,8 @@ impl Game {
     fn pick(&mut self, key: Key) {
         match key {
             Key::Digit(number) => self.choose(usize::from(number)),
-            Key::Space => self.scene = Scene::Intro(Intro::new(self.lesson)),
-            Key::Tab => self.open_fight(Mode::Real),
+            Key::Space => self.open_fight(Mode::Real),
+            Key::Tab => self.scene = Scene::Intro(Intro::new(self.lesson)),
             _ => {}
         }
     }
@@ -51,10 +52,15 @@ impl Game {
         self.scene = Scene::Quiz(Quiz::new(self.lesson, seed));
     }
 
-    fn finish(&mut self, report: Report) {
-        if report.passed && report.mode == Some(Mode::Real) {
-            self.unlocked = self.unlocked.max(report.lesson + 2).min(lesson_count());
+    pub(super) fn earn(&mut self) {
+        let Scene::Fight(fight) = &self.scene else { return };
+        if fight.mode == Mode::Real && fight.stage > 0 {
+            let open = (fight.keys_lesson() + 1).min(lesson_count());
+            self.unlocked = self.unlocked.max(open);
         }
+    }
+
+    fn finish(&mut self, report: Report) {
         self.scene = Scene::Report(report);
     }
 

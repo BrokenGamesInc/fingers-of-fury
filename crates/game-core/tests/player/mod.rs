@@ -7,6 +7,7 @@ const FRAMES: u32 = 90_000;
 pub(crate) struct Skill {
     pub(crate) reaction: u32,
     pub(crate) slip: u32,
+    pub(crate) patient: bool,
 }
 
 fn tap(game: &mut Game, key: u8) {
@@ -34,13 +35,15 @@ pub(crate) fn answer(game: &mut Game) {
     }
 }
 
-fn aim(game: &Game) -> Option<u8> {
+fn aim(game: &Game, patient: bool) -> Option<u8> {
     let Scene::Fight(fight) = game.scene() else { return None };
-    fight.nearest()?.wants()
+    let foe = fight.nearest()?;
+    let wait = patient && fight.foes.len() < 3 && foe.closeness() < 750;
+    foe.wants().filter(|_| !wait)
 }
 
 fn strike(game: &mut Game, skill: Skill, count: &mut u32) {
-    let Some(key) = aim(game) else { return };
+    let Some(key) = aim(game, skill.patient) else { return };
     *count += 1;
     let slipped = skill.slip > 0 && count.is_multiple_of(skill.slip);
     tap(game, if slipped { b'Q' } else { key });

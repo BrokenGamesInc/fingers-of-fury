@@ -1,20 +1,19 @@
 #![forbid(unsafe_code)]
-#![doc = "The lessons and the fight as pure logic: explain, test, spar, then fight for score."]
+#![doc = "The lessons and the fight as pure logic: an arcade fight for score, and training for it."]
 
 mod data;
 mod fight;
 mod foe;
 mod game;
 mod intro;
-mod pace;
 mod quiz;
 mod report;
 mod rng;
 mod tally;
 
 pub use crate::data::{finger_of, keys_of, lesson_count, new_keys, text};
-pub use crate::fight::{FOCUS, Fight, Mode, Record, Strike};
-pub use crate::foe::Foe;
+pub use crate::fight::{Blow, Card, FOCUS, FURY, Fight, Mode, Record};
+pub use crate::foe::{Foe, Kind};
 pub use crate::game::{Game, Scene};
 pub use crate::intro::Intro;
 pub use crate::quiz::Quiz;
@@ -56,6 +55,8 @@ pub enum Cue {
     Knockout,
     #[doc = "A foe reached the hero, or focus ran out."]
     Hurt,
-    #[doc = "A phase ended."]
+    #[doc = "A wave or a phase ended."]
     Clear,
+    #[doc = "The special move swept the field."]
+    Fury,
 }

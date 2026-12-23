@@ -1,12 +1,17 @@
+mod arena;
+mod blows;
 mod board;
-pub(crate) mod fight;
+mod cards;
+mod fight;
+pub(crate) mod foes;
+mod hud;
 mod learn;
 mod menu;
 mod report;
 
 use crate::canvas::{Canvas, TALL, WIDE, area};
 use crate::palette::{HILL, NIGHT};
-use game_core::{Game, Scene};
+use game_core::{Fight, Game, Scene};
 use game_save::Progress;
 
 #[derive(Debug, Clone, Copy, Default)]
@@ -14,6 +19,7 @@ pub(crate) struct Feel {
     pub(crate) clock: u32,
     pub(crate) flash: u32,
     pub(crate) shake: u32,
+    pub(crate) best: u32,
 }
 
 #[derive(Debug, Clone)]
@@ -38,9 +44,14 @@ fn screen(canvas: &mut Canvas, shown: &Shown) {
         Scene::Menu => menu::menu(canvas, shown),
         Scene::Intro(intro) => learn::intro(canvas, intro),
         Scene::Quiz(quiz) => learn::quiz(canvas, quiz),
-        Scene::Fight(fight) => fight::fight(canvas, fight, shown.feel),
+        Scene::Fight(fight) => fighting(canvas, shown, fight),
         Scene::Report(report) => report::report(canvas, report),
     }
+}
+
+fn fighting(canvas: &mut Canvas, shown: &Shown, fight: &Fight) {
+    let best = shown.progress.best_of(fight.lesson);
+    fight::fight(canvas, fight, Feel { best, ..shown.feel });
 }
 
 fn scenery(canvas: &mut Canvas) {

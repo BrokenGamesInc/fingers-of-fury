@@ -20,9 +20,14 @@ fn lines(report: &Report) -> Vec<String> {
         format!("{} {}", text("accuracy"), tally.accuracy()),
         format!("{} {}", text("chain"), tally.chain),
     ];
-    lines.extend(report.mode.map(|_| format!("{} {}", text("speed"), tally.speed())));
+    lines.extend(report.mode.iter().flat_map(|_| fought(report)));
     lines.extend(tally.weakest().map(|key| format!("{} {}", text("weak"), char::from(key))));
     lines
+}
+
+fn fought(report: &Report) -> [String; 2] {
+    let speed = format!("{} {}", text("speed"), report.tally.speed());
+    [speed, format!("{} {}", text("stage"), report.stage)]
 }
 
 pub(super) fn report(canvas: &mut Canvas, report: &Report) {

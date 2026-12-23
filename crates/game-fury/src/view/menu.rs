@@ -1,5 +1,5 @@
 use super::Shown;
-use crate::art::{NINJA, stamp};
+use crate::art::{HERO, stamp};
 use crate::canvas::{Canvas, area};
 use crate::palette::{CAP, DIM, GOLD, INK};
 use crate::text::pen;
@@ -7,7 +7,7 @@ use game_core::{keys_of, lesson_count, new_keys, text};
 
 pub(super) fn menu(canvas: &mut Canvas, shown: &Shown) {
     canvas.centred(text("title"), pen(3.0, GOLD).at(0.0, 10.0));
-    canvas.art(&NINJA, stamp(40.0, 62.0, 4.0));
+    canvas.art(&HERO, stamp(40.0, 62.0, 4.0));
     for lesson in 0..lesson_count() {
         entry(canvas, shown, lesson);
     }

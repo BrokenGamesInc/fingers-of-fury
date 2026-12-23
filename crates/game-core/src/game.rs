@@ -63,6 +63,7 @@ impl Game {
             return None;
         }
         let cue = self.typed(key);
+        self.earn();
         self.advance();
         cue
     }
@@ -78,6 +79,7 @@ impl Game {
     pub fn tick(&mut self, ms: u32) -> Option<Cue> {
         let Scene::Fight(fight) = &mut self.scene else { return None };
         let cue = fight.tick(ms.min(LONGEST_TICK_MS));
+        self.earn();
         if self.advance() { Some(Cue::Clear) } else { cue }
     }
 

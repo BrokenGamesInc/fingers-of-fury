@@ -28,7 +28,7 @@ fn new_game(table: &mut Table) {
 
 #[given("a sparring fight with a foe on the field")]
 fn sparring(table: &mut Table) {
-    table.game.press(Key::Space);
+    table.game.press(Key::Tab);
     intro(&mut table.game);
     answer(&mut table.game);
     table.game.press(Key::Space);
@@ -77,6 +77,11 @@ fn space(table: &mut Table) {
     table.game.press(Key::Space);
 }
 
+#[when("the player presses tab")]
+fn tab(table: &mut Table) {
+    table.game.press(Key::Tab);
+}
+
 #[when("the player presses escape")]
 fn escape(table: &mut Table) {
     table.game.press(Key::Escape);
@@ -107,7 +112,7 @@ fn one_key(table: &mut Table) {
 
 #[when("a sharp player fights to the end")]
 fn fights(table: &mut Table) {
-    fight_out(&mut table.game, Skill { reaction: 250, slip: 0 });
+    fight_out(&mut table.game, Skill { reaction: 250, slip: 0, patient: false });
 }
 
 #[then("the keys are being explained")]
@@ -131,7 +136,7 @@ fn is_sparring(table: &mut Table) {
     assert!(mode, "not sparring");
 }
 
-#[then("the player is in the real fight")]
+#[then("the player is in the arcade")]
 fn fighting(table: &mut Table) {
     let real = matches!(look(table).scene(), Scene::Fight(fight) if fight.record.lives == 3);
     assert!(real, "not in the fight: {:?}", look(table).scene());

@@ -4,10 +4,11 @@
 
 ### Added
 
-- The game, rebuilt from scratch, with five home row lessons: F J, D K, S L, A semicolon and G H.
-- Each lesson explains the keys and fingers, tests them, spars, then fights for real.
-- A side fight where typed letters knock out attackers, with combo, focus, lives, rank and a pace that follows the player.
-- Saved progress and best score for each lesson.
+- The game, rebuilt from scratch, over the home row: F J, D K, S L, A semicolon and G H.
+- An arcade run of stages, each three waves and a boss, with new keys and more speed each stage.
+- Five sorts of attacker, a bonus for close hits, combos, a fury sweep on Space, lives and ranks.
+- Training that explains the keys and fingers, tests them and spars.
+- Saved progress and best score for each starting lesson.
 - Generated sound effects, with F2 to mute.
 
 ### Removed

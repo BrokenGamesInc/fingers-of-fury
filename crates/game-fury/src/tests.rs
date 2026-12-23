@@ -3,7 +3,7 @@ use crate::canvas::{Canvas, area};
 use crate::font::ORDER;
 use crate::gpu::{corners, fit};
 use crate::synth::{note, wav};
-use crate::view::fight::label_left;
+use crate::view::foes::label_left;
 use crate::view::{Feel, Shown, draw};
 use game_core::{Cue, Game, Key, Scene, lesson_count, text};
 use game_save::Progress;
@@ -69,7 +69,7 @@ fn every_phase_of_every_lesson_draws_within_the_limit() {
     for lesson in 1..=lesson_count() {
         let mut shown = shown(lesson);
         quads(&shown);
-        shown.game.press(Key::Space);
+        shown.game.press(Key::Tab);
         shown.game.press(Key::Letter(b'F'));
         quads(&shown);
         shown.game.press(Key::Letter(b'J'));
@@ -81,8 +81,8 @@ fn every_phase_of_every_lesson_draws_within_the_limit() {
 fn a_real_fight_is_kept() {
     let mut shown = shown(1);
     shown.progress = Progress::default();
-    shown.game.press(Key::Tab);
-    assert_eq!(play(&mut shown, 8000), 1);
+    shown.game.press(Key::Space);
+    assert!(play(&mut shown, 8000) >= 1);
     assert!(shown.progress.best_of(0) > 0);
 }
 
@@ -99,10 +99,11 @@ fn a_hurt_shakes_and_the_shake_fades() {
 #[test]
 fn every_letter_of_the_game_text_is_in_the_font() {
     let names = ["title", "pick", "locked", "best", "hold", "bump", "press", "homeF", "homeJ"];
-    let more = ["home", "reach", "quiz", "quizfail", "practice", "real", "score", "combo", "focus"];
+    let arcade = ["stage", "wave", "boss", "newkeys", "flawless", "fury", "unleash", "close", "hi"];
+    let more = ["home", "reach", "quiz", "quizfail", "practice", "score", "combo", "focus"];
     let last = ["accuracy", "speed", "chain", "weak", "rank", "won", "lost", "ready", "again"];
     let rest = ["next", "back", "sound", "finger0", "finger7", "words", "lessons", "passed"];
-    for name in names.into_iter().chain(more).chain(last).chain(rest) {
+    for name in names.into_iter().chain(arcade).chain(more).chain(last).chain(rest) {
         let drawable = |byte: u8| byte == b' ' || ORDER.contains(&byte);
         assert!(!text(name).is_empty() && text(name).bytes().all(drawable), "{name}");
     }
@@ -146,4 +147,14 @@ fn a_word_stays_whole_on_screen_however_far_its_foe_is() {
         let left = label_left(centre, 48.0);
         assert!(left >= 4.0 && left + 48.0 <= 316.0, "{centre}: {left}");
     }
+}
+
+#[test]
+fn leaving_a_run_keeps_its_score() {
+    let mut shown = shown(1);
+    shown.progress = Progress::default();
+    shown.game.press(Key::Space);
+    play(&mut shown, 200);
+    shown.bank();
+    assert!(shown.progress.best_of(0) > 0);
 }

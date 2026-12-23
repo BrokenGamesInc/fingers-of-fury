@@ -88,10 +88,16 @@ impl App {
 
     fn heard(&mut self, cue: Option<Cue>) {
         if let Some(cue) = cue {
-            self.speaker.play(cue);
+            self.speaker.play(cue, self.shown.step());
             self.shown.react(cue);
         }
         if self.shown.keep() {
+            write(&path(), &self.shown.progress).ok();
+        }
+    }
+
+    fn leaving(&mut self, code: KeyCode) {
+        if code == KeyCode::Escape && self.shown.bank() {
             write(&path(), &self.shown.progress).ok();
         }
     }
@@ -130,9 +136,8 @@ impl EventHandler for App {
         if repeat {
             return;
         }
-        if code == KeyCode::F2 {
-            self.speaker.muted = !self.speaker.muted;
-        }
+        self.speaker.muted ^= code == KeyCode::F2;
+        self.leaving(code);
         let cue = key_of(code).and_then(|key| self.shown.game.press(key));
         self.heard(cue);
     }

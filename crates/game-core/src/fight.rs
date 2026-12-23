@@ -1,105 +1,99 @@
+mod fury;
+mod record;
 mod spawn;
 mod strike;
+mod tick;
+mod wave;
 
-use crate::foe::Foe;
-use crate::pace::Pace;
+use crate::data::{keys_of, lesson_count};
+use crate::foe::{Foe, Kind};
 use crate::rng::Rng;
-use crate::{Cue, Side, Tally};
+
+pub use record::{Blow, Record};
 
 #[doc = "The focus a fighter starts with; wrong keys drain it."]
 pub const FOCUS: u32 = 100;
-
-const SPAR_FOES: u32 = 20;
-const LIVES: u32 = 3;
+#[doc = "The fury that fills the special move."]
+pub const FURY: u32 = 20;
 
 #[doc = "Whether the fight is for practice or for real."]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Mode {
-    #[doc = "A set number of foes, with hints and no way to lose."]
+    #[doc = "One wave, with hints and no way to lose."]
     Spar,
-    #[doc = "Foes until three lives are lost."]
+    #[doc = "The arcade run: waves and bosses until the lives are gone."]
     Real,
 }
 
-#[doc = "The last knockout blow, for the front end to animate."]
-#[derive(Debug, Clone, Copy)]
-pub struct Strike {
-    #[doc = "The side struck."]
-    pub side: Side,
-    #[doc = "How close the foe had come, in thousandths."]
-    pub closeness: u32,
-    #[doc = "Milliseconds since the blow."]
-    pub age: u32,
+#[doc = "A title shown between the waves."]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Card {
+    #[doc = "A new stage begins."]
+    Stage,
+    #[doc = "The next wave begins."]
+    Wave,
+    #[doc = "The boss arrives."]
+    Boss,
 }
 
 #[doc = "A fight in progress."]
 #[derive(Debug, Clone)]
 pub struct Fight {
-    #[doc = "The lesson whose keys are fought with."]
+    #[doc = "The lesson the run started from."]
     pub lesson: usize,
     #[doc = "Practice or real."]
     pub mode: Mode,
     #[doc = "The attackers on the field."]
     pub foes: Vec<Foe>,
-    #[doc = "Score, presses, lives and focus."]
+    #[doc = "Score, presses, lives, focus and fury."]
     pub record: Record,
-    #[doc = "The last knockout."]
-    pub strike: Option<Strike>,
+    #[doc = "The latest hits, for the front end to animate."]
+    pub blows: Vec<Blow>,
+    #[doc = "Stages beaten so far."]
+    pub stage: u32,
+    #[doc = "The wave of this stage, from 0; the fourth is the boss."]
+    pub wave: u32,
+    #[doc = "The title on screen and the milliseconds it has left."]
+    pub card: Option<(Card, u32)>,
+    #[doc = "The bonus the last wave earned for taking no damage."]
+    pub bonus: u32,
     field: Field,
 }
 
 #[derive(Debug, Clone)]
 struct Field {
-    pace: Pace,
     rng: Rng,
-    spawned: u32,
+    queue: Vec<Kind>,
+    number: u32,
     wait: u32,
-}
-
-#[doc = "What a fight has earned and cost."]
-#[derive(Debug, Clone)]
-pub struct Record {
-    #[doc = "Presses so far."]
-    pub tally: Tally,
-    #[doc = "Points so far."]
-    pub score: u32,
-    #[doc = "Foes knocked out."]
-    pub knockouts: u32,
-    #[doc = "Lives left."]
-    pub lives: u32,
-    #[doc = "Focus left."]
-    pub focus: u32,
-    #[doc = "Milliseconds since the last mistake."]
-    pub since_mistake: u32,
-}
-
-impl Default for Record {
-    fn default() -> Self {
-        let tally = Tally::default();
-        Self { tally, score: 0, knockouts: 0, lives: LIVES, focus: FOCUS, since_mistake: u32::MAX }
-    }
+    freeze: u32,
+    hurt: bool,
 }
 
 impl Fight {
     pub(crate) fn new(lesson: usize, mode: Mode, seed: u64) -> Self {
-        let pace = match mode {
-            Mode::Spar => Pace::new(0, 45),
-            Mode::Real => Pace::new(15, 100),
-        };
-        Self::fresh(lesson, mode, (pace, Rng::new(seed)))
+        let rng = Rng::new(seed);
+        let field = Field { rng, queue: Vec::new(), number: 0, wait: 300, freeze: 0, hurt: false };
+        let mut fight = Self::empty(lesson, mode, field);
+        fight.open();
+        fight
     }
 
-    fn fresh(lesson: usize, mode: Mode, parts: (Pace, Rng)) -> Self {
-        let (pace, rng) = parts;
-        let field = Field { pace, rng, spawned: 0, wait: 1200 };
-        let record = Record::default();
-        Self { lesson, mode, foes: Vec::new(), record, field, strike: None }
+    fn empty(lesson: usize, mode: Mode, field: Field) -> Self {
+        let (foes, blows, record) = (Vec::new(), Vec::new(), Record::default());
+        let (stage, wave, card, bonus) = (0, 0, None, 0);
+        Self { lesson, mode, foes, record, blows, stage, wave, card, bonus, field }
     }
 
-    #[doc = "How hard the fight is now, from 0 to 100."]
+    #[doc = "The lesson whose keys the present stage uses."]
     #[must_use]
-    pub const fn heat(&self) -> u32 {
-        self.field.pace.heat()
+    pub fn keys_lesson(&self) -> usize {
+        let on = usize::try_from(self.stage).unwrap_or(0);
+        (self.lesson + on).min(lesson_count() - 1)
+    }
+
+    fn keys(&self) -> Vec<u8> {
+        keys_of(self.keys_lesson())
     }
 
     #[doc = "True while the finger to use should be shown."]
@@ -118,38 +112,8 @@ impl Fight {
     #[must_use]
     pub const fn over(&self) -> bool {
         match self.mode {
-            Mode::Spar => self.field.spawned >= SPAR_FOES && self.foes.is_empty(),
+            Mode::Spar => self.field.queue.is_empty() && self.foes.is_empty(),
             Mode::Real => self.record.lives == 0,
-        }
-    }
-
-    pub(crate) fn tick(&mut self, ms: u32) -> Option<Cue> {
-        self.record.tally.ms += if self.foes.is_empty() { 0 } else { ms };
-        self.record.since_mistake = self.record.since_mistake.saturating_add(ms);
-        if let Some(strike) = &mut self.strike {
-            strike.age = strike.age.saturating_add(ms);
-        }
-        self.march(ms);
-        self.arrive()
-    }
-
-    fn arrive(&mut self) -> Option<Cue> {
-        let before = self.foes.len();
-        self.foes.retain(|foe| foe.age < foe.travel);
-        if self.foes.len() == before {
-            return None;
-        }
-        self.hurt();
-        Some(Cue::Hurt)
-    }
-
-    fn hurt(&mut self) {
-        self.record.tally.combo = 0;
-        self.record.since_mistake = 0;
-        self.field.pace.cooler(12);
-        self.foes.iter_mut().for_each(|foe| foe.age /= 2);
-        if self.mode == Mode::Real {
-            self.record.lives = self.record.lives.saturating_sub(1);
         }
     }
 }
