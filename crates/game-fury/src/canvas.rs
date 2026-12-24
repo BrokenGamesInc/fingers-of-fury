@@ -36,6 +36,10 @@ pub(crate) fn whole(value: u32) -> f32 {
     f32::from(u16::try_from(value).unwrap_or(u16::MAX))
 }
 
+pub(crate) fn px(thousandths: i32) -> f32 {
+    f32::from(i16::try_from(thousandths / 10).unwrap_or(i16::MAX)) / 100.0
+}
+
 pub(crate) fn part(done: u32, all: u32) -> f32 {
     whole(done.min(all)) / whole(all.max(1))
 }

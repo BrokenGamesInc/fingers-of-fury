@@ -21,7 +21,7 @@ impl Fight {
         if self.mode == Mode::Spar {
             return text("spar");
         }
-        let table = text(&format!("waves{}", self.keys_lesson() + 1));
+        let table = text(&format!("waves{}", self.lean.grade_at(self.keys_lesson()) + 1));
         table.split(',').nth(usize::try_from(self.wave).unwrap_or(0)).unwrap_or("B")
     }
 
@@ -44,8 +44,11 @@ impl Fight {
     }
 
     fn go_on(&mut self) {
-        if self.last_boss() {
+        self.done = self.wave == BOSS_WAVE && self.lean.last == Some(self.keys_lesson());
+        if self.last_boss() && !self.lean.practice() {
             self.crown();
+        } else if self.done {
+            self.stage += 1;
         } else {
             self.next_wave();
         }

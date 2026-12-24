@@ -19,4 +19,11 @@ pub(crate) fn answer(game: &mut Game) {
     while let Some(key) = prompt(game) {
         tap(game, key);
     }
+    rest(game);
+}
+
+pub(crate) fn rest(game: &mut Game) {
+    for _ in 0..50 {
+        game.tick(20);
+    }
 }

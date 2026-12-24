@@ -160,12 +160,12 @@ def apply(paths: list[str]) -> None:
         for number in sorted(actions, reverse=True):
             changed = rewrite(name, lines[number - 1], actions[number])
             lines[number - 1 : number] = [] if changed is None else [changed]
-        pathlib.Path(name).write_text("\n".join(lines))
+        pathlib.Path(name).write_text("\n".join(lines), newline="\n")
 
 
 def drop(paths: list[str]) -> None:
     for path in tracked(paths or ["*.rs"]):
-        path.write_text(drop_docs(path.read_text()))
+        path.write_text(drop_docs(path.read_text()), newline="\n")
 
 
 COMMANDS: dict[str, Callable[[list[str]], None]] = {"list": show, "apply": apply, "drop-docs": drop}

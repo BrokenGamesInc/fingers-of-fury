@@ -18,7 +18,7 @@ done
 [ $# -eq 3 ] || { echo "usage: scripts/mutants-diff.sh [--unit] [--re regex]... [--survivors target/<run>] base|file.diff out-name jobs"; exit 2; }
 case $2 in */*) echo "out-name is a bare name: the run goes to target/<out-name>"; exit 2 ;; esac
 base=$1 out=target/$2 jobs=$3
-pgrep -f cargo-mutants > /dev/null || rm -rf "${TMPDIR:-/tmp}"/cargo-mutants-*.tmp
+if command -v pgrep > /dev/null && ! pgrep -f cargo-mutants > /dev/null; then rm -rf "${TMPDIR:-/tmp}"/cargo-mutants-*.tmp; fi
 mkdir -p target
 # WHY: each job builds its own copy of the workspace; a full disk fails mutants as errors, not misses
 free=$(df -Pk target | awk 'NR == 2 { print int($4 / 1048576) }')

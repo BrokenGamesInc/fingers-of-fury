@@ -6,7 +6,7 @@ use game_core::{Game, Key, Scene};
 #[test]
 fn an_idle_player_is_beaten() {
     let mut game = Game::new(3, 1);
-    game.press(Key::Space);
+    game.press(Key::Tab);
     for _ in 0..3000 {
         game.tick(50);
     }
@@ -15,7 +15,7 @@ fn an_idle_player_is_beaten() {
 
 fn idle_losses() -> Vec<u32> {
     let mut game = Game::new(3, 1);
-    game.press(Key::Space);
+    game.press(Key::Tab);
     let (mut lost, mut lives) = (Vec::new(), 3);
     for frame in 0..3000 {
         game.tick(50);

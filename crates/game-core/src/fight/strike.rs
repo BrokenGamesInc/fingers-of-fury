@@ -1,17 +1,26 @@
-use super::{Blow, FOCUS, FURY, Fight, Mode};
-use crate::Cue;
+use super::{Blow, Fight, Mode};
+use crate::data::near;
 use crate::foe::{Foe, Kind};
+use crate::{Cue, Key};
 
 const CLOSE: u32 = 750;
 const KEY_POINTS: u32 = 50;
 const FREEZE_MS: u32 = 60;
 
 impl Fight {
-    pub(crate) fn press(&mut self, key: u8) -> Option<Cue> {
+    pub(crate) fn take(&mut self, key: Key) -> Option<Cue> {
+        match key {
+            Key::Letter(letter) => self.press(letter),
+            Key::Space => self.unleash(),
+            _ => None,
+        }
+    }
+
+    fn press(&mut self, key: u8) -> Option<Cue> {
         match self.target(key) {
             Some(at) => Some(self.land(at)),
-            None if self.card.is_some() => None,
-            None => Some(self.whiff()),
+            None if self.foes.is_empty() => None,
+            None => Some(self.whiff(key)),
         }
     }
 
@@ -24,11 +33,11 @@ impl Fight {
     fn land(&mut self, at: usize) -> Cue {
         self.record.tally.hit();
         let Some(foe) = self.foes.get_mut(at) else { return Cue::Good };
-        let (side, closeness, kind) = (foe.side(), foe.closeness(), foe.kind);
+        let blow = Blow { key: foe.wants(), ..Blow::on(foe) };
         stagger(foe);
         let down = foe.wants().is_none();
-        let points = self.score_hit(at, closeness);
-        self.blows.push(Blow { side, closeness, kind, points, down, age: 0 });
+        let points = self.score_hit(at, blow.closeness);
+        self.blows.push(Blow { points, down, ..blow });
         if down { Cue::Knockout } else { Cue::Good }
     }
 
@@ -44,8 +53,7 @@ impl Fight {
     pub(super) fn fell(&mut self, at: usize, fury: u32) -> u32 {
         let foe = self.foes.remove(at);
         self.record.knockouts += 1;
-        self.record.focus = (self.record.focus + 3).min(FOCUS);
-        self.record.fury = (self.record.fury + fury.min(2)).min(FURY);
+        self.record.rally(3, fury.min(2));
         self.field.freeze = FREEZE_MS;
         worth(foe.kind)
     }
@@ -53,33 +61,24 @@ impl Fight {
     #[doc = "The multiplier the running combo earns."]
     #[must_use]
     pub fn multiplier(&self) -> u32 {
-        1 + (self.record.tally.combo / 10).min(4)
+        self.record.multiplier()
     }
 
-    fn whiff(&mut self) -> Cue {
-        let wanted = self.nearest().and_then(Foe::wants);
-        self.record.tally.miss(wanted);
-        self.penalise();
-        self.drain()
+    #[doc = "The key a wrong press was meant to be, or none when several foes leave that open."]
+    fn meant(&self, key: u8) -> Option<u8> {
+        let foe = self.nearest()?;
+        let close = |foe: &Foe| foe.wants().is_some_and(|wanted| near(wanted, key));
+        let only = !self.foes.iter().any(|other| other.wants() != foe.wants() && close(other));
+        let clear = self.foes.len() == 1 || foe.done > 0 || (close(foe) && only);
+        foe.wants().filter(|_| clear)
     }
 
-    const fn penalise(&mut self) {
-        self.record.since_mistake = 0;
-        self.record.score = self.record.score.saturating_sub(25);
-        self.record.fury /= 2;
-    }
-
-    fn drain(&mut self) -> Cue {
-        if self.mode == Mode::Spar {
+    fn whiff(&mut self, key: u8) -> Cue {
+        self.record.slip(self.meant(key));
+        if self.mode == Mode::Spar || !self.record.drain() {
             return Cue::Wrong;
         }
-        self.record.focus = self.record.focus.saturating_sub(20);
-        if self.record.focus > 0 { Cue::Wrong } else { self.exhausted() }
-    }
-
-    const fn exhausted(&mut self) -> Cue {
-        self.record.focus = FOCUS;
-        self.record.lives = self.record.lives.saturating_sub(1);
+        self.field.hurt = true;
         Cue::Hurt
     }
 }

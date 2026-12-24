@@ -16,11 +16,11 @@ def main(args: list[str]) -> int:
     original = path.read_text()
     if original.count(old) != 1:
         sys.exit(f"{old!r} must occur exactly once in {path}")
-    path.write_text(original.replace(old, new))
+    path.write_text(original.replace(old, new), newline="\n")
     try:
         result = subprocess.run(command, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
     finally:
-        path.write_text(original)
+        path.write_text(original, newline="\n")
     caught = result.returncode != 0
     print("caught" if caught else "MISSED")
     return 0 if caught else 1

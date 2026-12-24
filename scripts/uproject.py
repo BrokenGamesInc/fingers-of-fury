@@ -31,7 +31,7 @@ def main(args: list[str]) -> None:
         updated = with_module(project, args[1], args[2])
     except ValueError as error:
         sys.exit(str(error))
-    found[0].write_text(json.dumps(updated, indent="\t") + "\n", encoding="utf-8")
+    found[0].write_text(json.dumps(updated, indent="\t") + "\n", encoding="utf-8", newline="\n")
 
 
 if __name__ == "__main__":

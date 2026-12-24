@@ -150,6 +150,13 @@ impl Canvas {
         }
     }
 
+    #[doc = "Draws a sprite whose marks of the letter c take another colour."]
+    pub(crate) fn dyed(&mut self, (rows, hue): (&[&str], &str), to: Stamp) {
+        let rows: Vec<String> = rows.iter().map(|row| row.replace('c', hue)).collect();
+        let rows: Vec<&str> = rows.iter().map(String::as_str).collect();
+        self.art(&rows, to);
+    }
+
     fn art_row(&mut self, row: &str, mut to: Stamp) {
         let mut marks: Vec<u8> = row.bytes().collect();
         if to.flip {

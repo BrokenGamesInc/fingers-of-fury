@@ -78,10 +78,10 @@ def main(args: list[str]) -> None:
     body = "\n".join(uses) + "\n\n" + header + "\n" + "\n\n".join(moved) + "\n}\n"
     target = path.with_suffix("") / f"{child}.rs"
     target.parent.mkdir(exist_ok=True)
-    target.write_text(body)
+    target.write_text(body, newline="\n")
     last_use = list(re.finditer(r"^use [^;]*;\n", text, re.MULTILINE | re.DOTALL))[-1]
     text = text[: last_use.end()] + "\n" + f"mod {child};\n" + text[last_use.end() :]
-    path.write_text(text)
+    path.write_text(text, newline="\n")
     print(target)
 
 

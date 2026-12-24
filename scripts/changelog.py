@@ -85,7 +85,8 @@ def main(args: list[str]) -> None:
         message = refusal(FILE.read_text(), args[1])
         if message is not None:
             sys.exit(message)
-        FILE.write_text(release(FILE.read_text(), args[1], datetime.now(UTC).date().isoformat()))
+        dated = release(FILE.read_text(), args[1], datetime.now(UTC).date().isoformat())
+        FILE.write_text(dated, newline="\n")
     else:
         sys.exit("usage: scripts/changelog.py check | draft | release X.Y.Z")
 

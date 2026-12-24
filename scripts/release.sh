@@ -10,5 +10,5 @@ scripts/changelog.py release "$version"
 sed -i "0,/^version = \".*\"/s//version = \"$version\"/" Cargo.toml
 cargo update --workspace
 git commit -qam "Releasing $version"
-git tag "v$version"
+git tag -a "v$version" -m "v$version"
 echo "tagged v$version; run: git push --follow-tags"

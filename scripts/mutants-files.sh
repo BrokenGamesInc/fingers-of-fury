@@ -12,7 +12,7 @@ while [ $# -gt 0 ]; do
 done
 [ $# -ge 4 ] || { echo "usage: scripts/mutants-files.sh [--unit] [--re regex]... crate out-name jobs file..."; exit 2; }
 crate=$1 out=target/$2 jobs=$3
-pgrep -f cargo-mutants > /dev/null || rm -rf "${TMPDIR:-/tmp}"/cargo-mutants-*.tmp
+if command -v pgrep > /dev/null && ! pgrep -f cargo-mutants > /dev/null; then rm -rf "${TMPDIR:-/tmp}"/cargo-mutants-*.tmp; fi
 shift 3
 args=()
 for file in "$@"; do args+=(--file "$file"); done

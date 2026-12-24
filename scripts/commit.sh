@@ -8,7 +8,6 @@ shift
 paths=("$@")
 if [ "$message" = --amend ]; then amend=yes message=$(git log -1 --format=%s); fi
 printf '%s\n' "$message" | scripts/message.sh subject || exit 2
-if [ "$amend" = yes ]; then git reset -q --soft HEAD~1; fi
 if [ -f Cargo.toml ]; then
   cargo fmt --all
   mapfile -t files < <(git ls-files --cached --others --exclude-standard '*.rs' ':!vendor')
@@ -20,5 +19,7 @@ ref=origin/main
 git rev-parse --verify --quiet "$ref^{commit}" > /dev/null || ref=HEAD
 git rev-parse --verify --quiet "$ref^{commit}" > /dev/null || { echo "no commit to take the owner from: make the first commit by hand"; exit 2; }
 owner=$(git log -1 --format='%an%x09%ae' "$ref")
-git -c user.name="${owner%%$'\t'*}" -c user.email="${owner#*$'\t'}" commit -q -m "$message"
+amending=()
+if [ "$amend" = yes ]; then amending=(--amend --reset-author); fi
+git -c user.name="${owner%%$'\t'*}" -c user.email="${owner#*$'\t'}" commit -q "${amending[@]}" -m "$message"
 git log --oneline -1

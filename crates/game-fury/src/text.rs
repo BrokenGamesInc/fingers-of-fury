@@ -22,6 +22,12 @@ impl Pen {
     }
 }
 
+#[doc = "Keys as letters with a space between them."]
+pub(crate) fn spelled(keys: &[u8]) -> String {
+    let names: Vec<String> = keys.iter().map(|key| char::from(*key).to_string()).collect();
+    names.join(" ")
+}
+
 pub(crate) fn width(text: &str, size: f32) -> f32 {
     let letters = whole(u32::try_from(text.len()).unwrap_or(0));
     letters.mul_add(STEP, -1.0).max(0.0) * size

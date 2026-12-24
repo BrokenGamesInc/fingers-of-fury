@@ -6,7 +6,6 @@ use crate::palette::{BAD, CAP, Colour, DIM, GOLD, INK};
 use crate::text::{pen, width};
 use game_core::{Fight, Foe, Kind, Side, WORLD};
 
-const SHOWN: usize = 6;
 const CLOSE_PANEL: Colour = [0.55, 0.4, 0.1, 1.0];
 
 #[derive(Debug, Clone, Copy)]
@@ -36,10 +35,16 @@ pub(super) fn sprite(kind: Kind, world: usize) -> &'static [&'static str] {
     }
 }
 
+pub(super) const fn build(kind: Kind) -> (f32, f32, f32) {
+    match kind {
+        Kind::Boss => (3.0, 24.0, 48.0),
+        _ => (2.0, 12.0, 24.0),
+    }
+}
+
 fn body(canvas: &mut Canvas, foe: &Foe, world: usize) {
     let step = if (foe.age / 120).is_multiple_of(2) { 0.0 } else { 1.0 };
-    let big = foe.kind == Kind::Boss;
-    let (size, half, tall) = if big { (3.0, 24.0, 48.0) } else { (2.0, 12.0, 24.0) };
+    let (size, half, tall) = build(foe.kind);
     let x = (x_of(foe.side(), foe.closeness()) - half).clamp(0.0, half.mul_add(-2.0, WIDE));
     let to = stamp(x, GROUND - tall - step, size).facing_left(foe.side() == Side::Right);
     canvas.art(sprite(foe.kind, world), to);
@@ -58,8 +63,7 @@ pub(crate) fn label_left(centre: f32, wide: f32) -> f32 {
 
 fn ahead(foe: &Foe) -> (&[u8], usize) {
     if foe.kind == Kind::Boss {
-        let rest = foe.word.get(foe.done..).unwrap_or_default();
-        return (rest.get(..SHOWN).unwrap_or(rest), 0);
+        return (foe.ahead(), 0);
     }
     (&foe.word, foe.done)
 }

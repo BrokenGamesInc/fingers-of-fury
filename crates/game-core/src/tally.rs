@@ -1,3 +1,5 @@
+use crate::Cue;
+
 #[doc = "Right and wrong key presses and how long they took."]
 #[derive(Debug, Clone, Default)]
 pub struct Tally {
@@ -15,6 +17,12 @@ pub struct Tally {
 }
 
 impl Tally {
+    #[doc = "Counts the time from the first right key on."]
+    pub(crate) const fn wait(&mut self, ms: u32) -> Option<Cue> {
+        self.ms += if self.right > 0 { ms } else { 0 };
+        None
+    }
+
     pub(crate) fn hit(&mut self) {
         self.right += 1;
         self.combo += 1;
@@ -39,10 +47,13 @@ impl Tally {
         (self.right * 60_000).checked_div(self.ms).unwrap_or(0)
     }
 
-    #[doc = "The key most often missed."]
-    #[must_use]
-    pub fn weakest(&self) -> Option<u8> {
-        let count = |key: &u8| self.misses.iter().map(|held| u32::from(held == key)).sum::<u32>();
-        self.misses.iter().copied().max_by_key(count)
+    #[doc = "Right presses, wrong presses, and wrong ones whose meant key is clear."]
+    pub(crate) const fn marks(&self) -> (u32, u32, usize) {
+        (self.right, self.wrong, self.misses.len())
+    }
+
+    #[doc = "The key the last clear mistake was meant to be."]
+    pub(crate) fn blamed(&self) -> Option<u8> {
+        self.misses.last().copied()
     }
 }

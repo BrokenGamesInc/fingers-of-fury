@@ -1,69 +1,11 @@
 use crate::gpu::Gpu;
+use crate::keys::key_of;
 use crate::sound::Speaker;
 use crate::view::{Feel, Shown, draw};
-use game_core::{Cue, Game, Key, WORLD};
-use game_save::{path, read, write};
+use game_core::{Cue, Game, Habits, Item, Key, Past};
+use game_save::{Progress, path, read};
 use miniquad::{EventHandler, KeyCode, KeyMods, date, window};
 use std::time::Duration;
-
-const LETTERS: [KeyCode; 26] = [
-    KeyCode::A,
-    KeyCode::B,
-    KeyCode::C,
-    KeyCode::D,
-    KeyCode::E,
-    KeyCode::F,
-    KeyCode::G,
-    KeyCode::H,
-    KeyCode::I,
-    KeyCode::J,
-    KeyCode::K,
-    KeyCode::L,
-    KeyCode::M,
-    KeyCode::N,
-    KeyCode::O,
-    KeyCode::P,
-    KeyCode::Q,
-    KeyCode::R,
-    KeyCode::S,
-    KeyCode::T,
-    KeyCode::U,
-    KeyCode::V,
-    KeyCode::W,
-    KeyCode::X,
-    KeyCode::Y,
-    KeyCode::Z,
-];
-
-pub(crate) fn key_of(code: KeyCode) -> Option<Key> {
-    match code {
-        KeyCode::Space => Some(Key::Space),
-        KeyCode::Escape => Some(Key::Escape),
-        KeyCode::Tab => Some(Key::Tab),
-        _ => letter(code).or_else(|| mark(code)).or_else(|| arrow(code)),
-    }
-}
-
-fn letter(code: KeyCode) -> Option<Key> {
-    (b'A'..).zip(LETTERS).find(|(_, held)| *held == code).map(|(at, _)| Key::Letter(at))
-}
-
-fn mark(code: KeyCode) -> Option<Key> {
-    let marks = [
-        (KeyCode::Semicolon, b';'),
-        (KeyCode::Comma, b','),
-        (KeyCode::Period, b'.'),
-        (KeyCode::Slash, b'/'),
-    ];
-    marks.iter().find(|(held, _)| *held == code).map(|(_, at)| Key::Letter(*at))
-}
-
-fn arrow(code: KeyCode) -> Option<Key> {
-    let column = isize::try_from(WORLD).unwrap_or(1);
-    let arrows =
-        [(KeyCode::Up, -1), (KeyCode::Down, 1), (KeyCode::Left, -column), (KeyCode::Right, column)];
-    arrows.iter().find(|(held, _)| *held == code).map(|(_, by)| Key::Move(*by))
-}
 
 pub(crate) struct App {
     shown: Shown,
@@ -78,11 +20,16 @@ fn seed() -> u64 {
     u64::try_from(millis).unwrap_or(1)
 }
 
+fn past_of(progress: &Progress) -> Past {
+    let (stars, habits) = (progress.stars.clone(), Habits::of_row(&progress.habits));
+    Past { stars, learned: progress.learned.clone(), habits, seat: progress.seat }
+}
+
 impl App {
     pub(crate) fn new() -> Self {
         let progress = read(&path()).unwrap_or_default();
-        let game = Game::new(seed(), progress.unlocked);
-        Self::holding(Shown { game, feel: Feel::default(), progress })
+        let game = Game::returning(seed(), past_of(&progress));
+        Self::holding(Shown { game, feel: Feel::default(), progress, unsaved: false })
     }
 
     fn holding(shown: Shown) -> Self {
@@ -97,18 +44,49 @@ impl App {
 
     fn heard(&mut self, cue: Option<Cue>) {
         if let Some(cue) = cue {
-            self.speaker.play(cue, self.shown.step());
+            self.speaker.play(cue, self.shown.pitch());
             self.shown.react(cue);
         }
         if self.shown.keep() {
-            write(&path(), &self.shown.progress).ok();
+            self.shown.save(&path());
         }
     }
 
     fn leaving(&mut self, code: KeyCode) {
-        if code == KeyCode::Escape && self.shown.bank() {
-            write(&path(), &self.shown.progress).ok();
+        if code == KeyCode::Escape {
+            self.shown.store(&path());
         }
+    }
+
+    #[doc = "Does what a line of the main menu asks of the window."]
+    fn serve(&mut self, item: Item) {
+        match item {
+            Item::Sound => self.shown.feel.muted = !self.shown.feel.muted,
+            Item::Screen => self.resize(),
+            Item::Exit => self.close(),
+            _ => {}
+        }
+    }
+
+    fn resize(&mut self) {
+        self.shown.feel.wide = !self.shown.feel.wide;
+        window::set_fullscreen(self.shown.feel.wide);
+    }
+
+    fn close(&mut self) {
+        self.shown.store(&path());
+        window::quit();
+    }
+
+    fn press(&mut self, key: Key) {
+        if self.shown.game.renews(key) && !self.shown.renew(&path()) {
+            return;
+        }
+        if let Some(item) = self.shown.game.chosen(key) {
+            self.serve(item);
+        }
+        let cue = self.shown.game.press(key);
+        self.heard(cue);
     }
 
     fn advance(&mut self, ms: u32) {
@@ -142,18 +120,31 @@ impl EventHandler for App {
     }
 
     fn key_down_event(&mut self, code: KeyCode, _mods: KeyMods, repeat: bool) {
-        if repeat {
+        if repeat || (code == KeyCode::Enter && self.shown.thumbs()) {
             return;
         }
-        self.speaker.muted ^= code == KeyCode::F2;
+        self.shown.feel.muted ^= code == KeyCode::F2;
         self.leaving(code);
-        let cue = key_of(code).and_then(|key| self.shown.game.press(key));
-        self.heard(cue);
+        if let Some(key) = key_of(code) {
+            self.press(key);
+        }
     }
 
     fn key_up_event(&mut self, code: KeyCode, _mods: KeyMods) {
         if let Some(key) = key_of(code) {
             self.shown.game.release(key);
         }
+    }
+
+    fn window_minimized_event(&mut self) {
+        self.shown.feel.away = true;
+    }
+
+    fn window_restored_event(&mut self) {
+        self.shown.feel.away = false;
+    }
+
+    fn quit_requested_event(&mut self) {
+        self.shown.store(&path());
     }
 }

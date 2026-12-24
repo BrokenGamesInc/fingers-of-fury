@@ -22,7 +22,7 @@ def main(args: list[str]) -> int:
         if new == text:
             continue
         if fix:
-            path.write_text(new, encoding="utf-8")
+            path.write_text(new, encoding="utf-8", newline="\n")
         else:
             found += 1
             print(f"{path}: a let-else that only exits fits on one line")

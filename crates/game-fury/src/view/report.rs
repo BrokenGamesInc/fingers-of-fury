@@ -1,46 +1,81 @@
+use super::coach::{sentence, subject};
 use crate::art::{HERO, stamp};
 use crate::bosses::BOSSES;
 use crate::canvas::Canvas;
 use crate::palette::{DIM, GOLD, INK};
-use crate::text::pen;
-use game_core::{Mode, Report, text};
+use crate::text::{pen, width};
+use game_core::{Mode, Quiz, Report, text};
 
 fn headline(report: &Report) -> &'static str {
     if report.champion { text("champion") } else { outcome(report) }
 }
 
 fn outcome(report: &Report) -> &'static str {
-    match (report.mode, report.passed) {
-        (None, true) => text("passed"),
-        (None, false) => text("quizfail"),
-        (Some(Mode::Spar), true) => text("ready"),
-        (Some(Mode::Spar), false) => text("again"),
-        (Some(Mode::Real), true) => text("won"),
-        (Some(Mode::Real), false) => text("lost"),
+    let (short, done) = if report.practice.is_some() {
+        practised(report.mode)
+    } else if report.guided {
+        taught(report.mode)
+    } else {
+        names(report.mode)
+    };
+    text(if report.passed { done } else { short })
+}
+
+const fn practised(mode: Option<Mode>) -> (&'static str, &'static str) {
+    if mode.is_none() { ("drilled", "drilled") } else { ("lost", "trained") }
+}
+
+#[doc = "What a report says on the way from lesson to lesson."]
+const fn taught(mode: Option<Mode>) -> (&'static str, &'static str) {
+    if matches!(mode, Some(Mode::Real)) { ("retry", "learned") } else { names(mode) }
+}
+
+const fn names(mode: Option<Mode>) -> (&'static str, &'static str) {
+    match mode {
+        None => ("quizfail", "passed"),
+        Some(Mode::Spar) => ("again", "ready"),
+        Some(Mode::Real) => ("lost", "won"),
     }
 }
 
 fn lines(report: &Report) -> Vec<String> {
-    let tally = &report.tally;
-    let mut lines = vec![
-        format!("{} {}", text("accuracy"), tally.accuracy()),
-        format!("{} {}", text("chain"), tally.chain),
-    ];
-    lines.extend(report.mode.iter().flat_map(|_| fought(report)));
-    lines.extend(tally.weakest().map(|key| format!("{} {}", text("weak"), char::from(key))));
-    lines
+    let (tally, plain) = (&report.tally, report.practice.is_none());
+    let count = |name: &str, count: u32| format!("{} {count}", text(name));
+    let right = report.first_try.map_or_else(|| count("accuracy", tally.accuracy()), first_try);
+    let counts = [right, count("chain", tally.chain), count("speed", tally.speed())];
+    let reached = report.mode.filter(|_| plain).map(|_| reached(report));
+    let advice = report.advice().map(|held| sentence(held.trouble));
+    let more = reached.into_iter().chain(relearn(report)).chain(changed(report));
+    counts.into_iter().chain(more).chain(advice).collect()
 }
 
-fn fought(report: &Report) -> [String; 2] {
-    let speed = format!("{} {}", text("speed"), report.tally.speed());
-    [speed, reached(report)]
+#[doc = "What a test is judged by, and what it takes when that was not enough."]
+fn first_try(right: u32) -> String {
+    let (all, needed) = (Quiz::prompts(), Quiz::needed());
+    let line = format!("{} {right} {} {all}", text("firsttry"), text("of"));
+    if right < needed { format!("{line}, {} {needed}", text("need")) } else { line }
+}
+
+#[doc = "The keys a failed test asks for again."]
+fn relearn(report: &Report) -> Option<String> {
+    let keys: Vec<String> = report.missed.iter().map(|key| char::from(*key).to_string()).collect();
+    (!keys.is_empty()).then(|| format!("{}  {}", text("relearn"), keys.join(" ")))
+}
+
+#[doc = "What the practice was about, before it and in it."]
+fn changed(report: &Report) -> Option<String> {
+    let practice = report.practice.as_ref()?;
+    let unit = text(if practice.trouble.timed() { "ms" } else { "accuracy" });
+    let (name, before, now) = (subject(practice.trouble), practice.before, report.now?);
+    Some(format!("{name}  {unit}  {} {before}  {} {now}", text("before"), text("now")))
 }
 
 fn reached(report: &Report) -> String {
     if report.champion {
         return text("master").to_owned();
     }
-    format!("{} {}", text("level"), report.level)
+    let game = text(&format!("game{}", report.cabinet.number()));
+    format!("{game}  {} {}", text("level"), report.level)
 }
 
 pub(super) fn report(canvas: &mut Canvas, report: &Report) {
@@ -49,8 +84,18 @@ pub(super) fn report(canvas: &mut Canvas, report: &Report) {
         verdict(canvas, report);
     }
     details(canvas, report);
-    canvas.centred(text("next"), pen(1.5, INK).at(0.0, 150.0));
+    ways_out(canvas, report);
+}
+
+fn ways_out(canvas: &mut Canvas, report: &Report) {
+    if report.ready() {
+        canvas.centred(text("next"), pen(1.5, INK).at(0.0, 154.0));
+    }
     canvas.text(text("back"), pen(1.0, DIM).at(6.0, 169.0));
+    if report.advice().is_some() {
+        let line = text("practise");
+        canvas.text(line, pen(1.0, GOLD).at(314.0 - width(line, 1.0), 169.0));
+    }
 }
 
 fn top(canvas: &mut Canvas, report: &Report) {

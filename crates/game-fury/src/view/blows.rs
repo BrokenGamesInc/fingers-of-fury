@@ -1,34 +1,41 @@
 use super::fight::{GROUND, MIDDLE, x_of};
-use super::foes::sprite;
+use super::foes::{build, sprite};
 use crate::art::{HERO, KICK, PUNCH, stamp};
 use crate::canvas::{Canvas, area, part, whole};
 use crate::palette::{GOLD, INK};
 use crate::text::{pen, width};
-use game_core::{Blow, Fight, Side, WORLD, text};
+use game_core::{Blow, Fight, Side, WORLD, finger_of, text};
 
 const LUNGE_MS: u32 = 200;
 const HOME: f32 = MIDDLE - 18.0;
 
 pub(super) fn effects(canvas: &mut Canvas, fight: &Fight) {
+    let next = usize::from(fight.wave == 0);
+    let world = fight.keys_lesson().saturating_sub(next) / WORLD;
     for blow in &fight.blows {
-        fallen(canvas, *blow, fight.keys_lesson() / WORLD);
+        fallen(canvas, *blow, world);
         popup(canvas, *blow);
     }
 }
 
 pub(super) fn hero(canvas: &mut Canvas, fight: &Fight) {
     match fight.blows.last().filter(|blow| blow.age < LUNGE_MS) {
-        Some(blow) => attack(canvas, *blow, fight.record.tally.right),
+        Some(blow) => attack(canvas, *blow),
         None => canvas.art(&HERO, stamp(HOME, GROUND - 36.0, 3.0)),
     }
 }
 
-fn attack(canvas: &mut Canvas, blow: Blow, turn: u32) {
+#[doc = "Pointing and middle fingers punch, ring and little fingers kick."]
+fn kicks(blow: Blow) -> bool {
+    blow.key.is_none_or(|key| matches!(finger_of(key), 0 | 1 | 6 | 7))
+}
+
+fn attack(canvas: &mut Canvas, blow: Blow) {
     let target = x_of(blow.side, blow.closeness);
     let back: f32 = if blow.side == Side::Left { 24.0 } else { -24.0 };
     let reach = 1.0 - part(blow.age, LUNGE_MS);
     let x = (target + back - MIDDLE).mul_add(reach, HOME);
-    let (pose, lift) = if turn.is_multiple_of(3) { (&KICK, 10.0_f32) } else { (&PUNCH, 0.0) };
+    let (pose, lift) = if kicks(blow) { (&KICK, 10.0_f32) } else { (&PUNCH, 0.0) };
     let to = stamp(x, lift.mul_add(-reach, GROUND - 36.0), 3.0);
     canvas.art(pose, to.facing_left(blow.side == Side::Left));
     sparks(canvas, target, whole(blow.age) / 8.0);
@@ -47,14 +54,16 @@ fn fallen(canvas: &mut Canvas, blow: Blow, world: usize) {
     }
     let away: f32 = if blow.side == Side::Left { -1.0 } else { 1.0 };
     let (x, y) = flight(blow, away);
-    canvas.art(sprite(blow.kind, world), stamp(x, y, 2.0).facing_left(away < 0.0));
+    let to = stamp(x, y, build(blow.kind).0);
+    canvas.art(sprite(blow.kind, world), to.facing_left(away < 0.0));
 }
 
 fn flight(blow: Blow, away: f32) -> (f32, f32) {
     let age = whole(blow.age);
-    let x = away.mul_add(age * 0.25, x_of(blow.side, blow.closeness) - 12.0);
+    let (_, half, tall) = build(blow.kind);
+    let x = away.mul_add(age * 0.25, x_of(blow.side, blow.closeness) - half);
     let rise = age.mul_add(-0.3, age * age * 0.0004);
-    (x, GROUND - 24.0 + rise)
+    (x, GROUND - tall + rise)
 }
 
 fn popup(canvas: &mut Canvas, blow: Blow) {

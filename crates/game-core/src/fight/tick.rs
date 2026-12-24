@@ -16,6 +16,7 @@ impl Fight {
 
     fn fade(&mut self, ms: u32) {
         self.record.since_mistake = self.record.since_mistake.saturating_add(ms);
+        self.record.tally.ms += if self.foes.is_empty() { 0 } else { ms };
         for blow in &mut self.blows {
             blow.age += ms;
         }
@@ -33,7 +34,6 @@ impl Fight {
     }
 
     fn march(&mut self, ms: u32) {
-        self.record.tally.ms += if self.foes.is_empty() { 0 } else { ms };
         for foe in &mut self.foes {
             foe.age += ms;
         }

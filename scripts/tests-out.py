@@ -22,8 +22,8 @@ def main(args: list[str]) -> None:
         kept, tests = split(path.read_text())
         target = path.with_suffix("") / "tests.rs"
         target.parent.mkdir(exist_ok=True)
-        target.write_text(tests)
-        path.write_text(kept)
+        target.write_text(tests, newline="\n")
+        path.write_text(kept, newline="\n")
         print(f"{path} -> {target}")
 
 

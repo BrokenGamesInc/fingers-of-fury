@@ -1,66 +1,132 @@
 #![forbid(unsafe_code)]
-#![doc = "The save file: how many lessons are open and the best score of each."]
+#![doc = "The save file: best scores, stars and typing habits."]
 
 mod file;
 mod place;
 
-pub use crate::file::{read, write};
+pub use crate::file::{read, shelve, write};
 pub use crate::place::path;
 
-#[doc = "How far a player has got."]
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[doc = "What is kept of a player between games. Scores and stars are held in slots, the first ones being the levels of the first game."]
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Progress {
-    #[doc = "How many lessons are open."]
-    pub unlocked: usize,
-    #[doc = "The best real fight score of each lesson."]
+    #[doc = "The best score of each slot."]
     pub best: Vec<u32>,
+    #[doc = "The stars of each slot, none until its boss is beaten."]
+    pub stars: Vec<u32>,
+    #[doc = "A one for each lesson whose test was passed."]
+    pub learned: Vec<u32>,
+    #[doc = "Typing habits as numbers, opening with how many presses they were learned from."]
+    pub habits: Vec<u32>,
+    #[doc = "The number of the game played last."]
+    pub seat: u32,
 }
 
-impl Default for Progress {
-    fn default() -> Self {
-        Self { unlocked: 1, best: Vec::new() }
+const LEARNED: &str = "\nlearned";
+#[doc = "The slots each game has in the lists of scores and stars."]
+const GAME_SLOTS: usize = 32;
+
+fn raise(held: &mut Vec<u32>, (slot, value): (usize, u32)) {
+    held.resize(held.len().max(slot + 1), 0);
+    if let Some(held) = held.get_mut(slot) {
+        *held = value.max(*held);
     }
+}
+
+fn raise_all(held: &mut Vec<u32>, others: &[u32]) {
+    others.iter().copied().enumerate().for_each(|other| raise(held, other));
 }
 
 impl Progress {
-    #[doc = "The best score of one lesson, zero when it has none."]
+    #[doc = "The best score of one slot, zero when it has none."]
     #[must_use]
-    pub fn best_of(&self, lesson: usize) -> u32 {
-        self.best.get(lesson).copied().unwrap_or(0)
+    pub fn best_of(&self, slot: usize) -> u32 {
+        self.best.get(slot).copied().unwrap_or(0)
     }
 
-    #[doc = "Takes in one result: an opened lesson stays open and a best score never falls."]
-    pub fn record(&mut self, unlocked: usize, result: (usize, u32)) {
-        let (lesson, score) = result;
-        self.unlocked = self.unlocked.max(unlocked);
-        self.best.resize(self.best.len().max(lesson + 1), 0);
-        if let Some(best) = self.best.get_mut(lesson) {
-            *best = score.max(*best);
+    #[doc = "Takes in the score of one slot. A best score never falls."]
+    pub fn record(&mut self, result: (usize, u32)) {
+        raise(&mut self.best, result);
+    }
+
+    #[doc = "Joins two saves of one player: every best and star is kept, and the habits learned from more presses."]
+    pub(crate) fn joined(mut self, newer: &Self) -> Self {
+        raise_all(&mut self.best, &newer.best);
+        raise_all(&mut self.stars, &newer.stars);
+        raise_all(&mut self.learned, &newer.learned);
+        if newer.habits.first() >= self.habits.first() {
+            self.habits.clone_from(&newer.habits);
         }
+        Self { seat: newer.seat, ..self }
     }
 }
 
 #[doc = "The progress a saved text holds, or a fresh one when the text is not a save."]
 #[must_use]
 pub fn decode(text: &str) -> Progress {
-    let mut parts = text.split_whitespace();
-    match parts.next() {
-        Some("v2") => current(parts.map(|part| part.parse().unwrap_or(0))),
-        Some("1") => Progress { unlocked: 2, best: Vec::new() },
+    let progress = decoded(text);
+    if text.contains(LEARNED) { progress } else { credited(progress) }
+}
+
+#[doc = "A save from before the lessons were marked: the levels beaten in it count as learned."]
+fn credited(progress: Progress) -> Progress {
+    let mut learned = Vec::new();
+    for (slot, stars) in progress.stars.iter().enumerate().filter(|(_, stars)| **stars > 0) {
+        raise(&mut learned, (slot % GAME_SLOTS, (*stars).min(1)));
+    }
+    Progress { learned, ..progress }
+}
+
+fn decoded(text: &str) -> Progress {
+    let mut lines = text.lines().map(|line| line.trim_end().split(' '));
+    let mut first = lines.next().into_iter().flatten();
+    match first.next() {
+        Some("v3") => lines.fold(Progress::default(), row),
+        Some("v2") => second(&numbers(first)),
+        Some("1") => second(&[2]),
         _ => Progress::default(),
     }
 }
 
-fn current(mut numbers: impl Iterator<Item = u32>) -> Progress {
-    let unlocked = numbers.next().and_then(|number| usize::try_from(number).ok());
-    Progress { unlocked: unlocked.unwrap_or(1).max(1), best: numbers.collect() }
+fn numbers<'a>(parts: impl Iterator<Item = &'a str>) -> Vec<u32> {
+    parts.map(|part| part.parse().unwrap_or(0)).collect()
+}
+
+fn row<'a>(progress: Progress, mut parts: impl Iterator<Item = &'a str>) -> Progress {
+    match parts.next() {
+        Some("best") => Progress { best: numbers(parts), ..progress },
+        Some("stars") => Progress { stars: numbers(parts), ..progress },
+        Some("learned") => Progress { learned: numbers(parts), ..progress },
+        Some("habits") => Progress { habits: numbers(parts), ..progress },
+        Some("seat") => Progress { seat: numbers(parts).first().copied().unwrap_or(0), ..progress },
+        _ => progress,
+    }
+}
+
+const OLD_LEVELS: u32 = 15;
+
+#[doc = "A save of the second version. It told how many levels were open and knew one game only, so all but the last open level were beaten in it."]
+fn second(numbers: &[u32]) -> Progress {
+    let (open, best) = numbers.split_first().map_or((1, numbers), |(open, best)| (*open, best));
+    let stars = (1..open.min(OLD_LEVELS)).map(|_| 1).collect();
+    Progress { best: best.to_vec(), stars, ..Progress::default() }
 }
 
 #[doc = "The text a progress saves as."]
 #[must_use]
 pub fn encode(progress: &Progress) -> String {
-    let best = progress.best.iter().map(|score| format!(" {score}"));
-    format!("v2 {}{}", progress.unlocked, best.collect::<String>())
+    let rows = [
+        ("best", progress.best.as_slice()),
+        ("stars", &progress.stars),
+        ("learned", &progress.learned),
+        ("habits", &progress.habits),
+        ("seat", &[progress.seat]),
+    ];
+    rows.iter().fold("v3".to_owned(), |text, (name, numbers)| line(text + "\n" + name, numbers))
+}
+
+fn line(text: String, numbers: &[u32]) -> String {
+    numbers.iter().fold(text, |text, number| text + " " + &number.to_string())
 }
 
 #[cfg(test)]

@@ -2,6 +2,7 @@
 #![doc = "Every level can be beaten, each key has a finger, and the last boss ends the game."]
 
 mod player;
+mod slips;
 
 use game_core::{Game, Key, Kind, Report, WORLD, finger_of, lesson_count, new_keys, text};
 use player::{Skill, fight_out, play};
@@ -10,7 +11,7 @@ const SHARP: Skill = Skill { reaction: 260, slip: 0, patient: false };
 
 fn from_level(seed: u64, level: usize, skill: Skill) -> Report {
     let mut game = Game::new(seed, level);
-    game.press(Key::Space);
+    game.press(Key::Tab);
     let report = fight_out(&mut game, skill);
     report.unwrap_or_else(|| unreachable!("level {level} never ended"))
 }
@@ -76,7 +77,7 @@ fn the_reaching_keys_go_to_the_right_fingers() {
 
 fn boss_keys(seed: u64, level: usize) -> Vec<u8> {
     let mut game = Game::new(seed, level);
-    game.press(Key::Space);
+    game.press(Key::Tab);
     let mut asked = Vec::new();
     play(&mut game, SHARP, |fight| {
         let bosses = fight.foes.iter().filter(|foe| foe.kind == Kind::Boss);
@@ -97,6 +98,22 @@ fn every_boss_asks_for_both_new_keys_and_spells_nothing_rude() {
     }
 }
 
+const RUDE: [&str; 6] = ["BOOB", "SHAG", "TARD", "ARSE", "POO", "TURD"];
+
+#[test]
+fn no_attacker_spells_a_rude_word_where_two_words_meet() {
+    for seed in 0..40 {
+        let mut game = Game::new(seed * 7919 + 3, lesson_count());
+        game.press(Key::Tab);
+        play(&mut game, SHARP, |fight| {
+            for foe in &fight.foes {
+                let word = String::from_utf8_lossy(&foe.word);
+                assert!(!RUDE.iter().any(|rude| word.contains(rude)), "{word}");
+            }
+        });
+    }
+}
+
 #[test]
 fn a_fast_player_is_pushed_hard_but_can_still_win() {
     let lost: u32 = [1, 22, 333, 4444, 55555].iter().map(|seed| lives_lost(*seed)).sum();
@@ -105,7 +122,7 @@ fn a_fast_player_is_pushed_hard_but_can_still_win() {
 
 fn lives_lost(seed: u64) -> u32 {
     let mut game = Game::new(seed, 1);
-    game.press(Key::Space);
+    game.press(Key::Tab);
     let (mut lives, mut lost) = (3_u32, 0);
     play(&mut game, SHARP, |fight| {
         lost += lives.saturating_sub(fight.record.lives);
@@ -115,11 +132,11 @@ fn lives_lost(seed: u64) -> u32 {
 }
 
 #[test]
-fn the_arrows_pick_only_among_open_levels() {
+fn the_arrows_reach_every_level_and_stop_at_the_ends() {
     let mut game = Game::new(1, 8);
     let mut picked = |by| {
         game.press(Key::Move(by));
         game.lesson()
     };
-    assert_eq!([7, -5, -9, 5, 5].map(&mut picked), [7, 2, 0, 5, 7]);
+    assert_eq!([7, -5, -9, 5, 5, 5].map(&mut picked), [14, 9, 0, 5, 10, 14]);
 }

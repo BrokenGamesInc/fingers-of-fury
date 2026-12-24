@@ -1,27 +1,13 @@
-use super::FOCUS;
-use crate::foe::Kind;
-use crate::{Side, Tally};
+use crate::Tally;
+
+#[doc = "The focus a fighter starts with; wrong keys drain it."]
+pub const FOCUS: u32 = 100;
+#[doc = "The fury that fills the special move."]
+pub const FURY: u32 = 20;
 
 const LIVES: u32 = 3;
 const MOST_LIVES: u32 = 5;
 const EXTRA_LIFE: u32 = 25_000;
-
-#[doc = "One hit, for the front end to animate."]
-#[derive(Debug, Clone, Copy)]
-pub struct Blow {
-    #[doc = "The side struck."]
-    pub side: Side,
-    #[doc = "How close the foe had come, in thousandths."]
-    pub closeness: u32,
-    #[doc = "The sort of foe."]
-    pub kind: Kind,
-    #[doc = "Points the hit won."]
-    pub points: u32,
-    #[doc = "True when the foe fell."]
-    pub down: bool,
-    #[doc = "Milliseconds since the hit."]
-    pub age: u32,
-}
 
 #[doc = "What a fight has earned and cost."]
 #[derive(Debug, Clone)]
@@ -52,7 +38,7 @@ impl Default for Record {
 }
 
 impl Record {
-    pub(super) const fn gain(&mut self, points: u32) {
+    pub(crate) const fn gain(&mut self, points: u32) {
         self.score += points;
         if self.score < self.extra {
             return;
@@ -61,5 +47,33 @@ impl Record {
         if self.lives < MOST_LIVES {
             self.lives += 1;
         }
+    }
+
+    #[doc = "The multiplier the running combo earns."]
+    #[must_use]
+    pub fn multiplier(&self) -> u32 {
+        1 + (self.tally.combo / 10).min(4)
+    }
+
+    pub(crate) fn slip(&mut self, wanted: Option<u8>) {
+        self.tally.miss(wanted);
+        self.since_mistake = 0;
+        self.score = self.score.saturating_sub(25);
+        self.fury /= 2;
+    }
+
+    pub(crate) const fn drain(&mut self) -> bool {
+        self.focus = self.focus.saturating_sub(20);
+        if self.focus > 0 {
+            return false;
+        }
+        self.focus = FOCUS;
+        self.lives = self.lives.saturating_sub(1);
+        true
+    }
+
+    pub(crate) fn rally(&mut self, focus: u32, fury: u32) {
+        self.focus = (self.focus + focus).min(FOCUS);
+        self.fury = (self.fury + fury).min(FURY);
     }
 }

@@ -1,5 +1,7 @@
 use crate::view::Shown;
-use game_core::{Cue, Mode, Scene};
+use game_core::{Cabinet, Cue, Mode, Scene};
+use game_save::{Progress, shelve, write};
+use std::path::Path;
 
 const FLASH_MS: u32 = 200;
 const SHAKE_MS: u32 = 240;
@@ -20,41 +22,90 @@ impl Shown {
         before != self.progress
     }
 
+    #[doc = "Saves at the end of a run and when a level is won, never in the middle of typing."]
     fn record(&mut self) {
-        let opened = self.game.unlocked() > self.progress.unlocked;
-        match self.game.scene() {
-            Scene::Report(report) if report.mode == Some(Mode::Real) => {
-                self.progress.record(self.game.unlocked(), (report.lesson, report.score));
-            }
-            _ => self.opened(opened),
+        if let Some(result) = self.finished() {
+            self.progress.record(result);
         }
-    }
-
-    fn opened(&mut self, newly: bool) {
-        if newly {
+        if matches!(self.game.scene(), Scene::Report(_)) {
+            self.learned();
+        } else if self.game.past().stars != self.progress.stars {
             self.bank();
         }
     }
 
+    fn learned(&mut self) {
+        let past = self.game.past();
+        self.progress.stars.clone_from(&past.stars);
+        self.progress.learned.clone_from(&past.learned);
+        (self.progress.habits, self.progress.seat) = (past.habits.row(), past.seat);
+    }
+
+    #[doc = "The save slot and the score of a run that has just ended. A practice run has none."]
+    fn finished(&self) -> Option<(usize, u32)> {
+        let Scene::Report(report) = self.game.scene() else { return None };
+        let real = report.mode == Some(Mode::Real) && report.practice.is_none();
+        real.then(|| (report.cabinet.slot(report.lesson), report.score))
+    }
+
     pub(crate) fn bank(&mut self) -> bool {
         let before = self.progress.clone();
-        if let Scene::Fight(fight) = self.game.scene()
-            && fight.mode == Mode::Real
-        {
-            self.progress.record(self.game.unlocked(), (fight.lesson, fight.record.score));
+        if let Some(result) = self.standing().filter(|_| self.game.practice().is_none()) {
+            self.progress.record(result);
         }
+        self.learned();
         before != self.progress
     }
 
-    pub(crate) fn step(&self) -> u32 {
-        match self.game.scene() {
-            Scene::Fight(fight) => fight.record.tally.combo / 5,
-            _ => 0,
+    #[doc = "Writes the progress down and remembers whether that failed."]
+    pub(crate) fn save(&mut self, path: &Path) {
+        self.unsaved = write(path, &self.progress).is_err();
+    }
+
+    #[doc = "Saves on the way out of a page when there is something new, or something an earlier save could not write."]
+    pub(crate) fn store(&mut self, path: &Path) {
+        if self.bank() || self.unsaved {
+            self.save(path);
         }
+    }
+
+    #[doc = "Puts the save away for a new player, and says whether that worked. The old progress stays when it did not."]
+    pub(crate) fn renew(&mut self, path: &Path) -> bool {
+        self.store(path);
+        self.unsaved = self.unsaved || shelve(path).is_err();
+        if !self.unsaved {
+            self.progress = Progress::default();
+        }
+        !self.unsaved
+    }
+
+    #[doc = "True where the space bar itself is being typed, so that no other key may stand in for it."]
+    pub(crate) const fn thumbs(&self) -> bool {
+        matches!(self.game.scene(), Scene::Drill(_) | Scene::Intro(_))
+    }
+
+    #[doc = "How far the combo raises a sound, or none while the sound is off."]
+    pub(crate) fn pitch(&self) -> Option<u32> {
+        let raised = self.game.record().map_or(0, |record| record.tally.combo / 5);
+        (!self.feel.muted).then_some(raised)
+    }
+
+    #[doc = "The save slot and the score of the run being played."]
+    fn standing(&self) -> Option<(usize, u32)> {
+        let (mode, cabinet, lesson) = match self.game.scene() {
+            Scene::Fight(held) => (held.mode, Cabinet::Fight, held.lesson),
+            Scene::Arcade(held) => (held.run.mode, held.cabinet, held.run.lesson),
+            _ => return None,
+        };
+        let record = self.game.record().filter(|_| mode == Mode::Real)?;
+        Some((cabinet.slot(lesson), record.score))
     }
 
     pub(crate) fn advance(&mut self, ms: u32) -> Option<Cue> {
         let feel = &mut self.feel;
+        if feel.away {
+            return None;
+        }
         feel.clock = feel.clock.wrapping_add(ms);
         feel.flash = feel.flash.saturating_sub(ms);
         feel.shake = feel.shake.saturating_sub(ms);

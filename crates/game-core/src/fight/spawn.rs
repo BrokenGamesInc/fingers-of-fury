@@ -1,4 +1,5 @@
 use super::{Fight, Mode};
+use crate::data::WORLD;
 use crate::foe::{Foe, Kind, phrase, word_for};
 
 const EMPTY_GAP_MS: u32 = 100;
@@ -42,10 +43,10 @@ impl Fight {
 
     fn spawn(&mut self) {
         let Some(kind) = self.field.queue.pop() else { return };
-        let word = self.word(kind);
+        let keys = self.word(kind);
         let travel = self.travel(kind);
-        let number = self.field.number;
-        self.foes.push(Foe { kind, word, done: 0, age: 0, travel, number });
+        let (number, world) = (self.field.number, self.keys_lesson() / WORLD);
+        self.foes.push(Foe { kind, word: keys, done: 0, age: 0, travel, number, world });
         self.field.number += 1;
         self.field.wait = self.quicken(SPAWN_MS);
     }
@@ -56,13 +57,13 @@ impl Fight {
     }
 
     fn word(&mut self, kind: Kind) -> Vec<u8> {
-        let keys = self.keys();
+        let pool = self.pool();
         if kind != Kind::Boss {
-            return word_for(kind, &keys, &mut self.field.rng);
+            return word_for(kind, &pool, &mut self.field.rng);
         }
         let length = (BOSS_KEYS + 2 * self.grade()).min(MOST_BOSS_KEYS);
         let length = usize::try_from(length).unwrap_or(12);
-        phrase(&keys, length, &mut self.field.rng)
+        phrase(&pool, length, &mut self.field.rng)
     }
 }
 

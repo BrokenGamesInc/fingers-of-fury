@@ -53,5 +53,9 @@ codegen-units = 1
 [profile.dev]
 debug = "line-tables-only"
 
+# WHY: the simulated players run hours of play; light optimisation makes them several times faster
+[profile.dev.package.game-core]
+opt-level = 2
+
 [profile.dev.package."*"]
 debug = false

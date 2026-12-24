@@ -1,10 +1,10 @@
 use crate::art::Stamp;
 use crate::canvas::{Area, Canvas, area};
-use crate::palette::{CAP, Colour, DIM, FINGERS, INK, SKIN};
+use crate::palette::{CAP, Colour, DIM, FINGERS, GOLD, GOOD, HARD, INK, SHAKY, SKIN};
 use crate::text::pen;
-use game_core::finger_of;
+use game_core::{Habits, Health, ROWS, THUMB, finger_of, text};
 
-const ROWS: [(&[u8], f32); 3] = [(b"QWERTYUIOP", 0.0), (b"ASDFGHJKL;", 4.0), (b"ZXCVBNM,./", 12.0)];
+const SHIFTS: [f32; 3] = [0.0, 4.0, 12.0];
 const DIGITS: [(f32, f32); 4] = [(0.0, 14.0), (13.0, 5.0), (26.0, 0.0), (39.0, 8.0)];
 const KNOWN: Colour = [0.34, 0.36, 0.52, 1.0];
 
@@ -16,32 +16,56 @@ pub(super) struct Keys<'a> {
 }
 
 pub(super) fn colour_of(finger: u8) -> Colour {
-    FINGERS.get(usize::from(finger)).copied().unwrap_or(INK)
+    FINGERS.get(usize::from(finger)).copied().unwrap_or(GOLD)
+}
+
+#[doc = "A key and the finger that types it, in words."]
+pub(super) fn named(key: u8) -> String {
+    let name = if key == b' ' { text("bar").to_owned() } else { char::from(key).to_string() };
+    format!("{name}: {}", text(&format!("finger{}", finger_of(key))))
+}
+
+fn space_bar(canvas: &mut Canvas, keys: Keys<'_>) {
+    let lit = keys.lit == Some(b' ');
+    canvas.rect(area(128.0, keys.top + 48.0, (80.0, 6.0)), if lit { GOLD } else { CAP });
 }
 
 pub(super) fn keyboard(canvas: &mut Canvas, keys: Keys<'_>) {
-    let mut y = keys.top;
-    for (letters, shift) in ROWS {
-        row(canvas, keys, (letters, area(80.0 + shift, y, (14.0, 14.0))));
-        y += 16.0;
+    space_bar(canvas, keys);
+    painted(canvas, keys.top, |letter| {
+        let known = keys.known.contains(&letter);
+        let plain = if known { (KNOWN, INK) } else { (CAP, DIM) };
+        if keys.lit == Some(letter) { (colour_of(finger_of(letter)), INK) } else { plain }
+    });
+}
+
+#[doc = "The keyboard with a colour for how well each key is known."]
+pub(super) fn health(canvas: &mut Canvas, habits: &Habits, top: f32) {
+    painted(canvas, top, |letter| shade_of(habits.health(letter)));
+}
+
+pub(super) const fn shade_of(health: Health) -> (Colour, Colour) {
+    match health {
+        Health::Unmet => (CAP, DIM),
+        Health::Good => (GOOD, INK),
+        Health::Shaky => (SHAKY, INK),
+        Health::Hard => (HARD, INK),
     }
 }
 
-fn row(canvas: &mut Canvas, keys: Keys<'_>, line: (&[u8], Area)) {
-    let mut at = line.1;
-    for letter in line.0 {
-        cap(canvas, keys, (*letter, at));
-        at.x += 16.0;
+fn painted(canvas: &mut Canvas, top: f32, paint: impl Fn(u8) -> (Colour, Colour)) {
+    for ((letters, shift), row) in ROWS.into_iter().zip(SHIFTS).zip([0.0, 16.0, 32.0]) {
+        let mut at = area(80.0 + shift, top + row, (14.0, 14.0));
+        for letter in letters {
+            cap(canvas, (*letter, at), paint(*letter));
+            at.x += 16.0;
+        }
     }
 }
 
-fn cap(canvas: &mut Canvas, keys: Keys<'_>, key: (u8, Area)) {
-    let (letter, at) = key;
-    let lit = keys.lit == Some(letter);
-    let known = keys.known.contains(&letter);
-    let resting = if known { KNOWN } else { CAP };
-    canvas.rect(at, if lit { colour_of(finger_of(letter)) } else { resting });
-    print(canvas, key, if lit || known { INK } else { DIM });
+fn cap(canvas: &mut Canvas, key: (u8, Area), (back, ink): (Colour, Colour)) {
+    canvas.rect(key.1, back);
+    print(canvas, key, ink);
 }
 
 fn print(canvas: &mut Canvas, key: (u8, Area), ink: Colour) {
@@ -66,6 +90,7 @@ fn mirrored(right: bool, part: Area) -> Area {
 pub(super) struct Glove {
     pub(super) right: bool,
     pub(super) lit: Option<u8>,
+    pub(super) thumb: bool,
 }
 
 const fn digit_of(glove: Glove) -> Option<u8> {
@@ -77,7 +102,7 @@ const fn digit_of(glove: Glove) -> Option<u8> {
 }
 
 fn hand(canvas: &mut Canvas, glove: Glove, to: Stamp) {
-    palm(canvas, glove.right, to);
+    palm(canvas, glove, to);
     for (at, (x, drop)) in (0_u8..).zip(DIGITS) {
         let lit = digit_of(glove) == Some(at);
         let colour = if lit { colour_of(glove.lit.unwrap_or(0)) } else { SKIN };
@@ -86,18 +111,21 @@ fn hand(canvas: &mut Canvas, glove: Glove, to: Stamp) {
     }
 }
 
-fn palm(canvas: &mut Canvas, right: bool, to: Stamp) {
+fn palm(canvas: &mut Canvas, glove: Glove, to: Stamp) {
     let palm = [area(0.0, 38.0, (50.0, 34.0)), area(50.0, 46.0, (10.0, 14.0))];
     let thumb = area(58.0, 34.0, (11.0, 22.0));
-    for part in palm.into_iter().chain([thumb]) {
-        canvas.rect(placed(mirrored(right, part), to), SKIN);
+    for part in palm {
+        canvas.rect(placed(mirrored(glove.right, part), to), SKIN);
     }
+    let colour = if glove.thumb { GOLD } else { SKIN };
+    canvas.rect(placed(mirrored(glove.right, thumb), to), colour);
 }
 
 pub(super) fn hands(canvas: &mut Canvas, lit: &[u8], to: Stamp) {
+    let thumb = lit.contains(&THUMB);
     for right in [false, true] {
         let mine = lit.iter().copied().find(|finger| (*finger >= 4) == right);
         let shift = if right { 148.0 * to.size } else { 0.0 };
-        hand(canvas, Glove { right, lit: mine }, Stamp { x: to.x + shift, ..to });
+        hand(canvas, Glove { right, lit: mine, thumb }, Stamp { x: to.x + shift, ..to });
     }
 }

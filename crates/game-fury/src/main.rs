@@ -1,4 +1,5 @@
 #![forbid(unsafe_code)]
+#![cfg_attr(not(any(test, debug_assertions)), windows_subsystem = "windows")]
 #![doc = "The window front end: frames, keys, sound and drawing over the lesson logic."]
 
 mod app;
@@ -7,7 +8,11 @@ mod bosses;
 mod canvas;
 mod font;
 mod gpu;
+mod haunts;
+mod icons;
+mod keys;
 mod palette;
+mod raiders;
 mod react;
 mod sound;
 mod synth;

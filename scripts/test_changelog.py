@@ -1,5 +1,9 @@
+import tempfile
 import unittest
+from pathlib import Path
+from unittest import mock
 
+import changelog
 from changelog import problems, release
 
 HEAD = "# Changelog\n\nIntro.\n\n"
@@ -54,6 +58,15 @@ class Release(unittest.TestCase):
     def test_a_version_already_listed_is_refused(self) -> None:
         with self.assertRaisesRegex(ValueError, "1.2.0 is already in CHANGELOG.md"):
             release(GOOD, "1.2.0", "2026-12-08")
+
+    def test_the_file_keeps_its_line_endings_on_every_system(self) -> None:
+        with tempfile.TemporaryDirectory() as scratch:
+            file = Path(scratch) / "CHANGELOG.md"
+            file.write_bytes(GOOD.encode())
+            with mock.patch.object(changelog, "FILE", file):
+                changelog.main(["release", "1.3.0"])
+            self.assertIn(b"## [1.3.0]", file.read_bytes())
+            self.assertNotIn(b"\r", file.read_bytes())
 
 
 if __name__ == "__main__":

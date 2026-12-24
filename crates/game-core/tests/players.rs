@@ -1,10 +1,13 @@
 #![forbid(unsafe_code)]
 #![doc = "Simulated players: the score must rank skill, and every fight must end."]
 
+mod masher;
 mod player;
+mod slips;
 mod training;
 
-use game_core::{Game, Key, Report, Scene, lesson_count};
+use game_core::{Cabinet, Game, Key, Report, Scene, lesson_count};
+use masher::mashed;
 use player::{Skill, fight_out, play};
 use training::{answer, intro, prompt};
 
@@ -15,7 +18,7 @@ const SLOPPY: Skill = Skill { reaction: 260, slip: 3, patient: false };
 
 fn real(seed: u64, skill: Skill) -> Report {
     let mut game = Game::new(seed, 1);
-    game.press(Key::Space);
+    game.press(Key::Tab);
     let report = fight_out(&mut game, skill);
     assert!(report.is_some(), "the fight never ended");
     report.unwrap_or_else(|| unreachable!())
@@ -31,27 +34,13 @@ fn fast_and_clean_beats_slow_and_clean_beats_sloppy() {
     }
 }
 
-fn mashed(seed: u64, keys: &[u8]) -> Report {
-    let mut game = Game::new(seed, 1);
-    game.press(Key::Space);
-    let mut presses = keys.iter().cycle();
-    for turn in 0..90_000_u32 {
-        if let Scene::Report(report) = game.scene() {
-            return report.clone();
-        }
-        if let Some(key) = turn.is_multiple_of(5).then(|| presses.next()).flatten() {
-            game.press(if *key == b' ' { Key::Space } else { Key::Letter(*key) });
-        }
-        game.tick(20);
-    }
-    unreachable!("mashing never ended")
-}
-
 #[test]
 fn mashing_one_key_or_both_never_unlocks() {
     for seed in SEEDS {
         for keys in [&b"F"[..], b"FJ", b"FJ "] {
-            let report = mashed(seed, keys);
+            let mut game = Game::new(seed, 1);
+            game.press(Key::Tab);
+            let report = mashed(game, keys);
             assert!(!report.passed, "seed {seed} {keys:?}");
             assert!(report.score < real(seed, SLOW).score / 2, "seed {seed}: {}", report.score);
         }
@@ -59,19 +48,19 @@ fn mashing_one_key_or_both_never_unlocks() {
 }
 
 #[test]
-fn the_fight_heats_up_for_a_sharp_player_and_opens_the_next_lesson() {
+fn the_fight_heats_up_for_a_sharp_player_and_fills_every_star() {
     let report = real(9, SHARP);
     assert!(report.knockouts > 40 && report.rank() == b'S', "{report:?}");
     let mut game = Game::new(9, 1);
-    game.press(Key::Space);
+    game.press(Key::Tab);
     fight_out(&mut game, SHARP);
-    assert_eq!(game.unlocked(), lesson_count());
+    assert!((0..lesson_count()).all(|level| game.past().stars_of(Cabinet::Fight, level) == 3));
 }
 
 #[test]
 fn practice_ends_for_a_player_who_never_presses() {
     let mut game = Game::new(4, 1);
-    game.press(Key::Tab);
+    game.press(Key::Space);
     intro(&mut game);
     assert!(prompt(&game).is_some());
     answer(&mut game);
@@ -84,7 +73,7 @@ fn practice_ends_for_a_player_who_never_presses() {
 
 fn spar(seed: u64, skill: Skill) -> Report {
     let mut game = Game::new(seed, 1);
-    game.press(Key::Tab);
+    game.press(Key::Space);
     intro(&mut game);
     answer(&mut game);
     game.press(Key::Space);
@@ -117,7 +106,7 @@ fn empty_frames(game: &mut Game, skill: Skill) -> (u32, u32) {
 fn a_fast_player_is_not_left_waiting() {
     for seed in SEEDS {
         let mut game = Game::new(seed, 1);
-        game.press(Key::Space);
+        game.press(Key::Tab);
         let (empty, all) = empty_frames(&mut game, SHARP);
         assert!(empty * 4 < all, "seed {seed}: {empty} of {all}");
     }
@@ -133,7 +122,7 @@ fn a_careful_beginner_passes() {
 
 fn first_stage_score(seed: u64, skill: Skill) -> u32 {
     let mut game = Game::new(seed, 1);
-    game.press(Key::Space);
+    game.press(Key::Tab);
     let mut score = 0;
     play(&mut game, skill, |fight| {
         if fight.stage == 0 {
@@ -165,11 +154,20 @@ fn front_foe_takes_its_key(game: &mut Game) {
 #[test]
 fn the_gold_framed_foe_always_takes_its_own_key() {
     let mut game = Game::new(8, 1);
-    game.press(Key::Space);
+    game.press(Key::Tab);
     for frame in 0..20_000 {
         game.tick(20);
         if frame % 20 == 0 {
             front_foe_takes_its_key(&mut game);
         }
     }
+}
+
+#[test]
+fn the_report_of_a_test_names_its_level() {
+    let mut game = Game::new(4, 2);
+    game.press(Key::Space);
+    intro(&mut game);
+    answer(&mut game);
+    assert!(matches!(game.scene(), Scene::Report(report) if report.level == 2 && report.passed));
 }

@@ -1,13 +1,15 @@
 #![forbid(unsafe_code)]
 #![doc = "Runs the scenarios of the lessons."]
 
+mod pages;
 mod player;
+mod slips;
 mod training;
 
 use cucumber::{World, given, then, when};
-use game_core::{Game, Key, Scene};
+use game_core::{Cabinet, Game, Key, Scene};
 use player::{Skill, fight_out};
-use training::{answer, intro, prompt};
+use training::{answer, intro, prompt, rest};
 
 #[derive(Debug, World)]
 #[world(init = Self::fresh)]
@@ -30,7 +32,7 @@ fn new_game(table: &mut Table) {
 
 #[given("a sparring fight with a foe on the field")]
 fn sparring(table: &mut Table) {
-    table.game.press(Key::Tab);
+    table.game.press(Key::Space);
     intro(&mut table.game);
     answer(&mut table.game);
     table.game.press(Key::Space);
@@ -84,6 +86,11 @@ fn tab(table: &mut Table) {
     table.game.press(Key::Tab);
 }
 
+#[when(regex = "^the player presses (F|J)$")]
+fn letter(table: &mut Table, key: char) {
+    table.game.press(Key::Letter(u8::try_from(key).unwrap_or_default()));
+}
+
 #[when("the player presses escape")]
 fn escape(table: &mut Table) {
     table.game.press(Key::Escape);
@@ -110,11 +117,20 @@ fn one_key(table: &mut Table) {
     while prompt(&table.game).is_some() {
         table.game.press(Key::Letter(b'F'));
     }
+    rest(&mut table.game);
 }
 
 #[when("a sharp player fights to the end")]
 fn fights(table: &mut Table) {
     fight_out(&mut table.game, Skill { reaction: 250, slip: 0, patient: false });
+    rest(&mut table.game);
+}
+
+#[when("the player does nothing until the run ends")]
+fn beaten(table: &mut Table) {
+    while matches!(table.game.scene(), Scene::Fight(_)) {
+        table.game.tick(20);
+    }
 }
 
 #[then("the keys are being explained")]
@@ -142,6 +158,17 @@ fn is_sparring(table: &mut Table) {
 fn fighting(table: &mut Table) {
     let real = matches!(look(table).scene(), Scene::Fight(fight) if fight.record.lives == 3);
     assert!(real, "not in the fight: {:?}", look(table).scene());
+}
+
+#[then("the mini game is showing")]
+fn mini_game(table: &mut Table) {
+    let wall = matches!(look(table).scene(), Scene::Arcade(held) if held.cabinet == Cabinet::Wall);
+    assert!(wall, "not in the mini game: {:?}", look(table).scene());
+}
+
+#[then("the report is showing")]
+fn report(table: &mut Table) {
+    assert!(matches!(look(table).scene(), Scene::Report(_)), "not on the report");
 }
 
 #[then("the menu is showing")]

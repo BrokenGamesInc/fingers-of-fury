@@ -11,14 +11,23 @@ const LIGHTS: [Colour; 3] =
     [[0.5, 0.68, 0.45, 1.0], [0.85, 0.86, 0.75, 1.0], [0.95, 0.55, 0.25, 1.0]];
 
 pub(super) fn arena(canvas: &mut Canvas, level: usize) {
+    backdrop(canvas, level);
+    floor(canvas);
+}
+
+pub(super) fn backdrop(canvas: &mut Canvas, level: usize) {
     let place = (level / WORLD).min(SKIES.len() - 1);
     let hour = u8::try_from(level % WORLD).unwrap_or(0);
     let held = |from: [Colour; 3]| from.get(place).copied().unwrap_or(DIM);
     canvas.rect(area(0.0, 0.0, (WIDE, GROUND)), held(SKIES));
-    let moon = area(f32::from(hour).mul_add(8.0, 20.0), 44.0, (18.0, 18.0));
-    canvas.rect(moon, held(LIGHTS));
+    moon(canvas, f32::from(hour).mul_add(8.0, 29.0), held(LIGHTS));
     scenery(canvas, place, held(SHADES));
-    floor(canvas);
+}
+
+fn moon(canvas: &mut Canvas, x: f32, light: Colour) {
+    for (row, half) in (0_u8..).zip([4.0, 6.0, 8.0, 9.0, 9.0, 9.0, 8.0, 6.0, 4.0]) {
+        canvas.rect(area(x - half, f32::from(row).mul_add(2.0, 44.0), (half * 2.0, 2.0)), light);
+    }
 }
 
 fn scenery(canvas: &mut Canvas, place: usize, shade: Colour) {

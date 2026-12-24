@@ -6,6 +6,9 @@ pub(crate) const INK: Colour = [0.95, 0.95, 0.98, 1.0];
 pub(crate) const DIM: Colour = [0.45, 0.45, 0.56, 1.0];
 pub(crate) const GOLD: Colour = [0.98, 0.78, 0.3, 1.0];
 pub(crate) const BAD: Colour = [0.95, 0.35, 0.35, 1.0];
+pub(crate) const GOOD: Colour = [0.24, 0.55, 0.36, 1.0];
+pub(crate) const SHAKY: Colour = [0.72, 0.52, 0.16, 1.0];
+pub(crate) const HARD: Colour = [0.78, 0.24, 0.26, 1.0];
 pub(crate) const CAP: Colour = [0.2, 0.2, 0.32, 1.0];
 pub(crate) const SKIN: Colour = [0.96, 0.8, 0.62, 1.0];
 pub(crate) const FINGERS: [Colour; 8] = [
@@ -18,3 +21,8 @@ pub(crate) const FINGERS: [Colour; 8] = [
     [0.95, 0.9, 0.4, 1.0],
     [0.8, 0.55, 0.45, 1.0],
 ];
+
+pub(crate) fn shaded(colour: Colour, by: f32) -> Colour {
+    let [red, green, blue, solid] = colour;
+    [(red * by).min(1.0), (green * by).min(1.0), (blue * by).min(1.0), solid]
+}

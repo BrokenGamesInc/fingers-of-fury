@@ -58,7 +58,7 @@ def main(args: list[str]) -> int:
             continue
         found += 1
         if write:
-            path.write_text(new)
+            path.write_text(new, newline="\n")
         print(f"{path}: needs blank lines around headings or lists")
     return 0 if write or not found else 1
 

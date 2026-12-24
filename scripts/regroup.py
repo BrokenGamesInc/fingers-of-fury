@@ -27,7 +27,7 @@ def main(args: list[str]) -> None:
         text = path.read_text()
         new = rewrite(text, group, moves)
         if new != text:
-            path.write_text(new)
+            path.write_text(new, newline="\n")
             print(path)
 
 

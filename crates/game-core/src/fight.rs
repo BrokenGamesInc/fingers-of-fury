@@ -1,25 +1,26 @@
+mod blow;
 mod fury;
-mod record;
 mod spawn;
 mod strike;
 mod tick;
 mod wave;
 
-use crate::data::{keys_of, lesson_count};
+use crate::data::lesson_count;
 use crate::foe::{Foe, Kind};
+use crate::pool::{Lean, Plan, Pool};
+use crate::record::Record;
 use crate::rng::Rng;
+use crate::{Cabinet, Tally};
 
-pub use record::{Blow, Record};
+pub use blow::Blow;
 
-#[doc = "The focus a fighter starts with; wrong keys drain it."]
-pub const FOCUS: u32 = 100;
-#[doc = "The fury that fills the special move."]
-pub const FURY: u32 = 20;
+const FIRST_WAIT_MS: u32 = 300;
 
 #[doc = "Whether the fight is for practice or for real."]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub enum Mode {
     #[doc = "One wave, with hints and no way to lose."]
+    #[default]
     Spar,
     #[doc = "The arcade run: waves and bosses until the lives are gone."]
     Real,
@@ -37,7 +38,7 @@ pub enum Card {
 }
 
 #[doc = "A fight in progress."]
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Default)]
 pub struct Fight {
     #[doc = "The lesson the run started from."]
     pub lesson: usize,
@@ -59,10 +60,12 @@ pub struct Fight {
     pub bonus: u32,
     #[doc = "True once the last boss of the game has fallen."]
     pub champion: bool,
+    pub(crate) lean: Lean,
+    done: bool,
     field: Field,
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Default)]
 struct Field {
     rng: Rng,
     queue: Vec<Kind>,
@@ -73,18 +76,12 @@ struct Field {
 }
 
 impl Fight {
-    pub(crate) fn new(lesson: usize, mode: Mode, seed: u64) -> Self {
-        let rng = Rng::new(seed);
-        let field = Field { rng, queue: Vec::new(), number: 0, wait: 300, freeze: 0, hurt: false };
-        let mut fight = Self::empty(lesson, mode, field);
+    pub(crate) fn new(plan: Plan, seed: u64) -> Self {
+        let Plan { lesson, lean, mode } = plan;
+        let field = Field { rng: Rng::new(seed), wait: FIRST_WAIT_MS, ..Field::default() };
+        let mut fight = Self { lesson, mode, lean, field, ..Self::default() };
         fight.open();
         fight
-    }
-
-    fn empty(lesson: usize, mode: Mode, field: Field) -> Self {
-        let (foes, blows, record) = (Vec::new(), Vec::new(), Record::default());
-        let (stage, wave, card, bonus, champion) = (0, 0, None, 0, false);
-        Self { lesson, mode, foes, record, blows, stage, wave, card, bonus, champion, field }
     }
 
     #[doc = "The level being played, from 0: it sets the keys and the difficulty."]
@@ -94,12 +91,18 @@ impl Fight {
         (self.lesson + on).min(lesson_count() - 1)
     }
 
-    fn keys(&self) -> Vec<u8> {
-        keys_of(self.keys_lesson())
+    #[doc = "The keys a run made to measure is about, or none in an ordinary one."]
+    #[must_use]
+    pub fn about(&self) -> Option<Vec<u8>> {
+        self.lean.about()
+    }
+
+    fn pool(&self) -> Pool {
+        self.lean.pool(self.keys_lesson())
     }
 
     fn grade(&self) -> u32 {
-        let level = u32::try_from(self.keys_lesson()).unwrap_or(0);
+        let level = u32::try_from(self.lean.grade_at(self.keys_lesson())).unwrap_or(0);
         if self.mode == Mode::Spar { 0 } else { level }
     }
 
@@ -115,12 +118,28 @@ impl Fight {
         self.foes.iter().max_by_key(|foe| foe.closeness())
     }
 
+    #[doc = "The last key struck of the nearest foe's run of keys, when nothing pays for waiting with the next one."]
+    pub(crate) fn midway(&self) -> Option<u8> {
+        let paused = |foe: &&Foe| match foe.kind {
+            Kind::Boss => foe.done.is_multiple_of(4),
+            kind => kind == Kind::Dodger,
+        };
+        let foe = self.nearest().filter(|foe| !paused(foe))?;
+        foe.word.get(foe.done.checked_sub(1)?).copied()
+    }
+
+    #[doc = "The save slot of its first level, the levels beaten and the presses made."]
+    pub(crate) fn standing(&self) -> (usize, u32, &Tally) {
+        let beaten = self.stage + u32::from(self.champion);
+        (Cabinet::Fight.slot(self.lesson), beaten, &self.record.tally)
+    }
+
     #[doc = "True once the fight is over."]
     #[must_use]
     pub const fn over(&self) -> bool {
         match self.mode {
             Mode::Spar => self.field.queue.is_empty() && self.foes.is_empty(),
-            Mode::Real => self.champion || self.record.lives == 0,
+            Mode::Real => self.champion || self.done || self.record.lives == 0,
         }
     }
 }

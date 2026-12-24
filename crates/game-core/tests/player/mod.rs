@@ -1,3 +1,4 @@
+use crate::slips::slip;
 use game_core::{Fight, Game, Key, Report, Scene};
 
 const FRAME_MS: u32 = 20;
@@ -11,8 +12,9 @@ pub(crate) struct Skill {
 }
 
 pub(crate) fn tap(game: &mut Game, key: u8) {
-    game.press(Key::Letter(key));
-    game.release(Key::Letter(key));
+    let key = if key == b' ' { Key::Space } else { Key::Letter(key) };
+    game.press(key);
+    game.release(key);
 }
 
 fn aim(game: &Game, patient: bool) -> Option<u8> {
@@ -26,14 +28,14 @@ fn strike(game: &mut Game, skill: Skill, count: &mut u32) {
     let Some(key) = aim(game, skill.patient) else { return };
     *count += 1;
     let slipped = skill.slip > 0 && count.is_multiple_of(skill.slip);
-    tap(game, if slipped { b'0' } else { key });
+    tap(game, if slipped { slip(game, key, *count) } else { key });
 }
 
 pub(crate) fn play(game: &mut Game, skill: Skill, mut seen: impl FnMut(&Fight)) -> Option<Report> {
     let (mut wait, mut count) = (0, 0);
     for _ in 0..FRAMES {
         match game.scene() {
-            Scene::Report(report) => return Some(report.clone()),
+            Scene::Report(report) => return Some(Report::clone(report)),
             Scene::Fight(fight) => seen(fight),
             _ => {}
         }

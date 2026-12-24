@@ -1,18 +1,22 @@
-use crate::app::key_of;
+mod arcade;
+mod pages;
+mod run;
+mod words;
+
 use crate::canvas::{Canvas, area};
-use crate::font::ORDER;
 use crate::gpu::{corners, fit};
+use crate::keys::key_of;
 use crate::synth::{note, wav};
 use crate::view::foes::label_left;
 use crate::view::{Feel, Shown, draw};
-use game_core::{Cue, Game, Key, Scene, lesson_count, text};
+use game_core::{Cue, Game, Key, Scene, lesson_count};
 use game_save::Progress;
 use miniquad::KeyCode;
 
-fn shown(unlocked: usize) -> Shown {
+fn shown(level: usize) -> Shown {
     let mut progress = Progress::default();
-    progress.record(unlocked, (0, 90));
-    Shown { game: Game::new(5, unlocked), feel: Feel::default(), progress }
+    progress.record((0, 90));
+    Shown { game: Game::new(5, level), feel: Feel::default(), progress, unsaved: false }
 }
 
 fn quads(shown: &Shown) -> usize {
@@ -30,14 +34,18 @@ fn wanted(game: &Game) -> Option<u8> {
     }
 }
 
+const fn key_for(key: u8) -> Key {
+    if key == b' ' { Key::Space } else { Key::Letter(key) }
+}
+
 fn type_one(shown: &mut Shown, frame: usize) {
     let Some(wanted) = wanted(&shown.game) else { return };
     let key = if frame.is_multiple_of(130) { b'Q' } else { wanted };
-    let cue = shown.game.press(Key::Letter(key));
+    let cue = shown.game.press(key_for(key));
     if let Some(cue) = cue {
         shown.react(cue);
     }
-    shown.game.release(Key::Letter(key));
+    shown.game.release(key_for(key));
 }
 
 fn step(shown: &mut Shown, frame: usize) {
@@ -79,7 +87,7 @@ fn every_phase_of_every_lesson_draws_within_the_limit() {
     for lesson in 1..=lesson_count() {
         let mut shown = shown(lesson);
         quads(&shown);
-        shown.game.press(Key::Tab);
+        shown.game.press(Key::Space);
         shown.game.press(Key::Letter(b'F'));
         quads(&shown);
         shown.game.press(Key::Letter(b'J'));
@@ -91,7 +99,7 @@ fn every_phase_of_every_lesson_draws_within_the_limit() {
 fn a_real_fight_is_kept() {
     let mut shown = shown(1);
     shown.progress = Progress::default();
-    shown.game.press(Key::Space);
+    shown.game.press(Key::Tab);
     assert!(play(&mut shown, 8000) >= 1);
     assert!(shown.progress.best_of(0) > 0);
 }
@@ -104,21 +112,6 @@ fn a_hurt_shakes_and_the_shake_fades() {
     quads(&shown);
     shown.advance(1000);
     assert_eq!((shown.feel.shake, shown.feel.flash), (0, 0));
-}
-
-#[test]
-fn every_letter_of_the_game_text_is_in_the_font() {
-    let names = ["title", "pick", "locked", "best", "hold", "bump", "press", "homeF", "homeJ"];
-    let arcade = ["level", "wave", "boss", "newkeys", "flawless", "fury", "unleash", "close", "hi"];
-    let more = ["home", "reach", "quiz", "quizfail", "practice", "score", "combo", "focus"];
-    let last = ["accuracy", "speed", "chain", "weak", "rank", "won", "lost", "ready", "again"];
-    let rest = ["next", "back", "sound", "finger0", "finger7", "words", "lessons", "passed"];
-    let places = ["world0", "world1", "world2", "boss0", "boss1", "boss2", "champion", "master"];
-    let names = names.into_iter().chain(places).chain(["up", "down"]);
-    for name in names.chain(arcade).chain(more).chain(last).chain(rest) {
-        let drawable = |byte: u8| byte == b' ' || ORDER.contains(&byte);
-        assert!(!text(name).is_empty() && text(name).bytes().all(drawable), "{name}");
-    }
 }
 
 #[test]
@@ -137,7 +130,7 @@ fn the_keys_of_the_game_are_read() {
     assert_eq!(key_of(KeyCode::Comma), Some(Key::Letter(b',')));
     assert_eq!(key_of(KeyCode::Period), Some(Key::Letter(b'.')));
     assert_eq!(key_of(KeyCode::Slash), Some(Key::Letter(b'/')));
-    assert_eq!(key_of(KeyCode::Space), Some(Key::Space));
+    assert_eq!([KeyCode::Space, KeyCode::Enter].map(key_of), [Some(Key::Space); 2]);
     assert_eq!(key_of(KeyCode::Tab), Some(Key::Tab));
     assert_eq!(key_of(KeyCode::Escape), Some(Key::Escape));
     assert_eq!(key_of(KeyCode::F1), None);
@@ -168,7 +161,7 @@ fn a_word_stays_whole_on_screen_however_far_its_foe_is() {
 #[test]
 fn the_champion_screen_and_every_boss_draw_within_the_limit() {
     let mut shown = shown(lesson_count());
-    shown.game.press(Key::Space);
+    shown.game.press(Key::Tab);
     let champion =
         |shown: &Shown| matches!(shown.game.scene(), Scene::Report(held) if held.champion);
     for frame in 1..40_000 {
@@ -185,7 +178,7 @@ fn the_champion_screen_and_every_boss_draw_within_the_limit() {
 fn leaving_a_run_keeps_its_score() {
     let mut shown = shown(1);
     shown.progress = Progress::default();
-    shown.game.press(Key::Space);
+    shown.game.press(Key::Tab);
     play(&mut shown, 200);
     shown.bank();
     assert!(shown.progress.best_of(0) > 0);

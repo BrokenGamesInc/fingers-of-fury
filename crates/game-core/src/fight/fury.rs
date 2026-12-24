@@ -1,6 +1,6 @@
-use super::{Blow, FURY, Fight};
-use crate::Cue;
+use super::{Blow, Fight};
 use crate::foe::Kind;
+use crate::{Cue, FURY};
 
 const BOSS_DAMAGE: usize = 6;
 
@@ -18,12 +18,12 @@ impl Fight {
 
     fn blast(&mut self, at: usize) {
         let Some(foe) = self.foes.get_mut(at) else { return };
-        let (side, closeness, kind) = (foe.side(), foe.closeness(), foe.kind);
-        let reach = if kind == Kind::Boss { BOSS_DAMAGE } else { foe.word.len() };
+        let blow = Blow::on(foe);
+        let reach = if foe.kind == Kind::Boss { BOSS_DAMAGE } else { foe.word.len() };
         foe.done = (foe.done + reach).min(foe.word.len());
         let down = foe.wants().is_none();
         let points = if down { self.fell(at, 0) * self.multiplier() } else { 0 };
         self.record.gain(points);
-        self.blows.push(Blow { side, closeness, kind, points, down, age: 0 });
+        self.blows.push(Blow { points, down, ..blow });
     }
 }
