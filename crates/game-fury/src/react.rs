@@ -9,6 +9,7 @@ const SHAKE_MS: u32 = 240;
 impl Shown {
     pub(crate) const fn react(&mut self, cue: Cue) {
         match cue {
+            _ if self.feel.quiet.calm => {}
             Cue::Wrong => self.feel.flash = FLASH_MS,
             Cue::Fury => self.feel.shake = SHAKE_MS,
             Cue::Hurt => (self.feel.flash, self.feel.shake) = (FLASH_MS, SHAKE_MS),
@@ -39,6 +40,8 @@ impl Shown {
         self.progress.stars.clone_from(&past.stars);
         self.progress.learned.clone_from(&past.learned);
         (self.progress.habits, self.progress.seat) = (past.habits.row(), past.seat);
+        self.progress.warmed = past.warmed;
+        self.progress.off = self.feel.quiet.row();
     }
 
     #[doc = "The save slot and the score of a run that has just ended. A practice run has none."]
@@ -74,7 +77,7 @@ impl Shown {
         self.store(path);
         self.unsaved = self.unsaved || shelve(path).is_err();
         if !self.unsaved {
-            self.progress = Progress::default();
+            self.progress = Progress { off: self.feel.quiet.row(), ..Progress::default() };
         }
         !self.unsaved
     }
@@ -87,7 +90,7 @@ impl Shown {
     #[doc = "How far the combo raises a sound, or none while the sound is off."]
     pub(crate) fn pitch(&self) -> Option<u32> {
         let raised = self.game.record().map_or(0, |record| record.tally.combo / 5);
-        (!self.feel.muted).then_some(raised)
+        (!self.feel.quiet.muted).then_some(raised)
     }
 
     #[doc = "The save slot and the score of the run being played."]

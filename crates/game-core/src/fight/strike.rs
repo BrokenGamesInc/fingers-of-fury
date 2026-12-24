@@ -1,4 +1,4 @@
-use super::{Blow, Fight, Mode};
+use super::{Blow, Fight, Mode, Technique};
 use crate::data::near;
 use crate::foe::{Foe, Kind};
 use crate::{Cue, Key};
@@ -32,13 +32,21 @@ impl Fight {
 
     fn land(&mut self, at: usize) -> Cue {
         self.record.tally.hit();
+        let combo = self.record.tally.combo;
         let Some(foe) = self.foes.get_mut(at) else { return Cue::Good };
-        let blow = Blow { key: foe.wants(), ..Blow::on(foe) };
-        stagger(foe);
-        let down = foe.wants().is_none();
+        let blow = struck(foe, combo);
         let points = self.score_hit(at, blow.closeness);
-        self.blows.push(Blow { points, down, ..blow });
-        if down { Cue::Knockout } else { Cue::Good }
+        self.perform(blow.technique);
+        self.blows.push(Blow { points, ..blow });
+        if blow.down { Cue::Knockout } else { Cue::Good }
+    }
+
+    fn perform(&mut self, technique: Option<Technique>) {
+        match technique {
+            Some(Technique::Sweep) => self.foes.iter_mut().for_each(thrown_back),
+            Some(Technique::Twin) => self.record.rally(0, 1),
+            None => {}
+        }
     }
 
     fn score_hit(&mut self, at: usize, closeness: u32) -> u32 {
@@ -81,6 +89,27 @@ impl Fight {
         self.field.hurt = true;
         Cue::Hurt
     }
+}
+
+fn struck(foe: &mut Foe, combo: u32) -> Blow {
+    let blow = Blow { key: foe.wants(), ..Blow::on(foe) };
+    stagger(foe);
+    Blow { down: foe.wants().is_none(), technique: finished(foe, combo), ..blow }
+}
+
+#[doc = "The technique of an attacker whose keys were all typed in a row without a slip."]
+fn finished(foe: &Foe, combo: u32) -> Option<Technique> {
+    let keys = u32::try_from(foe.word.len()).unwrap_or(u32::MAX);
+    let clean = foe.wants().is_none() && keys > 1 && combo >= keys;
+    match foe.kind {
+        Kind::Guard if clean => Some(Technique::Sweep),
+        Kind::Dodger if clean => Some(Technique::Twin),
+        _ => None,
+    }
+}
+
+const fn thrown_back(foe: &mut Foe) {
+    foe.age = foe.age.saturating_sub(foe.travel / 10);
 }
 
 const fn stagger(foe: &mut Foe) {

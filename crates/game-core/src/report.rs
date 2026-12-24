@@ -5,6 +5,18 @@ use crate::{Arcade, Cabinet, Cue, Drill, Finding, Key, Practice, Quiz, Tally};
 const SPAR_ACCURACY: u32 = 80;
 const READ_MS: u32 = 600;
 
+#[doc = "What a report is about."]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum Task {
+    #[doc = "A lesson, an exercise or a game."]
+    #[default]
+    Lesson,
+    #[doc = "A warm-up over old keys."]
+    Review,
+    #[doc = "A scroll of sentences."]
+    Scroll,
+}
+
 #[doc = "How a test or a fight went."]
 #[derive(Debug, Clone, Default)]
 pub struct Report {
@@ -30,6 +42,10 @@ pub struct Report {
     pub tally: Tally,
     #[doc = "Prompts of a test that were right at the first press, or none for anything else."]
     pub first_try: Option<u32>,
+    #[doc = "What was typed when it was no lesson, exercise or game."]
+    pub task: Task,
+    #[doc = "Lessons still to learn."]
+    pub unlearned: usize,
     #[doc = "The keys that failed a test."]
     pub missed: Vec<u8>,
     #[doc = "Milliseconds it has been on screen."]
@@ -88,11 +104,13 @@ impl Report {
     pub(crate) fn of_quiz(quiz: &Quiz) -> Self {
         let (lesson, level) = (quiz.lesson, quiz.lesson + 1);
         let (passed, missed, first_try) = (quiz.passed(), quiz.missed(), Some(quiz.first_try));
-        Self { lesson, passed, level, first_try, missed, ..Self::blank(&quiz.tally) }
+        let task = if quiz.review { Task::Review } else { Task::Lesson };
+        Self { lesson, passed, level, first_try, task, missed, ..Self::blank(&quiz.tally) }
     }
 
     pub(crate) fn of_drill(drill: &Drill) -> Self {
-        Self { passed: drill.clean >= Drill::goal(), ..Self::blank(&drill.tally) }
+        let task = if drill.scroll { Task::Scroll } else { Task::Lesson };
+        Self { passed: drill.clean >= Drill::goal(), task, ..Self::blank(&drill.tally) }
     }
 
     pub(crate) fn of_fight(fight: &Fight) -> Self {

@@ -46,7 +46,10 @@ fn wait(shown: &mut Shown) {
 }
 
 fn to_training(shown: &mut Shown) {
-    for key in [Key::Escape, Key::Escape, Key::Move(1), Key::Space] {
+    while !matches!(shown.game.scene(), Scene::Title(_)) {
+        shown.game.press(Key::Escape);
+    }
+    for key in [Key::Move(1), Key::Space] {
         shown.game.press(key);
     }
 }
@@ -122,18 +125,6 @@ fn every_level_of_every_game_opens_for_a_new_player() {
 }
 
 #[test]
-fn escape_goes_from_a_run_to_the_levels_to_the_main_menu_and_stays() {
-    let mut shown = shown(9);
-    shown.game.press(Key::Tab);
-    shown.game.press(Key::Escape);
-    assert!(matches!(shown.game.scene(), Scene::Menu) && shown.game.lesson() == 8);
-    for _ in 0..2 {
-        shown.game.press(Key::Escape);
-        assert!(matches!(shown.game.scene(), Scene::Title(Item::Levels)));
-    }
-}
-
-#[test]
 fn the_training_page_and_all_of_its_practice_draw() {
     let mut shown = mixed_up();
     to_training(&mut shown);
@@ -179,6 +170,7 @@ fn a_player_comes_back_from_the_save_with_the_same_trouble() {
         learned: kept.learned,
         habits: Habits::of_row(&kept.habits),
         seat: kept.seat,
+        warmed: kept.warmed,
     };
     assert_eq!(past.habits.findings(), shown.game.past().habits.findings());
     assert_eq!(past.stars, shown.game.past().stars);

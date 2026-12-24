@@ -9,7 +9,7 @@ use crate::text::{pen, spelled};
 use game_core::{Item, Past, new_keys, text};
 
 const FIRST: f32 = 50.0;
-const STEP: f32 = 12.5;
+const STEP: f32 = 11.5;
 
 pub(super) fn title(canvas: &mut Canvas, shown: &Shown, picked: Item) {
     canvas.centred(text("title"), pen(3.0, BAD).at(1.0, 13.0));
@@ -34,7 +34,7 @@ fn line(canvas: &mut Canvas, shown: &Shown, (item, picked): (Item, bool)) {
     let place = u8::try_from(item.number()).unwrap_or(0);
     let y = f32::from(place).mul_add(STEP, FIRST);
     if picked {
-        canvas.rect(area(84.0, y - 3.0, (152.0, 12.0)), CAP);
+        canvas.rect(area(84.0, y - 2.0, (152.0, 11.0)), CAP);
         canvas.dyed((&STAR, "y"), stamp(89.0, y, 1.0));
     }
     let ink = if picked { GOLD } else { INK };
@@ -46,7 +46,7 @@ fn name(shown: &Shown, item: Item) -> String {
     let state = |on: bool| format!("{name} {}", text(if on { "on" } else { "off" }));
     match item {
         Item::Go if shown.game.fresh() => text("start").to_owned(),
-        Item::Sound => state(!shown.feel.muted),
+        Item::Sound => state(!shown.feel.quiet.muted),
         Item::Screen => state(shown.feel.wide),
         _ => name.to_owned(),
     }
@@ -58,7 +58,7 @@ fn about(shown: &Shown, item: Item) -> String {
         Item::Go => next(shown),
         Item::Levels => won(past),
         Item::Training => hardest(past),
-        Item::Sound | Item::Screen => text("sound").to_owned(),
+        Item::Sound | Item::Screen => text("feel").to_owned(),
         _ => text(&format!("about{}", item.number())).to_owned(),
     }
 }

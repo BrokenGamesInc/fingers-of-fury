@@ -35,7 +35,7 @@ pub use crate::data::{
     ROWS, THUMB, WORLD, finger_of, keys_of, lesson_count, lesson_of, new_keys, row_of, text,
 };
 pub use crate::drill::Drill;
-pub use crate::fight::{Blow, Card, Fight, Mode};
+pub use crate::fight::{Blow, Card, Fight, Mode, Technique};
 pub use crate::foe::{Foe, Kind};
 pub use crate::game::{Game, Scene};
 pub use crate::habits::{Habits, Trace};
@@ -45,7 +45,7 @@ pub use crate::past::{Past, STARS};
 pub use crate::practice::Practice;
 pub use crate::quiz::Quiz;
 pub use crate::record::{FOCUS, FURY, Record};
-pub use crate::report::Report;
+pub use crate::report::{Report, Task};
 pub use crate::run::Run;
 pub use crate::spark::{Burst, Spark, Spot};
 pub use crate::tally::Tally;

@@ -1,7 +1,7 @@
 use crate::gpu::Gpu;
 use crate::keys::key_of;
 use crate::sound::Speaker;
-use crate::view::{Feel, Shown, draw};
+use crate::view::{Feel, Quiet, Shown, draw};
 use game_core::{Cue, Game, Habits, Item, Key, Past};
 use game_save::{Progress, path, read};
 use miniquad::{EventHandler, KeyCode, KeyMods, date, window};
@@ -20,16 +20,23 @@ fn seed() -> u64 {
     u64::try_from(millis).unwrap_or(1)
 }
 
+fn today() -> u32 {
+    let days = std::time::UNIX_EPOCH.elapsed().map_or(0, |since| since.as_secs() / 86_400);
+    u32::try_from(days).unwrap_or(0)
+}
+
 fn past_of(progress: &Progress) -> Past {
-    let (stars, habits) = (progress.stars.clone(), Habits::of_row(&progress.habits));
-    Past { stars, learned: progress.learned.clone(), habits, seat: progress.seat }
+    let (stars, learned) = (progress.stars.clone(), progress.learned.clone());
+    let habits = Habits::of_row(&progress.habits);
+    Past { stars, learned, habits, seat: progress.seat, warmed: progress.warmed }
 }
 
 impl App {
     pub(crate) fn new() -> Self {
         let progress = read(&path()).unwrap_or_default();
-        let game = Game::returning(seed(), past_of(&progress));
-        Self::holding(Shown { game, feel: Feel::default(), progress, unsaved: false })
+        let game = Game::returning(seed(), past_of(&progress)).on_day(today());
+        let feel = Feel { quiet: Quiet::of_row(&progress.off), ..Feel::default() };
+        Self::holding(Shown { game, feel, progress, unsaved: false })
     }
 
     fn holding(shown: Shown) -> Self {
@@ -52,6 +59,11 @@ impl App {
         }
     }
 
+    fn switch(&mut self, code: KeyCode) {
+        self.shown.feel.quiet.muted ^= code == KeyCode::F2;
+        self.shown.feel.quiet.calm ^= code == KeyCode::F3;
+    }
+
     fn leaving(&mut self, code: KeyCode) {
         if code == KeyCode::Escape {
             self.shown.store(&path());
@@ -61,7 +73,7 @@ impl App {
     #[doc = "Does what a line of the main menu asks of the window."]
     fn serve(&mut self, item: Item) {
         match item {
-            Item::Sound => self.shown.feel.muted = !self.shown.feel.muted,
+            Item::Sound => self.shown.feel.quiet.muted = !self.shown.feel.quiet.muted,
             Item::Screen => self.resize(),
             Item::Exit => self.close(),
             _ => {}
@@ -123,7 +135,7 @@ impl EventHandler for App {
         if repeat || (code == KeyCode::Enter && self.shown.thumbs()) {
             return;
         }
-        self.shown.feel.muted ^= code == KeyCode::F2;
+        self.switch(code);
         self.leaving(code);
         if let Some(key) = key_of(code) {
             self.press(key);
@@ -138,6 +150,7 @@ impl EventHandler for App {
 
     fn window_minimized_event(&mut self) {
         self.shown.feel.away = true;
+        self.shown.game.hold();
     }
 
     fn window_restored_event(&mut self) {

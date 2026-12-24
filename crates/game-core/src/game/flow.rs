@@ -1,6 +1,6 @@
 use super::{Game, Scene};
 use crate::data::lesson_count;
-use crate::{Cue, Key, Mode, Report};
+use crate::{Cue, Key, Mode, Report, Task};
 
 impl Game {
     pub(super) fn typed(&mut self, key: Key) -> Option<Cue> {
@@ -52,7 +52,7 @@ impl Game {
         self.climb();
         match (self.ended(), &self.scene) {
             (Some(report), _) => self.finish(report),
-            (_, Scene::Intro(intro)) if intro.done() => self.open_quiz(),
+            (_, Scene::Intro(intro)) if intro.done() => self.explained(),
             (_, Scene::Drill(drill)) if drill.owes() => self.next_line(),
             _ => {}
         }
@@ -78,18 +78,18 @@ impl Game {
     #[doc = "Shows a report with what the player finds hardest, and what a practice changed."]
     fn finish(&mut self, report: Report) {
         self.graduate();
+        let (practice, unlearned) = (self.practice.clone(), self.past.to_learn());
         let finding = self.past.habits.findings().first().copied();
-        let practice = self.practice.clone();
         let now = practice.as_ref().and_then(|held| held.now(&self.since));
-        let guided = (self.guided || self.stopped(&report)) && practice.is_none();
+        let guided = (self.moment.guided || self.stopped(&report)) && practice.is_none();
         let level = if guided { self.lesson + 1 } else { report.level };
-        let report = Report { level, guided, finding, practice, now, ..report };
+        let report = Report { level, guided, unlearned, finding, practice, now, ..report };
         self.scene = Scene::Report(Box::new(report));
     }
 
     #[doc = "True for a run that ended because the next level has keys not learned yet. The lessons go on from there."]
     fn stopped(&mut self, report: &Report) -> bool {
-        let own = self.practice.is_none() && !self.guided;
+        let own = self.practice.is_none() && !self.moment.guided;
         let real = report.mode == Some(Mode::Real) && report.passed && !report.champion;
         let stopped = real && own && !self.past.knows(report.level - 1);
         if stopped {
@@ -104,6 +104,7 @@ impl Game {
             (None, Some(practice)) => self.open_practice(practice),
             (Some(_), Some(_)) => self.open_coach(),
             _ if key == Key::Tab => self.open_coach(),
+            _ if report.task != Task::Lesson => self.after_task(),
             _ => self.go_on(),
         }
     }

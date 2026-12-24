@@ -56,8 +56,10 @@ fn title(billing: &Billing) -> String {
 
 fn lesson(canvas: &mut Canvas, billing: &Billing) {
     let number = billing.game.number();
+    let trick = billing.game == Cabinet::Fight && billing.level % 2 == 1;
+    let tip = if trick { "trick".to_owned() } else { format!("tip{number}") };
     canvas.centred(text(&format!("how{number}")), pen(1.0, INK).at(0.0, 142.0));
-    canvas.centred(text(&format!("tip{number}")), pen(1.0, GOLD).at(0.0, 153.0));
+    canvas.centred(text(&tip), pen(1.0, GOLD).at(0.0, 153.0));
     keys(canvas, billing);
 }
 

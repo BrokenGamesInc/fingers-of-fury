@@ -9,10 +9,12 @@ const SIZE: f32 = 2.0;
 const LETTER: f32 = 12.0;
 
 pub(super) fn drill(canvas: &mut Canvas, drill: &Drill) {
-    canvas.centred(&sentence(drill.trouble), pen(1.0, GOLD).at(0.0, 10.0));
+    let name = if drill.scroll { text("scroll").to_owned() } else { sentence(drill.trouble) };
+    canvas.centred(&name, pen(1.0, GOLD).at(0.0, 10.0));
     line(canvas, drill);
-    let shown = drill.lines == 0 || drill.slips > 0;
-    help(canvas, drill.wanted().filter(|_| shown));
+    let guided = if drill.scroll { !drill.known } else { drill.lines == 0 };
+    let shown = guided || drill.slips > 0;
+    help(canvas, drill.wanted().filter(|_| shown), drill.known);
     footer(canvas, drill);
 }
 
@@ -44,6 +46,7 @@ const fn ink(drill: &Drill, at: usize) -> Colour {
 
 fn footer(canvas: &mut Canvas, drill: &Drill) {
     canvas.text(text("back"), pen(1.0, DIM).at(6.0, 169.0));
-    let line = format!("{} {}/{}", text("lines"), drill.clean, Drill::goal());
+    let (name, done) = if drill.scroll { ("typed", drill.lines) } else { ("lines", drill.clean) };
+    let line = format!("{} {done}/{}", text(name), Drill::goal());
     canvas.text(&line, pen(1.0, INK).at(314.0 - width(&line, 1.0), 169.0));
 }

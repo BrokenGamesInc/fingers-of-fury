@@ -2,6 +2,7 @@ mod flow;
 mod lessons;
 mod notes;
 mod pages;
+mod pause;
 mod runs;
 
 use crate::data::lesson_count;
@@ -42,6 +43,15 @@ pub enum Scene {
     Report(Box<Report>),
 }
 
+#[doc = "What the game remembers about right now and never saves."]
+#[derive(Debug, Clone, Copy, Default)]
+struct Moment {
+    today: u32,
+    guided: bool,
+    warming: bool,
+    paused: bool,
+}
+
 #[doc = "The whole game."]
 #[derive(Debug, Clone)]
 pub struct Game {
@@ -50,11 +60,11 @@ pub struct Game {
     cabinet: Cabinet,
     past: Past,
     practice: Option<Practice>,
-    guided: bool,
     since: Habits,
     climb: Climb,
     beat: Beat,
     rng: Rng,
+    moment: Moment,
 }
 
 impl Game {
@@ -74,7 +84,8 @@ impl Game {
         let (scene, rng, cabinet) = (Scene::Title(Item::Go), Rng::new(seed), past.cabinet());
         let (lesson, practice, since) = (past.suggested(cabinet), None, Habits::default());
         let (climb, beat) = (Climb::default(), Beat::default());
-        Self { scene, lesson, cabinet, past, practice, guided: false, since, climb, beat, rng }
+        let moment = Moment::default();
+        Self { scene, lesson, cabinet, past, practice, since, climb, beat, rng, moment }
     }
 
     #[doc = "The screen the game is on."]
@@ -132,11 +143,13 @@ impl Game {
 
     #[doc = "Takes one key going down. The front end drops key repeats."]
     pub fn press(&mut self, key: Key) -> Option<Cue> {
-        if key == Key::Escape {
-            self.leave();
-            return None;
+        match key {
+            Key::Escape => self.step_out(),
+            Key::Space if self.moment.paused => self.moment.paused = false,
+            _ if self.moment.paused => {}
+            _ => return self.take(key),
         }
-        self.take(key)
+        None
     }
 
     fn take(&mut self, key: Key) -> Option<Cue> {
@@ -156,6 +169,9 @@ impl Game {
 
     #[doc = "Moves time on by some milliseconds, never by more than one long frame."]
     pub fn tick(&mut self, ms: u32) -> Option<Cue> {
+        if self.moment.paused {
+            return None;
+        }
         let ms = ms.min(LONGEST_TICK_MS);
         self.beat.wait(ms);
         let cue = self.pass(ms);

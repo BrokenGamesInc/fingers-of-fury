@@ -41,7 +41,7 @@ fn combo(canvas: &mut Canvas, record: &Record) {
 
 fn footer(canvas: &mut Canvas, title: &str) {
     canvas.centred(title, pen(1.0, DIM).at(0.0, 170.0));
-    canvas.text(text("back"), pen(1.0, DIM).at(6.0, 170.0));
+    canvas.text(text("stall"), pen(1.0, DIM).at(6.0, 170.0));
 }
 
 fn gauges(canvas: &mut Canvas, status: &Status<'_>, feel: Feel) {

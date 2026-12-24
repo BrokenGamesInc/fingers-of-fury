@@ -26,6 +26,11 @@
   when the next level has keys not learned yet.
 - Start new on the main menu: the lessons from the first two keys, with the old save kept in a copy.
 - A warning on the main menu and the results when progress could not be saved, and another try on the way out.
+- A pause: Esc holds a run, Space goes on and a second Esc leaves.
+- A blank keyboard in every test until a slip, a daily warm-up over old keys, and scrolls of whole sentences.
+- Two techniques in Finger Fight for clean typing: a sweep that throws attackers back and a twin strike.
+- F3 to turn off flashes and shaking. That and the sound are kept in the save.
+- An ending that says how many lessons are left, and gives every key only when all tests are passed.
 - The space bar, taught with the thumbs in the first lesson and typed in every exercise.
 - A style for each boss of Finger Fight, and punches or kicks by the finger that typed.
 - Saved stars, typing habits and best score for each starting level, in the third version of the save.

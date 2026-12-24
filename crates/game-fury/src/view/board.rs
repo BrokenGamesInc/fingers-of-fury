@@ -13,6 +13,7 @@ pub(super) struct Keys<'a> {
     pub(super) known: &'a [u8],
     pub(super) lit: Option<u8>,
     pub(super) top: f32,
+    pub(super) blank: bool,
 }
 
 pub(super) fn colour_of(finger: u8) -> Colour {
@@ -33,10 +34,14 @@ fn space_bar(canvas: &mut Canvas, keys: Keys<'_>) {
 pub(super) fn keyboard(canvas: &mut Canvas, keys: Keys<'_>) {
     space_bar(canvas, keys);
     painted(canvas, keys.top, |letter| {
-        let known = keys.known.contains(&letter);
-        let plain = if known { (KNOWN, INK) } else { (CAP, DIM) };
-        if keys.lit == Some(letter) { (colour_of(finger_of(letter)), INK) } else { plain }
+        let lit = keys.lit == Some(letter);
+        if lit { (colour_of(finger_of(letter)), INK) } else { unlit(keys, letter) }
     });
+}
+
+fn unlit(keys: Keys<'_>, letter: u8) -> (Colour, Colour) {
+    let faint = if keys.blank { CAP } else { DIM };
+    if keys.known.contains(&letter) { (KNOWN, INK) } else { (CAP, faint) }
 }
 
 #[doc = "The keyboard with a colour for how well each key is known."]

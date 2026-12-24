@@ -18,7 +18,7 @@ fn rest(canvas: &mut Canvas, intro: &Intro) {
     canvas.centred(text("bump"), pen(1.0, INK).at(0.0, 24.0));
     let [left, right] = intro.held();
     let lit = if left { b'J' } else { b'F' };
-    keyboard(canvas, Keys { known: &held(left, right), lit: Some(lit), top: 40.0 });
+    keyboard(canvas, Keys { known: &held(left, right), lit: Some(lit), top: 40.0, blank: false });
     hands(canvas, &[3, 4], stamp(91.0, 98.0, 0.9));
 }
 
@@ -40,7 +40,7 @@ fn meet(canvas: &mut Canvas, intro: &Intro, key: u8) {
     let finger = finger_of(key);
     words(canvas, key);
     let known = keys_of(intro.lesson);
-    keyboard(canvas, Keys { known: &known, lit: Some(key), top: 40.0 });
+    keyboard(canvas, Keys { known: &known, lit: Some(key), top: 40.0, blank: false });
     hands(canvas, &[finger], stamp(91.0, 98.0, 0.9));
     pips(canvas, intro.presses);
 }
@@ -59,16 +59,17 @@ fn pips(canvas: &mut Canvas, filled: u32) {
 }
 
 pub(super) fn quiz(canvas: &mut Canvas, quiz: &Quiz) {
-    canvas.centred(text("quiz"), pen(1.0, GOLD).at(0.0, 8.0));
+    let name = text(if quiz.review { "warmup" } else { "quiz" });
+    canvas.centred(name, pen(1.0, GOLD).at(0.0, 8.0));
     canvas.centred(&char::from(quiz.wanted).to_string(), pen(4.0, INK).at(0.0, 20.0));
     progress(canvas, quiz);
-    help(canvas, (quiz.slips > 0).then_some(quiz.wanted));
+    help(canvas, (quiz.slips > 0).then_some(quiz.wanted), true);
     canvas.text(text("back"), pen(1.0, DIM).at(6.0, 169.0));
 }
 
-#[doc = "The keyboard and the hands, with a key and its finger lit when one is to be shown."]
-pub(super) fn help(canvas: &mut Canvas, lit: Option<u8>) {
-    keyboard(canvas, Keys { known: &[], lit, top: 62.0 });
+#[doc = "The keyboard and the hands, with a key and its finger lit when one is to be shown. Without one a blank keyboard gives no key away."]
+pub(super) fn help(canvas: &mut Canvas, lit: Option<u8>, blank: bool) {
+    keyboard(canvas, Keys { known: &[], lit, top: 62.0, blank: blank && lit.is_none() });
     if let Some(key) = lit {
         hands(canvas, &[finger_of(key)], stamp(115.0, 119.0, 0.6));
     }

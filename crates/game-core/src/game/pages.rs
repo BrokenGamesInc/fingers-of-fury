@@ -1,5 +1,5 @@
 use super::{Game, Scene};
-use crate::{Coach, Cue, Item, Key, Past, Practice};
+use crate::{Coach, Cue, Item, Key, Past, Practice, Task};
 
 impl Game {
     #[doc = "The line of the main menu a key would choose."]
@@ -32,10 +32,17 @@ impl Game {
         match item {
             Item::Go => self.go(),
             Item::New => self.ask(),
-            Item::Levels => self.scene = Scene::Menu,
             Item::Training => self.open_coach(),
+            Item::Scrolls => self.open_scroll(),
+            _ => self.show(item),
+        }
+    }
+
+    fn show(&mut self, item: Item) {
+        match item {
+            Item::Levels => self.scene = Scene::Menu,
             Item::Credits => self.scene = Scene::Credits,
-            Item::Sound | Item::Screen | Item::Exit => {}
+            _ => {}
         }
     }
 
@@ -96,16 +103,25 @@ impl Game {
     #[doc = "One step back: a practice to the training page, a run to the levels, a page to the main menu."]
     pub(super) fn leave(&mut self) {
         match self.line() {
+            _ if self.reading() => self.scene = Scene::Title(Item::Scrolls),
             Some(item) => self.scene = Scene::Title(item),
             None if self.practice.is_some() => self.open_coach(),
             None => self.scene = Scene::Menu,
         }
     }
 
+    fn reading(&self) -> bool {
+        match &self.scene {
+            Scene::Drill(drill) => drill.scroll,
+            Scene::Report(report) => report.task == Task::Scroll,
+            _ => false,
+        }
+    }
+
     #[doc = "The line of the main menu that a page was opened from."]
     const fn line(&self) -> Option<Item> {
-        match self.scene {
-            Scene::Title(item) => Some(item),
+        match &self.scene {
+            Scene::Title(item) => Some(*item),
             Scene::Menu => Some(Item::Levels),
             Scene::Credits => Some(Item::Credits),
             Scene::Renew(_) => Some(Item::New),

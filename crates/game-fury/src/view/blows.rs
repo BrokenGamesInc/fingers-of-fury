@@ -4,7 +4,7 @@ use crate::art::{HERO, KICK, PUNCH, stamp};
 use crate::canvas::{Canvas, area, part, whole};
 use crate::palette::{GOLD, INK};
 use crate::text::{pen, width};
-use game_core::{Blow, Fight, Side, WORLD, finger_of, text};
+use game_core::{Blow, Fight, Side, Technique, WORLD, finger_of, text};
 
 const LUNGE_MS: u32 = 200;
 const HOME: f32 = MIDDLE - 18.0;
@@ -81,4 +81,14 @@ fn praise(canvas: &mut Canvas, blow: Blow, (x, y): (f32, f32)) {
     if blow.closeness >= 750 {
         canvas.text(text("close"), pen(1.0, GOLD).at(x - 6.0, y - 10.0));
     }
+    named(canvas, blow);
+}
+
+fn named(canvas: &mut Canvas, blow: Blow) {
+    let name = match blow.technique {
+        Some(Technique::Sweep) => text("sweep"),
+        Some(Technique::Twin) => text("twin"),
+        None => return,
+    };
+    canvas.centred(name, pen(1.5, GOLD).at(0.0, 52.0));
 }

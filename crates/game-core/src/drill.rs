@@ -1,4 +1,4 @@
-use crate::data::clean;
+use crate::data::{clean, keys_of, text};
 use crate::pool::{Lean, Pool};
 use crate::practice::Practice;
 use crate::rng::Rng;
@@ -10,6 +10,13 @@ const GROUPS: usize = 4;
 const SHORTEST: usize = 3;
 const LONGEST: usize = 5;
 const DRAWS: usize = 40;
+const SENTENCES: usize = 3;
+const HOME_ROW: usize = 4;
+
+fn sentences(known: &[u8]) -> Vec<&'static str> {
+    let fits = |line: &&str| line.bytes().all(|key| key == b' ' || known.contains(&key));
+    text("scrolls").split('|').filter(fits).collect()
+}
 
 #[doc = "A typing exercise made for one trouble. Every new line is written from how the last ones went."]
 #[derive(Debug, Clone, Default)]
@@ -28,6 +35,11 @@ pub struct Drill {
     pub clean: u32,
     #[doc = "Presses so far."]
     pub tally: Tally,
+    #[doc = "True for a scroll of sentences instead of an exercise."]
+    pub scroll: bool,
+    #[doc = "True for a scroll that has no key the player still has to learn."]
+    pub known: bool,
+    sentences: Vec<&'static str>,
     practice: Practice,
     slipped: u32,
     length: usize,
@@ -40,6 +52,22 @@ impl Drill {
         let mut drill = Self { trouble, practice, length: SHORTEST, rng, ..Self::default() };
         drill.write(habits);
         drill
+    }
+
+    #[doc = "A scroll of sentences that need no other keys than these, or the easiest ones when there are none."]
+    pub(crate) fn scroll(known: &[u8], seed: u64) -> Self {
+        let (mut rng, mut held) = (Rng::new(seed), sentences(known));
+        let known = held.len() >= SENTENCES;
+        if !known {
+            held = sentences(&keys_of(HOME_ROW));
+        }
+        let sentences = (0..SENTENCES).map(|_| held.swap_remove(rng.below(held.len()))).collect();
+        Self { scroll: true, known, sentences, rng, ..Self::default() }.opened()
+    }
+
+    fn opened(mut self) -> Self {
+        self.line = self.sentence();
+        self
     }
 
     #[doc = "Clean lines the exercise asks for."]
@@ -61,7 +89,11 @@ impl Drill {
     }
 
     pub(crate) const fn done(&self) -> bool {
-        self.clean >= GOAL || self.lines >= MOST_LINES
+        if self.scroll {
+            self.sentences.is_empty() && self.lines >= GOAL
+        } else {
+            self.clean >= GOAL || self.lines >= MOST_LINES
+        }
     }
 
     pub(crate) fn press(&mut self, key: u8) -> Cue {
@@ -96,12 +128,20 @@ impl Drill {
     }
 
     pub(crate) fn write(&mut self, habits: &Habits) {
+        self.line = if self.scroll { self.sentence() } else { self.exercise(habits) };
+        (self.at, self.slips, self.slipped) = (0, 0, 0);
+    }
+
+    fn sentence(&mut self) -> Vec<u8> {
+        self.sentences.pop().unwrap_or_default().as_bytes().to_vec()
+    }
+
+    fn exercise(&mut self, habits: &Habits) -> Vec<u8> {
         let keys = self.practice.weighed(habits);
         let jumps = self.trouble == Trouble::Jumps;
         let pool = Lean { keys, grade: Some(0), jumps, last: None }.pool(self.practice.level);
         let groups: Vec<Vec<u8>> = (0..GROUPS).map(|_| self.group(&pool)).collect();
-        self.line = groups.join(&b' ');
-        (self.at, self.slips, self.slipped) = (0, 0, 0);
+        groups.join(&b' ')
     }
 
     fn group(&mut self, pool: &Pool) -> Vec<u8> {

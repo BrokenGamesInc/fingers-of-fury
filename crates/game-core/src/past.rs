@@ -1,4 +1,4 @@
-use crate::data::lesson_count;
+use crate::data::{lesson_count, new_keys};
 use crate::{Cabinet, Habits};
 
 const LEVELS_SAVED: usize = 32;
@@ -16,6 +16,8 @@ pub struct Past {
     pub habits: Habits,
     #[doc = "The number of the game played last."]
     pub seat: u32,
+    #[doc = "The day of the last lesson learned or warm-up done, counted from 1970."]
+    pub warmed: u32,
 }
 
 #[doc = "The stars a beaten level earns for its right presses in a hundred."]
@@ -68,6 +70,18 @@ impl Past {
     #[doc = "The first lesson from one on whose keys are not learned yet."]
     pub(crate) fn unlearned(&self, from: usize) -> Option<usize> {
         (from..lesson_count()).find(|lesson| !self.knows(*lesson))
+    }
+
+    #[doc = "How many lessons are still to learn, whatever was won in the games."]
+    #[must_use]
+    pub fn to_learn(&self) -> usize {
+        (0..lesson_count()).filter(|lesson| !self.knows(*lesson)).count()
+    }
+
+    #[doc = "Every key of the lessons learned so far."]
+    pub(crate) fn known(&self) -> Vec<u8> {
+        let lessons = (0..lesson_count()).filter(|lesson| self.knows(*lesson));
+        lessons.flat_map(|lesson| new_keys(lesson).iter().copied()).collect()
     }
 
     #[doc = "Stars won in all, and stars there are to win."]

@@ -12,7 +12,7 @@ use crate::record::Record;
 use crate::rng::Rng;
 use crate::{Cabinet, Tally};
 
-pub use blow::Blow;
+pub use blow::{Blow, Technique};
 
 const FIRST_WAIT_MS: u32 = 300;
 

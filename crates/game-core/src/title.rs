@@ -11,6 +11,8 @@ pub enum Item {
     Levels,
     #[doc = "Practice made for this player."]
     Training,
+    #[doc = "Sentences to type from the keys learned so far."]
+    Scrolls,
     #[doc = "Sound on or off. The front end does it."]
     Sound,
     #[doc = "The whole screen or a window. The front end does it."]
@@ -23,11 +25,12 @@ pub enum Item {
 
 impl Item {
     #[doc = "Every line of the main menu, from the top."]
-    pub const ALL: [Self; 8] = [
+    pub const ALL: [Self; 9] = [
         Self::Go,
         Self::New,
         Self::Levels,
         Self::Training,
+        Self::Scrolls,
         Self::Sound,
         Self::Screen,
         Self::Credits,

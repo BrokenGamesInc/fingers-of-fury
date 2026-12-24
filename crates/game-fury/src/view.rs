@@ -18,7 +18,7 @@ mod title;
 mod wall;
 
 use crate::canvas::{Canvas, TALL, WIDE, area};
-use crate::palette::{BAD, HILL, NIGHT};
+use crate::palette::{BAD, GOLD, HILL, INK, NIGHT};
 use crate::text::pen;
 use game_core::{Cabinet, Fight, Game, Scene, text};
 use game_save::Progress;
@@ -30,8 +30,27 @@ pub(crate) struct Feel {
     pub(crate) shake: u32,
     pub(crate) best: u32,
     pub(crate) away: bool,
-    pub(crate) muted: bool,
     pub(crate) wide: bool,
+    pub(crate) quiet: Quiet,
+}
+
+#[doc = "What the player turned off: the sound, and the flashes and shaking."]
+#[derive(Debug, Clone, Copy, Default)]
+pub(crate) struct Quiet {
+    pub(crate) muted: bool,
+    pub(crate) calm: bool,
+}
+
+impl Quiet {
+    #[doc = "The switches as the save keeps them."]
+    pub(crate) fn row(self) -> Vec<u32> {
+        [self.muted, self.calm].map(u32::from).to_vec()
+    }
+
+    pub(crate) fn of_row(off: &[u32]) -> Self {
+        let held = |at: usize| off.get(at).is_some_and(|held| *held > 0);
+        Self { muted: held(0), calm: held(1) }
+    }
 }
 
 #[derive(Debug, Clone)]
@@ -46,7 +65,7 @@ pub(crate) fn draw(shown: &Shown) -> Canvas {
     let mut canvas = Canvas::default();
     scenery(&mut canvas);
     screen(&mut canvas, shown);
-    warn(&mut canvas, shown);
+    notices(&mut canvas, shown);
     if shown.feel.shake > 0 {
         canvas.shake(if (shown.feel.shake / 40).is_multiple_of(2) { 3.0 } else { -3.0 });
     }
@@ -63,12 +82,25 @@ fn screen(canvas: &mut Canvas, shown: &Shown) {
     }
 }
 
+fn notices(canvas: &mut Canvas, shown: &Shown) {
+    warn(canvas, shown);
+    if shown.game.paused() {
+        paused(canvas);
+    }
+}
+
 #[doc = "Tells that the progress could not be saved, on the pages with room for it at the top."]
 fn warn(canvas: &mut Canvas, shown: &Shown) {
     let roomy = matches!(shown.game.scene(), Scene::Title(_) | Scene::Renew(_) | Scene::Report(_));
     if shown.unsaved && roomy {
         canvas.centred(text("unsaved"), pen(1.0, BAD).at(0.0, 2.0));
     }
+}
+
+fn paused(canvas: &mut Canvas) {
+    canvas.rect(area(70.0, 62.0, (180.0, 50.0)), NIGHT);
+    canvas.centred(text("paused"), pen(2.0, GOLD).at(0.0, 70.0));
+    canvas.centred(text("resume"), pen(1.0, INK).at(0.0, 96.0));
 }
 
 fn playing(canvas: &mut Canvas, shown: &Shown, scene: &Scene) {

@@ -1,6 +1,15 @@
 use crate::Side;
 use crate::foe::{Foe, Kind};
 
+#[doc = "What a run of keys without a slip does besides knocking its owner out."]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Technique {
+    #[doc = "Keys of one hand: the other attackers are thrown back."]
+    Sweep,
+    #[doc = "One key of each hand: more fury."]
+    Twin,
+}
+
 #[doc = "One hit, for the front end to animate."]
 #[derive(Debug, Clone, Copy)]
 pub struct Blow {
@@ -16,6 +25,8 @@ pub struct Blow {
     pub points: u32,
     #[doc = "True when the foe fell."]
     pub down: bool,
+    #[doc = "The technique it finished, if any."]
+    pub technique: Option<Technique>,
     #[doc = "Milliseconds since the hit."]
     pub age: u32,
 }
@@ -24,6 +35,6 @@ impl Blow {
     #[doc = "A blow on a foe where it stands now, before it is known what it did."]
     pub(super) fn on(foe: &Foe) -> Self {
         let (side, closeness, kind) = (foe.side(), foe.closeness(), foe.kind);
-        Self { key: None, side, closeness, kind, points: 0, down: false, age: 0 }
+        Self { key: None, side, closeness, kind, points: 0, down: false, technique: None, age: 0 }
     }
 }

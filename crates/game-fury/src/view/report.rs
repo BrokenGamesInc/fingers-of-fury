@@ -4,21 +4,29 @@ use crate::bosses::BOSSES;
 use crate::canvas::Canvas;
 use crate::palette::{DIM, GOLD, INK};
 use crate::text::{pen, width};
-use game_core::{Mode, Quiz, Report, text};
+use game_core::{Mode, Quiz, Report, Task, text};
 
 fn headline(report: &Report) -> &'static str {
     if report.champion { text("champion") } else { outcome(report) }
 }
 
 fn outcome(report: &Report) -> &'static str {
-    let (short, done) = if report.practice.is_some() {
+    let (short, done) = match report.task {
+        Task::Review => ("warmed", "warmed"),
+        Task::Scroll => ("scrolled", "scrolled"),
+        Task::Lesson => ways(report),
+    };
+    text(if report.passed { done } else { short })
+}
+
+const fn ways(report: &Report) -> (&'static str, &'static str) {
+    if report.practice.is_some() {
         practised(report.mode)
     } else if report.guided {
         taught(report.mode)
     } else {
         names(report.mode)
-    };
-    text(if report.passed { done } else { short })
+    }
 }
 
 const fn practised(mode: Option<Mode>) -> (&'static str, &'static str) {
@@ -41,7 +49,7 @@ const fn names(mode: Option<Mode>) -> (&'static str, &'static str) {
 fn lines(report: &Report) -> Vec<String> {
     let (tally, plain) = (&report.tally, report.practice.is_none());
     let count = |name: &str, count: u32| format!("{} {count}", text(name));
-    let right = report.first_try.map_or_else(|| count("accuracy", tally.accuracy()), first_try);
+    let right = first_try(report).unwrap_or_else(|| count("accuracy", tally.accuracy()));
     let counts = [right, count("chain", tally.chain), count("speed", tally.speed())];
     let reached = report.mode.filter(|_| plain).map(|_| reached(report));
     let advice = report.advice().map(|held| sentence(held.trouble));
@@ -50,10 +58,11 @@ fn lines(report: &Report) -> Vec<String> {
 }
 
 #[doc = "What a test is judged by, and what it takes when that was not enough."]
-fn first_try(right: u32) -> String {
-    let (all, needed) = (Quiz::prompts(), Quiz::needed());
+fn first_try(report: &Report) -> Option<String> {
+    let (right, all, needed) = (report.first_try?, Quiz::prompts(), Quiz::needed());
     let line = format!("{} {right} {} {all}", text("firsttry"), text("of"));
-    if right < needed { format!("{line}, {} {needed}", text("need")) } else { line }
+    let short = right < needed && report.task == Task::Lesson;
+    Some(if short { format!("{line}, {} {needed}", text("need")) } else { line })
 }
 
 #[doc = "The keys a failed test asks for again."]
@@ -70,9 +79,18 @@ fn changed(report: &Report) -> Option<String> {
     Some(format!("{name}  {unit}  {} {before}  {} {now}", text("before"), text("now")))
 }
 
+#[doc = "The champion of the games has mastered the keys only once every lesson is learned."]
+fn mastery(unlearned: usize) -> String {
+    if unlearned == 0 {
+        text("master").to_owned()
+    } else {
+        format!("{} {unlearned}", text("pupil"))
+    }
+}
+
 fn reached(report: &Report) -> String {
     if report.champion {
-        return text("master").to_owned();
+        return mastery(report.unlearned);
     }
     let game = text(&format!("game{}", report.cabinet.number()));
     format!("{game}  {} {}", text("level"), report.level)

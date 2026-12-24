@@ -20,6 +20,10 @@ pub struct Progress {
     pub habits: Vec<u32>,
     #[doc = "The number of the game played last."]
     pub seat: u32,
+    #[doc = "The day of the last lesson learned or warm-up done, counted from 1970."]
+    pub warmed: u32,
+    #[doc = "What the player turned off: a one for no sound, then a one for no shaking."]
+    pub off: Vec<u32>,
 }
 
 const LEARNED: &str = "\nlearned";
@@ -57,7 +61,8 @@ impl Progress {
         if newer.habits.first() >= self.habits.first() {
             self.habits.clone_from(&newer.habits);
         }
-        Self { seat: newer.seat, ..self }
+        let (warmed, off) = (self.warmed.max(newer.warmed), newer.off.clone());
+        Self { seat: newer.seat, warmed, off, ..self }
     }
 }
 
@@ -92,13 +97,25 @@ fn numbers<'a>(parts: impl Iterator<Item = &'a str>) -> Vec<u32> {
     parts.map(|part| part.parse().unwrap_or(0)).collect()
 }
 
+fn first<'a>(parts: impl Iterator<Item = &'a str>) -> u32 {
+    numbers(parts).first().copied().unwrap_or(0)
+}
+
 fn row<'a>(progress: Progress, mut parts: impl Iterator<Item = &'a str>) -> Progress {
-    match parts.next() {
-        Some("best") => Progress { best: numbers(parts), ..progress },
-        Some("stars") => Progress { stars: numbers(parts), ..progress },
-        Some("learned") => Progress { learned: numbers(parts), ..progress },
-        Some("habits") => Progress { habits: numbers(parts), ..progress },
-        Some("seat") => Progress { seat: numbers(parts).first().copied().unwrap_or(0), ..progress },
+    match parts.next().unwrap_or_default() {
+        "best" => Progress { best: numbers(parts), ..progress },
+        "stars" => Progress { stars: numbers(parts), ..progress },
+        "learned" => Progress { learned: numbers(parts), ..progress },
+        "habits" => Progress { habits: numbers(parts), ..progress },
+        "off" => Progress { off: numbers(parts), ..progress },
+        name => single(progress, (name, first(parts))),
+    }
+}
+
+fn single(progress: Progress, (name, number): (&str, u32)) -> Progress {
+    match name {
+        "seat" => Progress { seat: number, ..progress },
+        "warmed" => Progress { warmed: number, ..progress },
         _ => progress,
     }
 }
@@ -112,17 +129,24 @@ fn second(numbers: &[u32]) -> Progress {
     Progress { best: best.to_vec(), stars, ..Progress::default() }
 }
 
-#[doc = "The text a progress saves as."]
-#[must_use]
-pub fn encode(progress: &Progress) -> String {
-    let rows = [
+fn rows(progress: &Progress) -> [(&str, &[u32]); 5] {
+    [
         ("best", progress.best.as_slice()),
         ("stars", &progress.stars),
         ("learned", &progress.learned),
         ("habits", &progress.habits),
-        ("seat", &[progress.seat]),
-    ];
-    rows.iter().fold("v3".to_owned(), |text, (name, numbers)| line(text + "\n" + name, numbers))
+        ("off", &progress.off),
+    ]
+}
+
+#[doc = "The text a progress saves as."]
+#[must_use]
+pub fn encode(progress: &Progress) -> String {
+    let lists = rows(progress);
+    let text =
+        lists.iter().fold("v3".to_owned(), |text, (name, held)| line(text + "\n" + name, held));
+    let text = line(text + "\nseat", &[progress.seat]);
+    line(text + "\nwarmed", &[progress.warmed])
 }
 
 fn line(text: String, numbers: &[u32]) -> String {

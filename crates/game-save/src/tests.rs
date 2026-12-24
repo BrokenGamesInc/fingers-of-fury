@@ -8,7 +8,15 @@ fn a_progress_survives_a_round_trip_through_a_file() {
     let path =
         std::env::temp_dir().join(format!("finger-save-{}", std::process::id())).join("s.txt");
     let (best, stars, habits) = (vec![10, 200], vec![1, 3], vec![90, 4, 0, 7]);
-    let progress = Progress { best, stars, learned: vec![1, 0, 1], habits, seat: 2 };
+    let progress = Progress {
+        best,
+        stars,
+        learned: vec![1, 0, 1],
+        habits,
+        seat: 2,
+        warmed: 20_000,
+        off: vec![1, 0],
+    };
     write(&path, &progress).unwrap();
     assert_eq!(read(&path).unwrap(), progress);
     std::fs::remove_dir_all(path.parent().unwrap()).unwrap();

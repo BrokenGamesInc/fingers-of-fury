@@ -31,7 +31,7 @@ impl Game {
     pub(super) fn open_run(&mut self) {
         let mut plan = self.plan(Mode::Real);
         plan.lean.last = self.past.unlearned(self.lesson + 1).map(|lesson| lesson - 1);
-        self.guided = false;
+        self.moment.guided = false;
         self.open_with(plan);
     }
 
@@ -39,7 +39,7 @@ impl Game {
     pub(super) fn open_lesson_run(&mut self, mode: Mode) {
         let mut plan = self.plan(mode);
         plan.lean.last = Some(self.lesson);
-        self.guided = true;
+        self.moment.guided = true;
         self.open_with(plan);
     }
 
@@ -72,6 +72,12 @@ impl Game {
         let drill = Drill::new(&practice, &self.past.habits, seed);
         self.practice = Some(practice);
         self.scene = Scene::Drill(Box::new(drill));
+    }
+
+    pub(super) fn open_scroll(&mut self) {
+        let (known, seed) = (self.past.known(), self.seed());
+        self.practice = None;
+        self.scene = Scene::Drill(Box::new(Drill::scroll(&known, seed)));
     }
 
     pub(super) fn open_practice(&mut self, practice: Practice) {

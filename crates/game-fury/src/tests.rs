@@ -1,4 +1,5 @@
 mod arcade;
+mod calm;
 mod pages;
 mod run;
 mod words;
