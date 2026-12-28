@@ -1,9 +1,9 @@
 #![forbid(unsafe_code)]
-#![doc = "A new day opens with a warm-up over old keys, a run can be held, and scrolls ask for whole sentences."]
+#![doc = "A new day opens with a warm-up over old keys, and a run can be held."]
 
 mod learner;
 
-use game_core::{Cabinet, Drill, Game, Item, Key, Mode, Past, Report, Scene, Task, lesson_count};
+use game_core::{Cabinet, Game, Key, Mode, Past, Scene, Task, lesson_count};
 use learner::{novice, pass, played, report, returning, type_until};
 
 fn next_day(levels: usize) -> Game {
@@ -92,58 +92,6 @@ fn a_held_run_of_any_game_stands_still_until_space() {
 
 fn seat(cabinet: Cabinet) -> u32 {
     u32::try_from(cabinet.number()).unwrap_or(0)
-}
-
-fn scroll(past: Past, seed: u64) -> Game {
-    let mut game = Game::returning(seed, past);
-    while !matches!(game.scene(), Scene::Title(Item::Scrolls)) {
-        game.press(Key::Move(1));
-    }
-    game.press(Key::Space);
-    game
-}
-
-fn drill(game: &Game) -> &Drill {
-    let Scene::Drill(drill) = game.scene() else { unreachable!("{:?}", game.scene()) };
-    drill
-}
-
-#[test]
-fn a_scroll_is_three_sentences_of_learned_keys_and_ends_back_on_its_line() {
-    for (lessons, seed) in
-        (5..=lesson_count()).flat_map(|held| (0..20).map(move |seed| (held, seed)))
-    {
-        let past = Past { learned: vec![1; lessons], ..Past::default() };
-        let mut game = scroll(past, seed);
-        let mut lines = Vec::new();
-        while let Scene::Drill(drill) = game.scene() {
-            assert!(drill.known, "{lessons} lessons are enough for a scroll");
-            if lines.last() != Some(&drill.line) {
-                lines.push(drill.line.clone());
-            }
-            learner::step(&mut game, None);
-        }
-        let known = game_core::keys_of(lessons - 1);
-        assert!(lines.concat().iter().all(|key| *key == b' ' || known.contains(key)));
-        assert_eq!(lines.len(), 3, "{lines:?}");
-        assert!(held(&game).task == Task::Scroll && held(&game).passed);
-        pass(&mut game, 50);
-        game.press(Key::Space);
-        assert!(matches!(game.scene(), Scene::Title(Item::Scrolls)));
-    }
-}
-
-fn held(game: &Game) -> &Report {
-    let Scene::Report(report) = game.scene() else { unreachable!("{:?}", game.scene()) };
-    report
-}
-
-#[test]
-fn a_beginner_gets_a_home_row_scroll_marked_as_not_known_and_can_leave_it() {
-    let mut game = scroll(Past::default(), 1);
-    assert!(!drill(&game).known);
-    game.press(Key::Escape);
-    assert!(matches!(game.scene(), Scene::Title(Item::Scrolls)));
 }
 
 #[test]

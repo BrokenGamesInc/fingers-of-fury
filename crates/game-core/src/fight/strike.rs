@@ -32,10 +32,10 @@ impl Fight {
 
     fn land(&mut self, at: usize) -> Cue {
         self.record.tally.hit();
-        let combo = self.record.tally.combo;
         let Some(foe) = self.foes.get_mut(at) else { return Cue::Good };
-        let blow = struck(foe, combo);
+        let blow = struck(foe);
         let points = self.score_hit(at, blow.closeness);
+        self.warm(blow.closeness);
         self.perform(blow.technique);
         self.blows.push(Blow { points, ..blow });
         if blow.down { Cue::Knockout } else { Cue::Good }
@@ -83,6 +83,7 @@ impl Fight {
 
     fn whiff(&mut self, key: u8) -> Cue {
         self.record.slip(self.meant(key));
+        self.foes.iter_mut().for_each(|foe| foe.slipped |= foe.done > 0);
         if self.mode == Mode::Spar || !self.record.drain() {
             return Cue::Wrong;
         }
@@ -91,16 +92,15 @@ impl Fight {
     }
 }
 
-fn struck(foe: &mut Foe, combo: u32) -> Blow {
+fn struck(foe: &mut Foe) -> Blow {
     let blow = Blow { key: foe.wants(), ..Blow::on(foe) };
     stagger(foe);
-    Blow { down: foe.wants().is_none(), technique: finished(foe, combo), ..blow }
+    Blow { down: foe.wants().is_none(), technique: finished(foe), ..blow }
 }
 
-#[doc = "The technique of an attacker whose keys were all typed in a row without a slip."]
-fn finished(foe: &Foe, combo: u32) -> Option<Technique> {
-    let keys = u32::try_from(foe.word.len()).unwrap_or(u32::MAX);
-    let clean = foe.wants().is_none() && keys > 1 && combo >= keys;
+#[doc = "The technique of an attacker with no slip after its first key. Hits on others in between are fine."]
+fn finished(foe: &Foe) -> Option<Technique> {
+    let clean = foe.wants().is_none() && foe.word.len() > 1 && !foe.slipped;
     match foe.kind {
         Kind::Guard if clean => Some(Technique::Sweep),
         Kind::Dodger if clean => Some(Technique::Twin),

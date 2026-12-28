@@ -29,6 +29,8 @@
 - A pause: Esc holds a run, Space goes on and a second Esc leaves.
 - A blank keyboard in every test until a slip, a daily warm-up over old keys, and scrolls of whole sentences.
 - Two techniques in Finger Fight for clean typing: a sweep that throws attackers back and a twin strike.
+- A fight that gets faster for early hits, and that a slip never slows down.
+- Scrolls that ask for the newest keys while lessons remain.
 - F3 to turn off flashes and shaking. That and the sound are kept in the save.
 - An ending that says how many lessons are left, and gives every key only when all tests are passed.
 - The space bar, taught with the thumbs in the first lesson and typed in every exercise.

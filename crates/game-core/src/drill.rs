@@ -1,4 +1,4 @@
-use crate::data::{clean, keys_of, text};
+use crate::data::{clean, keys_of, lesson_count, text};
 use crate::pool::{Lean, Pool};
 use crate::practice::Practice;
 use crate::rng::Rng;
@@ -16,6 +16,28 @@ const HOME_ROW: usize = 4;
 fn sentences(known: &[u8]) -> Vec<&'static str> {
     let fits = |line: &&str| line.bytes().all(|key| key == b' ' || known.contains(&key));
     text("scrolls").split('|').filter(fits).collect()
+}
+
+#[doc = "The keys of the newest lesson learned, or none once every lesson is."]
+fn newest(known: &[u8]) -> &[u8] {
+    let all = keys_of(lesson_count() - 1).len();
+    if known.len() < all { known.rchunks(2).next().unwrap_or_default() } else { &[] }
+}
+
+#[doc = "Takes out one of the sentences that hold a key, when any does."]
+fn taken(held: &mut Vec<&'static str>, key: u8, rng: &mut Rng) -> Option<&'static str> {
+    let holds = |at: &usize| held.get(*at).is_some_and(|line| line.as_bytes().contains(&key));
+    let fit: Vec<usize> = (0..held.len()).filter(holds).collect();
+    (!fit.is_empty()).then(|| held.swap_remove(rng.pick(&fit)))
+}
+
+#[doc = "Three sentences, with one for each of these keys that any of them holds."]
+fn chosen(mut held: Vec<&'static str>, keys: &[u8], rng: &mut Rng) -> Vec<&'static str> {
+    let mut sentences: Vec<_> = keys.iter().filter_map(|key| taken(&mut held, *key, rng)).collect();
+    while sentences.len() < SENTENCES {
+        sentences.push(held.swap_remove(rng.below(held.len())));
+    }
+    sentences
 }
 
 #[doc = "A typing exercise made for one trouble. Every new line is written from how the last ones went."]
@@ -55,13 +77,14 @@ impl Drill {
     }
 
     #[doc = "A scroll of sentences that need no other keys than these, or the easiest ones when there are none."]
-    pub(crate) fn scroll(known: &[u8], seed: u64) -> Self {
-        let (mut rng, mut held) = (Rng::new(seed), sentences(known));
+    pub(crate) fn scroll(keys: &[u8], seed: u64) -> Self {
+        let (mut rng, mut held) = (Rng::new(seed), sentences(keys));
         let known = held.len() >= SENTENCES;
         if !known {
             held = sentences(&keys_of(HOME_ROW));
         }
-        let sentences = (0..SENTENCES).map(|_| held.swap_remove(rng.below(held.len()))).collect();
+        let new_keys = newest(if known { keys } else { &[] });
+        let sentences = chosen(held, new_keys, &mut rng);
         Self { scroll: true, known, sentences, rng, ..Self::default() }.opened()
     }
 
@@ -117,7 +140,7 @@ impl Drill {
         let clean = self.slipped <= 1;
         self.lines += 1;
         self.clean += u32::from(clean);
-        let length = if clean { self.length + 1 } else { self.length - 1 };
+        let length = if clean { self.length + 1 } else { self.length.saturating_sub(1) };
         self.length = length.clamp(SHORTEST, LONGEST);
         Cue::Clear
     }

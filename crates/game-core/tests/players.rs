@@ -120,6 +120,20 @@ fn a_careful_beginner_passes() {
     }
 }
 
+#[doc = "The levels reached in one run for every seed, added up."]
+fn reached(skill: Skill) -> usize {
+    SEEDS.iter().map(|seed| real(*seed, skill).level).sum()
+}
+
+#[test]
+fn slips_never_take_a_run_further_than_clean_typing() {
+    for reaction in [1000, 700, 500] {
+        let [clean, rare, often] =
+            [0, 20, 12].map(|slip| reached(Skill { reaction, slip, ..SLOW }));
+        assert!(clean >= rare && clean >= often, "{reaction} ms: {clean} {rare} {often}");
+    }
+}
+
 fn first_stage_score(seed: u64, skill: Skill) -> u32 {
     let mut game = Game::new(seed, 1);
     game.press(Key::Tab);

@@ -9,7 +9,8 @@ const BOSS_KEYS: u32 = 12;
 const MOST_BOSS_KEYS: u32 = 30;
 const BOSS_MORE_MS: u32 = 800;
 const SLOPE: u32 = 3;
-const HOT: u32 = 20;
+const EARLY: u32 = 600;
+const HOT: u32 = 40;
 const MOST_HEAT: u32 = 8;
 const HEAT_SPEED: u32 = 30;
 
@@ -25,7 +26,13 @@ impl Fight {
     }
 
     fn heat(&self) -> u32 {
-        if self.mode == Mode::Spar { 0 } else { (self.record.tally.combo / HOT).min(MOST_HEAT) }
+        if self.mode == Mode::Spar { 0 } else { self.field.warmth / HOT }
+    }
+
+    #[doc = "Early hits in a row make the fight hotter. A slip never cools it, or slipping would win a rest."]
+    pub(super) fn warm(&mut self, closeness: u32) {
+        let early = closeness < EARLY && self.record.tally.combo > 1;
+        self.field.warmth = (self.field.warmth + u32::from(early)).min(HOT * MOST_HEAT);
     }
 
     fn pack(&self) -> usize {
@@ -46,7 +53,8 @@ impl Fight {
         let keys = self.word(kind);
         let travel = self.travel(kind);
         let (number, world) = (self.field.number, self.keys_lesson() / WORLD);
-        self.foes.push(Foe { kind, word: keys, done: 0, age: 0, travel, number, world });
+        let (done, slipped, age) = (0, false, 0);
+        self.foes.push(Foe { kind, word: keys, done, slipped, age, travel, number, world });
         self.field.number += 1;
         self.field.wait = self.quicken(SPAWN_MS);
     }

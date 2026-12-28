@@ -54,6 +54,7 @@ impl Fight {
         self.record.tally.combo = 0;
         self.record.since_mistake = 0;
         self.field.hurt = true;
+        self.field.warmth /= 2;
         self.push_back();
         if self.mode == Mode::Real {
             self.record.lives = self.record.lives.saturating_sub(1);

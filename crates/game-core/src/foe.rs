@@ -32,6 +32,8 @@ pub struct Foe {
     pub word: Vec<u8>,
     #[doc = "How many of them were already struck."]
     pub done: usize,
+    #[doc = "True once a wrong key came between its keys."]
+    pub slipped: bool,
     #[doc = "Milliseconds it has been coming."]
     pub age: u32,
     #[doc = "Milliseconds it takes to reach the hero."]

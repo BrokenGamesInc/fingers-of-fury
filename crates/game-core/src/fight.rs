@@ -73,6 +73,7 @@ struct Field {
     wait: u32,
     freeze: u32,
     hurt: bool,
+    warmth: u32,
 }
 
 impl Fight {
