@@ -63,6 +63,7 @@ impl Shown {
     #[doc = "Writes the progress down and remembers whether that failed."]
     pub(crate) fn save(&mut self, path: &Path) {
         self.unsaved = write(path, &self.progress).is_err();
+        self.stayed &= self.unsaved;
     }
 
     #[doc = "Saves on the way out of a page when there is something new, or something an earlier save could not write."]

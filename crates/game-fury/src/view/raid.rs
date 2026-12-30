@@ -15,8 +15,7 @@ pub(super) fn raid(canvas: &mut Canvas, raid: &Raid, feel: Feel) {
     hero(canvas, raid);
     star(canvas, raid);
     raid.bombs.iter().for_each(|bomb| fuse(canvas, bomb, feel));
-    let taken = awake(canvas, raid);
-    flying(canvas, raid, taken);
+    prompts(canvas, raid);
 }
 
 fn sky(canvas: &mut Canvas, raid: &Raid, feel: Feel) {
@@ -71,26 +70,53 @@ const fn scale(held: &Raider) -> &'static [&'static str] {
     if held.home.0 == 0 { &HEAD } else { &SCALE }
 }
 
-#[doc = "Draws the prompts of the raiders and gives what they cover."]
-fn awake(canvas: &mut Canvas, raid: &Raid) -> Vec<Area> {
-    let awake = raid.raiders.iter().filter(|held| !held.code.is_empty());
-    awake.map(|held| prompt(canvas, held, &raid.typed)).collect()
+#[doc = "A label of the raid: what it says, where it goes and whether it presses."]
+pub(crate) struct Label<'a> {
+    pub(crate) code: &'a [u8],
+    pub(crate) at: (f32, f32),
+    pub(crate) urgent: bool,
 }
 
-fn prompt(canvas: &mut Canvas, held: &Raider, typed: &[u8]) -> Area {
+#[doc = "Every label of the raid: the prompts of the raiders, then those of what flies, kept clear of them."]
+pub(crate) fn labels(raid: &Raid) -> Vec<Label<'_>> {
+    let awake = raid.raiders.iter().filter(|held| !held.code.is_empty());
+    let mut held: Vec<Label<'_>> = awake.map(prompt).collect();
+    let taken = held.iter().map(|label| rect(label.code, label.at));
+    let mut taken: Vec<Area> = taken.chain(raid.lantern.as_ref().map(lamp)).collect();
+    for flyer in flyers(raid) {
+        held.push(kept_clear(flyer, &mut taken));
+    }
+    held
+}
+
+type Flying<'a> = (&'a Flyer, (f32, f32), bool);
+
+fn kept_clear<'a>((flyer, aside, urgent): Flying<'a>, taken: &mut Vec<Area>) -> Label<'a> {
+    let from = (px(flyer.at.0), px(flyer.at.1));
+    let at = placed(&flyer.code, (from, aside), taken);
+    taken.push(rect(&flyer.code, at));
+    Label { code: &flyer.code, at, urgent }
+}
+
+#[doc = "What the lantern itself covers."]
+fn lamp(lantern: &Flyer) -> Area {
+    area(px(lantern.at.0) - 7.0, px(lantern.at.1) - 3.0, (14.0, 12.0))
+}
+
+#[doc = "What flies with a label: where the label likes to sit, and whether it presses."]
+fn flyers(raid: &Raid) -> impl Iterator<Item = Flying<'_>> {
+    let bombs = raid.bombs.iter().map(|flyer| (flyer, (12.0, -6.0), true));
+    bombs.chain(raid.lantern.iter().map(|flyer| (flyer, (30.0, -2.0), false)))
+}
+
+fn prompt(held: &Raider) -> Label<'_> {
     let above = held.rank == Rank::Scale && held.home.0 % 2 == 1;
     let at = (px(held.at.0), px(held.at.1) + if above { -20.0 } else { 7.0 });
-    let urgent = held.mood != Mood::Marching;
-    tag(canvas, Tag { code: &held.code, typed, at, urgent });
-    rect(&held.code, at)
+    Label { code: &held.code, at, urgent: held.mood != Mood::Marching }
 }
 
-fn flying(canvas: &mut Canvas, raid: &Raid, mut taken: Vec<Area>) {
-    let bombs = raid.bombs.iter().map(|held| (held, true));
-    let lantern = raid.lantern.iter().map(|held| (held, false));
-    for (Flyer { at: (x, y), code }, urgent) in bombs.chain(lantern) {
-        let at = placed(code, (px(*x), px(*y)), &taken);
-        taken.push(rect(code, at));
+fn prompts(canvas: &mut Canvas, raid: &Raid) {
+    for Label { code, at, urgent } in labels(raid) {
         tag(canvas, Tag { code, typed: &raid.typed, at, urgent });
     }
 }

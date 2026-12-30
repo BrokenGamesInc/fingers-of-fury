@@ -11,7 +11,7 @@ mod hud;
 mod learn;
 mod maze;
 mod menu;
-mod raid;
+pub(crate) mod raid;
 mod report;
 pub(crate) mod tags;
 mod title;
@@ -110,6 +110,7 @@ fn notices(canvas: &mut Canvas, shown: &Shown) {
 fn warn(canvas: &mut Canvas, shown: &Shown) {
     let roomy = matches!(shown.game.scene(), Scene::Title(_) | Scene::Renew(_) | Scene::Report(_));
     if let Some(said) = warning(shown, roomy) {
+        canvas.rect(area(40.0, 0.0, (240.0, 14.0)), NIGHT);
         canvas.centred(text(said), pen(1.0, BAD).at(0.0, 2.0));
     }
 }

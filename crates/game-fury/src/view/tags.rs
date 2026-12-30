@@ -34,15 +34,33 @@ pub(crate) fn rect(code: &[u8], at: (f32, f32)) -> Area {
     area(left - 3.0, top - 2.0, (wide(code) + 6.0, 14.5))
 }
 
+#[doc = "A place on the canvas, or a step from one."]
+type Spot = (f32, f32);
+
 #[doc = "The places tried for the label of something flying, from the best: beside it, under it, over it."]
-const AROUND: [(f32, f32); 5] =
-    [(12.0, -6.0), (-12.0, -6.0), (0.0, 8.0), (0.0, -20.0), (0.0, -36.0)];
+const AROUND: [(f32, f32); 14] = [
+    (12.0, -6.0),
+    (-12.0, -6.0),
+    (0.0, 8.0),
+    (0.0, -20.0),
+    (0.0, -36.0),
+    (0.0, 24.0),
+    (44.0, -6.0),
+    (-44.0, -6.0),
+    (44.0, 10.0),
+    (-44.0, 10.0),
+    (44.0, -22.0),
+    (-44.0, -22.0),
+    (0.0, -52.0),
+    (0.0, 40.0),
+];
 
 #[doc = "Where the label of something flying goes so that it covers none of those taken."]
-pub(crate) fn placed(code: &[u8], (x, y): (f32, f32), taken: &[Area]) -> (f32, f32) {
-    let spots = AROUND.map(|(dx, dy)| (x + dx, y + dy));
-    let free = |at: &(f32, f32)| !taken.iter().any(|held| held.meets(rect(code, *at)));
-    spots.into_iter().find(free).unwrap_or((x + 12.0, y - 6.0))
+pub(crate) fn placed(code: &[u8], (from, aside): (Spot, Spot), taken: &[Area]) -> Spot {
+    let beside = |(dx, dy): Spot| (from.0 + dx, from.1 + dy);
+    let free = |at: &Spot| !taken.iter().any(|held| held.meets(rect(code, *at)));
+    let mut spots = std::iter::once(aside).chain(AROUND).map(beside);
+    spots.find(free).unwrap_or_else(|| beside(aside))
 }
 
 pub(super) fn tag(canvas: &mut Canvas, tag: Tag<'_>) {
