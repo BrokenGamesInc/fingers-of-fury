@@ -76,10 +76,19 @@ impl Shown {
     pub(crate) fn renew(&mut self, path: &Path) -> bool {
         self.store(path);
         self.unsaved = self.unsaved || shelve(path).is_err();
-        if !self.unsaved {
+        let ready = !self.unsaved;
+        if ready {
             self.progress = Progress { off: self.feel.quiet.row(), ..Progress::default() };
         }
-        !self.unsaved
+        ready
+    }
+
+    #[doc = "Saves before the game closes and says whether to close. A failed save holds the game open once, to be told."]
+    pub(crate) fn leave(&mut self, path: &Path) -> bool {
+        self.store(path);
+        let go = !self.unsaved || self.stayed;
+        self.stayed = true;
+        go
     }
 
     #[doc = "True where the space bar itself is being typed, so that no other key may stand in for it."]

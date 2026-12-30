@@ -44,6 +44,12 @@
 
 ### Fixed
 
+- Brick Dojo takes the first key of a code typed twice as a slip.
+- Spirit Maze gives nothing for a turn that is not shown.
+- Sky Raid keeps the labels of bombs and the lantern clear of the other prompts.
+- Calm mode stops blinking as well as flashes and shaking.
+- Saves from the first version are taken in, a save that cannot be read is told and kept, a failed
+  save holds the game open once, and two open games no longer overwrite each other.
 - scripts/workspace.py wrote CRLF paths on Windows, so unsafe.sh, purity.sh and levels.sh read paths with a trailing carriage return.
 - scripts/release.sh made a lightweight tag, which git push --follow-tags leaves behind, so a release never started.
 - The scripts that rewrite files wrote CRLF on Windows, so prose.sh refused the push after a release.

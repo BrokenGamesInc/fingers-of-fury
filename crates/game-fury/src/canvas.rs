@@ -11,6 +11,14 @@ pub(crate) struct Area {
     pub(crate) tall: f32,
 }
 
+impl Area {
+    #[doc = "True when two areas share some of the canvas."]
+    pub(crate) fn meets(self, other: Self) -> bool {
+        let across = self.x < other.x + other.wide && other.x < self.x + self.wide;
+        across && self.y < other.y + other.tall && other.y < self.y + self.tall
+    }
+}
+
 pub(crate) const fn area(x: f32, y: f32, size: (f32, f32)) -> Area {
     Area { x, y, wide: size.0, tall: size.1 }
 }

@@ -42,8 +42,14 @@ impl Wall {
     fn aimed(&self, key: u8) -> Option<(usize, Prize)> {
         let going = self.lanes.typing.map(|(lane, _)| lane);
         let going = going.filter(|lane| self.lanes.next_of(*lane) == Some(key));
-        let lane = going.or_else(|| self.lanes.started_by(key))?;
+        let lane = going.or_else(|| self.fresh_lane(key))?;
         self.prize(lane).map(|prize| (lane, prize))
+    }
+
+    #[doc = "The lane a key starts. A lane half typed cannot be started again by its first key."]
+    fn fresh_lane(&self, key: u8) -> Option<usize> {
+        let begun = |lane: &usize| self.lanes.typing.is_some_and(|(held, _)| held == *lane);
+        self.lanes.started_by(key).filter(|lane| !begun(lane))
     }
 
     fn prize(&self, lane: usize) -> Option<Prize> {

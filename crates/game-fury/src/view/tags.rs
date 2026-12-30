@@ -1,4 +1,4 @@
-use crate::canvas::{Canvas, area};
+use crate::canvas::{Area, Canvas, area};
 use crate::palette::{BAD, Colour, DIM, GOLD, INK, NIGHT};
 use crate::text::{pen, width};
 
@@ -23,10 +23,32 @@ const fn edge(tag: &Tag<'_>, done: usize) -> Colour {
     }
 }
 
+fn corner(code: &[u8], at: (f32, f32)) -> (f32, f32) {
+    let wide = wide(code);
+    ((at.0 - wide / 2.0).clamp(4.0, 316.0 - wide), at.1)
+}
+
+#[doc = "What a label covers, its border included."]
+pub(crate) fn rect(code: &[u8], at: (f32, f32)) -> Area {
+    let (left, top) = corner(code, at);
+    area(left - 3.0, top - 2.0, (wide(code) + 6.0, 14.5))
+}
+
+#[doc = "The places tried for the label of something flying, from the best: beside it, under it, over it."]
+const AROUND: [(f32, f32); 5] =
+    [(12.0, -6.0), (-12.0, -6.0), (0.0, 8.0), (0.0, -20.0), (0.0, -36.0)];
+
+#[doc = "Where the label of something flying goes so that it covers none of those taken."]
+pub(crate) fn placed(code: &[u8], (x, y): (f32, f32), taken: &[Area]) -> (f32, f32) {
+    let spots = AROUND.map(|(dx, dy)| (x + dx, y + dy));
+    let free = |at: &(f32, f32)| !taken.iter().any(|held| held.meets(rect(code, *at)));
+    spots.into_iter().find(free).unwrap_or((x + 12.0, y - 6.0))
+}
+
 pub(super) fn tag(canvas: &mut Canvas, tag: Tag<'_>) {
     let (wide, done) = (wide(tag.code), done(&tag));
-    let (left, top) = ((tag.at.0 - wide / 2.0).clamp(4.0, 316.0 - wide), tag.at.1);
-    canvas.rect(area(left - 3.0, top - 2.0, (wide + 6.0, 14.5)), edge(&tag, done));
+    let (left, top) = corner(tag.code, tag.at);
+    canvas.rect(rect(tag.code, tag.at), edge(&tag, done));
     canvas.rect(area(left - 2.0, top - 1.0, (wide + 4.0, 12.5)), NIGHT);
     code(canvas, (tag.code, |at| if at < done { GOLD } else { INK }), (left, top));
 }

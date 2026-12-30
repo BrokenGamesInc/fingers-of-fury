@@ -24,7 +24,7 @@ pub(super) struct Look {
 
 pub(super) fn look(level: usize, feel: Feel) -> Look {
     let tile = TILES.get(level / WORLD).copied().unwrap_or(DIM);
-    Look { tile, lit: (feel.clock / 180).is_multiple_of(2) }
+    Look { tile, lit: feel.lit(180) }
 }
 
 pub(super) fn maze(canvas: &mut Canvas, maze: &Maze, look: Look) {
@@ -147,13 +147,6 @@ fn hero(canvas: &mut Canvas, maze: &Maze) {
     }
 }
 
-#[doc = "A turn that leads off the board is not worth a label; the side gates are in the middle row."]
-fn inside(maze: &Maze, way: usize) -> bool {
-    let (from, to) = (maze.hero.cell, maze.grid.next(maze.hero.cell, way));
-    let through = (to.0 - from.0).abs() > 1;
-    (0..HIGH).contains(&to.1) && (!through || to.1 == HIGH / 2)
-}
-
 fn labels(canvas: &mut Canvas, maze: &Maze) {
     turns(canvas, maze);
     prey(canvas, maze);
@@ -163,7 +156,7 @@ fn turns(canvas: &mut Canvas, maze: &Maze) {
     let (x, y) = middle(maze.hero.spot());
     let aside: f32 = if maze.turns.iter().any(|code| code.len() > 1) { 21.0 } else { 17.0 };
     let turns = maze.turns.iter().zip(PLACES).enumerate();
-    for (_, (code, (dx, dy))) in turns.filter(|(way, _)| inside(maze, *way)) {
+    for (_, (code, (dx, dy))) in turns.filter(|(way, _)| maze.shows(*way)) {
         let at = (aside.mul_add(dx, x), 17.0_f32.mul_add(dy, y - 6.0));
         tag(canvas, Tag { code, typed: &maze.typed, at, urgent: false });
     }

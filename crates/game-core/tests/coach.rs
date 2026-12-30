@@ -29,7 +29,10 @@ fn all_told(games: &[Cabinet], flaw: Flaw) -> Vec<(Cabinet, u64, Vec<Trouble>)> 
                 .map(|held| (game, held))
         };
         let sittings = games.iter().flat_map(|game| sit(*game));
-        sittings.filter_map(|(game, (seed, run))| Some((game, seed, run.join().ok()?))).collect()
+        let finished = |run: std::thread::ScopedJoinHandle<'_, _>| {
+            run.join().unwrap_or_else(|panic| std::panic::resume_unwind(panic))
+        };
+        sittings.map(|(game, (seed, run))| (game, seed, finished(run))).collect()
     })
 }
 

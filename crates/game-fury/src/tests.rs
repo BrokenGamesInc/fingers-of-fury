@@ -1,5 +1,6 @@
 mod arcade;
 mod calm;
+mod faults;
 mod pages;
 mod run;
 mod words;
@@ -17,7 +18,14 @@ use miniquad::KeyCode;
 fn shown(level: usize) -> Shown {
     let mut progress = Progress::default();
     progress.record((0, 90));
-    Shown { game: Game::new(5, level), feel: Feel::default(), progress, unsaved: false }
+    Shown {
+        game: Game::new(5, level),
+        feel: Feel::default(),
+        progress,
+        unsaved: false,
+        unread: false,
+        stayed: false,
+    }
 }
 
 fn quads(shown: &Shown) -> usize {

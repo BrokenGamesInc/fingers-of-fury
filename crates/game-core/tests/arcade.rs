@@ -2,6 +2,7 @@
 #![doc = "Simulated players of the mini games: each game must be fair to a beginner, hard to master and safe from mashing."]
 
 mod cabinet;
+mod credit;
 mod masher;
 mod slips;
 
@@ -25,7 +26,10 @@ fn holding(check: impl Fn(u64) -> bool + Sync) -> usize {
                 move || check(seed)
             })
         });
-        runs.into_iter().filter_map(|run| run.join().ok()).filter(|held| *held).count()
+        runs.into_iter()
+            .map(|run| run.join().unwrap_or_else(|panic| std::panic::resume_unwind(panic)))
+            .filter(|held| *held)
+            .count()
     })
 }
 

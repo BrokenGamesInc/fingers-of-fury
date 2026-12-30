@@ -1,5 +1,5 @@
 use crate::place::path_from;
-use crate::{Progress, decode, encode, read, write};
+use crate::{Progress, decode, encode, load, read, write};
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 
@@ -134,4 +134,62 @@ fn one_bad_byte_costs_one_score_and_not_the_save() {
     let kept = Progress { best: vec![0, 20], seat: 2, ..Progress::default() };
     assert_eq!(read(&path).unwrap(), kept);
     std::fs::remove_dir_all(path.parent().unwrap()).unwrap();
+}
+
+#[test]
+fn a_save_that_names_its_lesson_counts_the_rows_already_passed() {
+    let learned = |text| decode(text).learned;
+    assert_eq!(learned("HomeKeys 40"), Vec::<u32>::new());
+    assert_eq!(learned("TopRow 500"), [1; 5]);
+    assert_eq!(learned("Last 900"), [1; 10]);
+}
+
+#[test]
+fn an_older_save_is_taken_in_only_while_there_is_no_newer_one() {
+    let (new, old) = (scratch("import-new"), scratch("import-old"));
+    std::fs::create_dir_all(old.parent().unwrap()).unwrap();
+    std::fs::write(&old, "TopRow 500").unwrap();
+    assert_eq!(load(&new, &old), (decode("TopRow 500"), false));
+    write(&new, &decode("Last 1")).unwrap();
+    assert_eq!(load(&new, &old).0.learned, [1; 10]);
+    for path in [new, old] {
+        std::fs::remove_dir_all(path.parent().unwrap()).unwrap();
+    }
+}
+
+#[test]
+fn a_file_that_is_not_a_save_is_put_aside_and_told() {
+    let path = scratch("garbled");
+    std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+    std::fs::write(&path, "garbled").unwrap();
+    assert_eq!(load(&path, Path::new("")), (Progress::default(), true));
+    assert_eq!(std::fs::read_to_string(path.with_file_name("save-old-1.txt")).unwrap(), "garbled");
+    std::fs::remove_dir_all(path.parent().unwrap()).unwrap();
+}
+
+#[test]
+fn a_save_that_cannot_be_read_is_told() {
+    let path = scratch("unread");
+    std::fs::create_dir_all(&path).unwrap();
+    assert_eq!(load(&path, Path::new("")), (Progress::default(), true));
+    std::fs::remove_dir_all(path.parent().unwrap()).unwrap();
+}
+
+#[test]
+fn each_running_game_writes_through_its_own_side_file() {
+    let side = crate::file::side_of(Path::new("a/save.txt"));
+    assert!(side.to_string_lossy().contains(&std::process::id().to_string()), "{side:?}");
+}
+
+#[test]
+fn a_new_start_does_not_bring_the_older_save_back() {
+    let (new, old) = (scratch("fresh-new"), scratch("fresh-old"));
+    std::fs::create_dir_all(old.parent().unwrap()).unwrap();
+    std::fs::write(&old, "TopRow 500").unwrap();
+    write(&new, &decode("Last 1")).unwrap();
+    crate::shelve(&new).unwrap();
+    assert_eq!(load(&new, &old), (Progress::default(), false));
+    for path in [new, old] {
+        std::fs::remove_dir_all(path.parent().unwrap()).unwrap();
+    }
 }

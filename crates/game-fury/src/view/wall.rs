@@ -24,10 +24,10 @@ const LANE_TOP: f32 = 152.0;
 
 pub(super) fn wall(canvas: &mut Canvas, wall: &Wall, feel: Feel) {
     canvas.rect(area(0.0, 38.0, (WIDE, 2.0)), DIM);
-    let lit = (feel.clock / 200).is_multiple_of(2);
+    let lit = feel.lit(200);
     let standing = wall.bricks.cells.iter().enumerate().filter(|(_, mark)| **mark != b'.');
     standing.for_each(|(place, mark)| brick(canvas, (place, *mark), lit));
-    wall.guard.iter().for_each(|held| guard(canvas, held));
+    wall.guard.iter().for_each(|held| guard(canvas, held, feel.quiet.calm));
     lanes(canvas, wall);
     moving(canvas, wall);
 }
@@ -67,8 +67,8 @@ fn stone(canvas: &mut Canvas, at: Area, mark: u8) {
     }
 }
 
-fn guard(canvas: &mut Canvas, guard: &Guard) {
-    let shake = if guard.since < 200 { 1.5 } else { 0.0 };
+fn guard(canvas: &mut Canvas, guard: &Guard, calm: bool) {
+    let shake = if guard.since < 200 && !calm { 1.5 } else { 0.0 };
     let (x, y) = (px(guard.at.0), px(guard.at.1));
     canvas.art(&GUARDIAN, stamp(x - 24.0 + shake, y - 16.5, 3.0));
     canvas.rect(area(x - 24.0, y - 20.0, (48.0, 2.0)), CAP);

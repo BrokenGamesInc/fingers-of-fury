@@ -44,7 +44,7 @@ impl Lane {
 
 impl Maze {
     #[doc = "The cell the hero can next turn in."]
-    fn standing(&self) -> Cell {
+    pub(super) fn standing(&self) -> Cell {
         match self.hero.way {
             Some(way) if self.hero.gone > 0 => self.grid.next(self.hero.cell, way),
             _ => self.hero.cell,

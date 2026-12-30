@@ -13,7 +13,7 @@ mod maze;
 mod menu;
 mod raid;
 mod report;
-mod tags;
+pub(crate) mod tags;
 mod title;
 mod wall;
 
@@ -32,6 +32,21 @@ pub(crate) struct Feel {
     pub(crate) away: bool,
     pub(crate) wide: bool,
     pub(crate) quiet: Quiet,
+}
+
+impl Feel {
+    #[doc = "Whether something that blinks every so many milliseconds is lit now. In a calm game it always is."]
+    pub(crate) const fn lit(self, ms: u32) -> bool {
+        self.quiet.calm || (self.clock / ms).is_multiple_of(2)
+    }
+
+    #[doc = "Turns flashes, shaking and blinking off or on."]
+    pub(crate) const fn turn_calm(&mut self) {
+        self.quiet.calm = !self.quiet.calm;
+        if self.quiet.calm {
+            (self.flash, self.shake) = (0, 0);
+        }
+    }
 }
 
 #[doc = "What the player turned off: the sound, and the flashes and shaking."]
@@ -59,6 +74,8 @@ pub(crate) struct Shown {
     pub(crate) feel: Feel,
     pub(crate) progress: Progress,
     pub(crate) unsaved: bool,
+    pub(crate) unread: bool,
+    pub(crate) stayed: bool,
 }
 
 pub(crate) fn draw(shown: &Shown) -> Canvas {
@@ -92,8 +109,18 @@ fn notices(canvas: &mut Canvas, shown: &Shown) {
 #[doc = "Tells that the progress could not be saved, on the pages with room for it at the top."]
 fn warn(canvas: &mut Canvas, shown: &Shown) {
     let roomy = matches!(shown.game.scene(), Scene::Title(_) | Scene::Renew(_) | Scene::Report(_));
-    if shown.unsaved && roomy {
-        canvas.centred(text("unsaved"), pen(1.0, BAD).at(0.0, 2.0));
+    if let Some(said) = warning(shown, roomy) {
+        canvas.centred(text(said), pen(1.0, BAD).at(0.0, 2.0));
+    }
+}
+
+#[doc = "The text to warn with, if any. A refused exit is told on every page."]
+const fn warning(shown: &Shown, roomy: bool) -> Option<&'static str> {
+    match (shown.unsaved, shown.stayed, shown.unread && roomy) {
+        (true, true, _) => Some("stayed"),
+        (true, false, _) if roomy => Some("unsaved"),
+        (_, _, true) => Some("unread"),
+        _ => None,
     }
 }
 

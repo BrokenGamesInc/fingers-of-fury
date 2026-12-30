@@ -4,7 +4,7 @@
 mod file;
 mod place;
 
-pub use crate::file::{read, shelve, write};
+pub use crate::file::{load, read, shelve, write};
 pub use crate::place::path;
 
 #[doc = "What is kept of a player between games. Scores and stars are held in slots, the first ones being the levels of the first game."]
@@ -69,8 +69,28 @@ impl Progress {
 #[doc = "The progress a saved text holds, or a fresh one when the text is not a save."]
 #[must_use]
 pub fn decode(text: &str) -> Progress {
+    if let Some(learned) = named(text) {
+        return Progress { learned, ..Progress::default() };
+    }
     let progress = decoded(text);
     if text.contains(LEARNED) { progress } else { credited(progress) }
+}
+
+#[doc = "The rows passed by a save that names the lesson to go on with: none, the home row, or the top row too."]
+fn named(text: &str) -> Option<Vec<u32>> {
+    let rows = match text.split_whitespace().next()? {
+        "HomeKeys" => 0,
+        "TopRow" => 5,
+        "Last" => 10,
+        _ => return None,
+    };
+    Some(vec![1; rows])
+}
+
+#[doc = "True for a text that opens like a save of any version."]
+pub(crate) fn is_save(text: &str) -> bool {
+    let first = text.split_whitespace().next();
+    named(text).is_some() || matches!(first, Some("v3" | "v2" | "0" | "1"))
 }
 
 #[doc = "A save from before the lessons were marked: the levels beaten in it count as learned."]

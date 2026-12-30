@@ -3,8 +3,9 @@ use crate::keys::key_of;
 use crate::sound::Speaker;
 use crate::view::{Feel, Quiet, Shown, draw};
 use game_core::{Cue, Game, Habits, Item, Key, Past};
-use game_save::{Progress, path, read};
+use game_save::{Progress, load, path};
 use miniquad::{EventHandler, KeyCode, KeyMods, date, window};
+use std::path::Path;
 use std::time::Duration;
 
 pub(crate) struct App {
@@ -33,10 +34,10 @@ fn past_of(progress: &Progress) -> Past {
 
 impl App {
     pub(crate) fn new() -> Self {
-        let progress = read(&path()).unwrap_or_default();
+        let (progress, unread) = load(&path(), Path::new("save.txt"));
         let game = Game::returning(seed(), past_of(&progress)).on_day(today());
         let feel = Feel { quiet: Quiet::of_row(&progress.off), ..Feel::default() };
-        Self::holding(Shown { game, feel, progress, unsaved: false })
+        Self::holding(Shown { game, feel, progress, unsaved: false, unread, stayed: false })
     }
 
     fn holding(shown: Shown) -> Self {
@@ -61,7 +62,9 @@ impl App {
 
     fn switch(&mut self, code: KeyCode) {
         self.shown.feel.quiet.muted ^= code == KeyCode::F2;
-        self.shown.feel.quiet.calm ^= code == KeyCode::F3;
+        if code == KeyCode::F3 {
+            self.shown.feel.turn_calm();
+        }
     }
 
     fn leaving(&mut self, code: KeyCode) {
@@ -86,8 +89,9 @@ impl App {
     }
 
     fn close(&mut self) {
-        self.shown.store(&path());
-        window::quit();
+        if self.shown.leave(&path()) {
+            window::quit();
+        }
     }
 
     fn press(&mut self, key: Key) {
@@ -158,6 +162,8 @@ impl EventHandler for App {
     }
 
     fn quit_requested_event(&mut self) {
-        self.shown.store(&path());
+        if !self.shown.leave(&path()) {
+            window::cancel_quit();
+        }
     }
 }

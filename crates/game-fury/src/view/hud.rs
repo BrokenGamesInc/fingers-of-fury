@@ -53,7 +53,7 @@ fn gauges(canvas: &mut Canvas, status: &Status<'_>, feel: Feel) {
 
 fn fury(canvas: &mut Canvas, record: &Record, feel: Feel) {
     let full = record.fury >= FURY;
-    let blink = (feel.clock / 150).is_multiple_of(2);
+    let blink = feel.lit(150);
     let glow = if full && blink { INK } else { BAD };
     let word = if full { text("unleash") } else { text("fury") };
     canvas.text(word, pen(1.0, glow).at(224.0, 29.0));

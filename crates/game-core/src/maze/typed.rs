@@ -1,5 +1,5 @@
 use super::movers::back;
-use super::{Habit, Maze};
+use super::{HIGH, Habit, Maze};
 use crate::Cue;
 use crate::codes::{Coded, fresh, shown};
 use crate::run::Run;
@@ -15,8 +15,8 @@ const BOSS_MS: u32 = 2_500;
 impl Coded for Maze {
     #[doc = "The four turns, then the spirits."]
     fn codes(&self) -> Vec<Vec<u8>> {
-        let spirits = self.spirits.iter().map(|held| shown(&held.code));
-        self.turns.iter().map(|code| shown(code)).chain(spirits).collect()
+        let dealt = self.dealt().into_iter().enumerate();
+        dealt.map(|(at, code)| if self.hides(at) { shown(&[]) } else { code }).collect()
     }
 
     fn buffer(&mut self) -> &mut Vec<u8> {
@@ -36,6 +36,28 @@ impl Maze {
     #[must_use]
     pub const fn on_board(spot: (i32, i32)) -> Spot {
         (LEFT + spot.0 * CELL, TOP + spot.1 * CELL)
+    }
+
+    #[doc = "True when a turn is labelled and can be typed: it leads somewhere on the board, or is half typed already. The side gates are in the middle row."]
+    #[must_use]
+    pub fn shows(&self, way: usize) -> bool {
+        let from = self.standing();
+        let to = self.grid.next(from, way);
+        let through = (to.0 - from.0).abs() > 1;
+        let inside = (0..HIGH).contains(&to.1) && (!through || to.1 == HIGH / 2);
+        let begun = !self.typed.is_empty();
+        inside || (begun && self.turns.get(way).is_some_and(|code| code.starts_with(&self.typed)))
+    }
+
+    #[doc = "True for a place in the code list that is a turn out of sight."]
+    fn hides(&self, at: usize) -> bool {
+        at < self.turns.len() && !self.shows(at)
+    }
+
+    #[doc = "Every code dealt, shown or not: a new code must stay apart from all of them."]
+    pub(super) fn dealt(&self) -> Vec<Vec<u8>> {
+        let spirits = self.spirits.iter().map(|held| shown(&held.code));
+        self.turns.iter().map(|code| shown(code)).chain(spirits).collect()
     }
 
     fn steer(&mut self, way: usize, run: &mut Run) -> Cue {
@@ -93,7 +115,7 @@ impl Maze {
             return;
         }
         let length = self.turns.first().map_or(1, Vec::len) + 1;
-        let code = fresh(run, length, &self.codes());
+        let code = fresh(run, length, &self.dealt());
         if let Some(held) = self.spirits.get_mut(number) {
             held.code = code;
         }

@@ -9,7 +9,7 @@ mod spirits;
 mod typed;
 
 use crate::Mode;
-use crate::codes::{Coded, fresh};
+use crate::codes::fresh;
 use crate::run::Run;
 
 pub use grid::{Grid, HIGH, LONG};
@@ -78,7 +78,7 @@ impl Maze {
     #[doc = "Gives a turn a new code, unlike every other one in sight."]
     fn retitle(&mut self, way: usize, run: &mut Run) {
         let length = usize::try_from(length_of(run)).unwrap_or(1);
-        let others = self.codes().into_iter().enumerate().filter(|(held, _)| *held != way);
+        let others = self.dealt().into_iter().enumerate().filter(|(held, _)| *held != way);
         let others: Vec<Vec<u8>> = others.map(|(_, code)| code).collect();
         let code = fresh(run, length, &others);
         if let Some(turn) = self.turns.get_mut(way) {

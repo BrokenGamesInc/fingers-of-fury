@@ -8,7 +8,14 @@ fn returning(beaten: usize) -> Shown {
     let stars = (0..beaten).map(|_| 2).collect();
     let past = Past { stars, learned: vec![1; beaten], ..Past::default() };
     let progress = Progress { stars: past.stars.clone(), ..Progress::default() };
-    Shown { game: Game::returning(5, past), feel: Feel::default(), progress, unsaved: false }
+    Shown {
+        game: Game::returning(5, past),
+        feel: Feel::default(),
+        progress,
+        unsaved: false,
+        unread: false,
+        stayed: false,
+    }
 }
 
 #[doc = "Fights on, pressing K for every other D and D for every other K."]
