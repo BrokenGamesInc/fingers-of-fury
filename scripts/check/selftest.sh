@@ -15,6 +15,9 @@ copy() {
     mkdir -p "$into/$(dirname "$f")"
     cp -p "$f" "$into/$f"
   done
+  mkdir -p "$into/.claude"
+  cp -rL "$root/.claude/skills" "$into/.claude/skills"
+  (cd "$root/quality" && tar -cf - --exclude=node_modules .) | (mkdir -p "$into/quality" && tar -xf - -C "$into/quality")
   git -C "$into" init -q -b main
   git -C "$into" add -A
   git -C "$into" -c user.name=owner -c user.email=owner@example.com commit -q -m "Start"

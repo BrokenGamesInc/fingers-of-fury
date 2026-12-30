@@ -1,5 +1,5 @@
 /target
-/quality/
+/quality
 save.txt
 crates/*/target
 **/*.rs.bk
@@ -14,10 +14,7 @@ node_modules/
 .DS_Store
 /dist/
 /tmp/
-.claude/*
-!.claude/agents/
-!.claude/skills/
-!.claude/skills/**
+/.claude
 /Binaries/
 /Intermediate/
 /Saved/
