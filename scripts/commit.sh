@@ -12,7 +12,6 @@ if [ -f Cargo.toml ]; then
   cargo fmt --all
   mapfile -t files < <(git ls-files --cached --others --exclude-standard '*.rs' ':!vendor')
   scripts/short-else.py --fix "${files[@]}"
-  scripts/check/ratchet.sh --lower || echo "ratchet rose: verify.sh full fails on it"
 fi
 if [ ${#paths[@]} -gt 0 ]; then git add -A -- "${paths[@]}"; else git add -A; fi
 ref=origin/main

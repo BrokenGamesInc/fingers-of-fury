@@ -1,12 +1,19 @@
 #!/usr/bin/env bash
-# usage: .githooks/pre-push <remote> <url>, the pushed refs on stdin (git runs it; scripts/install-hooks.sh turns it on; runs no tests)
+# usage: .githooks/pre-push <remote> <url>, the pushed refs on stdin (git runs it; quick checks only: the full ones are CI's)
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
-commits=()
+pushing=no
 while read -r _ sha _ _; do
-  case $sha in *[!0]*) commits+=("$sha") ;; esac
+  case $sha in *[!0]*) ;; *) continue ;; esac
+  pushing=yes
+  [ "$(git rev-parse "$sha^{commit}")" = "$(git rev-parse HEAD)" ] || { echo "check out what you push: the checks read the working tree"; exit 1; }
 done
-[ ${#commits[@]} -gt 0 ] || exit 0
-scripts/check-hygiene.sh
-scripts/check/secrets.sh
-scripts/verdict.sh check "${commits[@]}"
+[ "$pushing" = yes ] || exit 0
+git diff --quiet HEAD -- || { echo "commit or stash your changes: the checks read the working tree"; exit 1; }
+owner=$(git log -1 --format=%ae origin/main)
+if git log --format='%ae%n%ce' origin/main..HEAD | grep -vxF "$owner"; then
+  echo "addresses above are not the repo owner's: commit with scripts/commit.sh"
+  exit 1
+fi
+scripts/verify.sh quick
+scripts/check/commits.sh origin/main

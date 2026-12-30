@@ -48,6 +48,8 @@ jobs:
       - run: scripts/check/powershell.sh
       - run: scripts/check/cpp-format.sh
       - run: scripts/check/changelog.sh
+      - run: scripts/check/code-only.sh
+      - run: scripts/check/private.sh
   rust:
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-24.04
