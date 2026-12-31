@@ -49,12 +49,6 @@ def ruff_ignores(config: Config) -> set[str]:
     return {f"ruff:{code}" for code in ignored}
 
 
-def tidy_removals(text: str) -> set[str]:
-    block = re.search(r"^Checks:(.*?)^\S", text, re.MULTILINE | re.DOTALL)
-    checks = re.split(r"[,\s>]+", block.group(1)) if block else []
-    return {f"clang-tidy:{check[1:]}" for check in checks if check.startswith("-") and check != "-*"}
-
-
 def deny_ignores(config: Config) -> set[str]:
     ignored: list[str | dict[str, str]] = config.get("advisories", {}).get("ignore", [])
     return {f"cargo-deny:{entry if isinstance(entry, str) else entry['id']}" for entry in ignored}
@@ -113,7 +107,6 @@ def text(path: str) -> str:
 def required() -> dict[str, set[str]]:
     return {
         "ruff.toml": ruff_ignores(toml("ruff.toml")),
-        ".clang-tidy": tidy_removals(text(".clang-tidy")),
         "deny.toml": deny_ignores(toml("deny.toml")),
         ".pymarkdown.json": markdown_off(json.loads(text(".pymarkdown.json") or "{}")),
         ".yamllint.yml": yaml_off(text(".yamllint.yml")),

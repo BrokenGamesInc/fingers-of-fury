@@ -46,7 +46,6 @@ jobs:
       - run: scripts/check/skips.sh
       - run: scripts/check/spaces.sh
       - run: scripts/check/powershell.sh
-      - run: scripts/check/cpp-format.sh
       - run: scripts/check/changelog.sh
       - run: scripts/check/code-only.sh
       - run: scripts/check/private.sh

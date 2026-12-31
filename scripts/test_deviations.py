@@ -11,7 +11,6 @@ from deviations import (
     problems,
     ruff_ignores,
     rules,
-    tidy_removals,
     yaml_off,
 )
 
@@ -82,10 +81,6 @@ class Required(unittest.TestCase):
 
     def test_ruff_without_ignores_needs_none(self) -> None:
         self.assertEqual(ruff_ignores({"lint": {"select": ["ALL"]}}), set())
-
-    def test_each_check_clang_tidy_removes_needs_a_record_but_the_reset_does_not(self) -> None:
-        text = "Checks: >\n  -*,\n  clang-analyzer-*,\n  -hicpp-vararg,\n  -readability-identifier-length\nNext: x\n"
-        self.assertEqual(tidy_removals(text), {"clang-tidy:hicpp-vararg", "clang-tidy:readability-identifier-length"})
 
     def test_each_ignored_advisory_needs_a_record(self) -> None:
         config = {"advisories": {"ignore": [{"id": "RUSTSEC-1", "reason": "x"}, "RUSTSEC-2"]}}

@@ -6,10 +6,10 @@ cd "$(git rev-parse --show-toplevel)"
 source scripts/lib.sh
 group=${1:-full}
 base=${2:-origin/main}
-fast="fmt ascii markers comments prose logging modes shell python actions sizes skips spaces wiring pr secrets spelling toml markdown yaml editorconfig complexity dupes patterns semgrep powershell cpp-format deviations pins changelog code-only private"
+fast="fmt ascii markers comments prose logging modes shell python actions sizes skips spaces wiring pr secrets spelling toml markdown yaml editorconfig complexity dupes patterns semgrep powershell deviations pins changelog code-only private"
 quick="fmt ascii markers comments prose logging sizes skips spaces secrets spelling toml markdown yaml editorconfig changelog code-only private"
-full="$fast toolchain msrv levels unsafe clippy purity test doc fuzz coverage ratchet machete deny audit vet semver snapshots miri loom lean cpp-tidy ue-build ue-test ue-data mutants selftest"
-deep="fuzz mutants kani reproducible hardening ue-sanitize scorecard"
+full="$fast toolchain msrv levels unsafe clippy purity test doc fuzz coverage ratchet machete deny audit vet semver snapshots miri loom lean mutants selftest"
+deep="fuzz mutants kani reproducible hardening scorecard"
 case "$group" in
   quick) checks=$quick ;;
   fast) checks=$fast ;;
